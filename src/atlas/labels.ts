@@ -5,7 +5,7 @@ import type { City, Gazetteer, Spot } from './gazetteer';
 import { metersAt, project, xy, type Point, type Viewport } from './space';
 
 export type Rect=[number,number,number,number];
-export type Hit = {box:Rect;point:Point;target:City|Spot};
+export type Hit = {box:Rect;point:Point;target:City|Spot;cluster?:City[]};
 export type Altitude = (x:number,y:number)=>number;
 type Color = {ink:string;halo:string;pin:string;red:string;redInk:string;sea:string;island:string};
 export const palette:Record<ThemeId,Color>={
@@ -140,12 +140,23 @@ export function paintLabels(ctx:CanvasRenderingContext2D,view:Viewport,theme:The
     ctx.lineWidth=2.6;ctx.strokeStyle=color.red;ctx.stroke();
     ctx.restore();
   }
-  if((spread||scene.roadLines)&&path){
+  if((spread||scene.roadLines||scene.lessons)&&path){
     const density=Math.min(1,Math.max(.23,scale*.72));
-    for(const city of path){
+    const items=scene.lessons&&selected?[selected,...path.filter(c=>c!==selected)]:path;
+    for(const city of items){
       const point=project(view,city.x,city.y,heights(city.x,city.y));
       if(!visible(point,view))continue;
       const [x,y]=point;
+      if(scene.lessons&&!('topic' in city)){
+        const nearby=hits.find(h=>Math.hypot(x-h.point[0],y-h.point[1])<(small?27:23));
+        if(nearby&&!('topic' in nearby.target)){
+          const [a,b]=nearby.point;
+          nearby.box=[a-11,b-11,a+11,b+11];
+          nearby.cluster??=[nearby.target];
+          nearby.cluster.push(city);
+          continue;
+        }
+      }
       const radius=city===selected||city.id===hover?9:
         scene.roadLines?Math.min(6,2.6+scale*.48):path.length<48?4+Math.min(8,Math.log2(spread?.get(city.id)??1)*1.7):
         2+density*1.7+Math.min(8,Math.log2(spread?.get(city.id)??1)*(.5+density));
@@ -158,21 +169,30 @@ export function paintLabels(ctx:CanvasRenderingContext2D,view:Viewport,theme:The
     ctx.font='600 '+r0+'px "Noto Serif JP",serif';
     const captions:[string,Rect,boolean][]=[];
     for(let i=hits.length-1;i>=0;i--){
-      const {point:[x,y],box,target}=hits[i];
+      const {point:[x,y],box,target,cluster}=hits[i];
       const r=box[2]-x;
       dot(ctx,x,y,r,target===selected||target.id===hover?color.pin:color.red,color.halo,1.4);
+      if(cluster){
+        ctx.save();
+        ctx.font='600 13px sans-serif';
+        ctx.fillStyle=color.redInk;
+        ctx.fillText(String(cluster.length),x,y+.7);
+        ctx.restore();
+      }
     }
+    if(scene.lessons)occupied.push(...hits.map(h=>h.box));
     for(const hit of hits){
       const {target,point:[x,y],box}=hit;
       if('topic'in target)continue;
-      const name=target.label;
+      const name=hit.cluster&&!priority(hit)?target.label+'ほか':target.label;
       const radius=box[2]-x;
-      if(!priority(hit)&&!free(box,1))continue;
+      if(!priority(hit)&&!scene.lessons&&!free(box,1))continue;
       const length=ctx.measureText(name).width*.5+3;
-      const dx=length+radius+3,dy=r0*.6+radius+4;
+      const gap=scene.lessons?7:3;
+      const dx=length+radius+gap,dy=r0*.6+radius+gap+1;
       const candidates:Point[]=[[x,y-dy],[x,y+dy],[x+dx,y],[x-dx,y]];
       const anchor=candidates.map(([a,b]):Rect=>[a-length,b-r0*.6,a+length,b+r0*.6]).find(rect=>free(rect,6));
-      occupied.push(box);
+      if(!scene.lessons)occupied.push(box);
       if(!anchor)continue;
       occupied.push(anchor);
       captions.push([name,anchor,!!priority(hit)]);

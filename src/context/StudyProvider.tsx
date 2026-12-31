@@ -216,7 +216,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
       }));
     },
     markAtlasLine: (id,mode) => setProfile(p=>{
-      const key=mode==='reply'?'atlasReplies':'atlasLines';
+      const key=mode==='voice'?'atlasVoices':mode==='reply'?'atlasReplies':'atlasLines';
       return { ...attendance(p), [key]:p[key].includes(id)?p[key]:[...p[key],id] };
     }),
     toggleAtlasPin: path => setProfile(p => ({ ...p, atlasPins: toggle(p.atlasPins, path) })),

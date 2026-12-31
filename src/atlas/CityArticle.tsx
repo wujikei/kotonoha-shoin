@@ -15,6 +15,7 @@ import { LocalPhotograph } from './Photography';
 import { CityLinks } from './AtlasIndex';
 import { FormerNames, People, Timeline } from './Chronicle';
 import { CulturalShelves, LocalPeople } from './CulturalShelves';
+import { encounters, voiceLink } from './encounters';
 import { StudyPlace } from './StudyPlace';
 import { Weather } from './Weather';
 import { LocationLines, type CompassSheet } from './Orientation';
@@ -73,6 +74,11 @@ function References({entry}:{entry?:Chapter}) {
     <summary>本篇参阅</summary>
     {entry.sources.map(([name,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{name}<ArrowUpRight/></a>)}
   </details>:null;
+}
+
+function LocalVoice({city}:{city:City}) {
+  const lesson=encounters[city.id];
+  return lesson?<a className="atlas-switch" href={voiceLink(undefined,city.id)}>同一句话　{lesson.title} <ArrowRight/></a>:null;
 }
 
 function ChapterText({label,text}:{label:string;text:string}) {
@@ -151,6 +157,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
             <Scope entry={chapter} db={db} city={city}/>
             {!lead&&<ChapterText label={chapter.title} text={chapter.lead}/>}
             <ChapterText label="换个角度看今天" text={chapter.now}/>
+            <LocalVoice city={city}/>
             <Shelf chapter={chapter}/>
           </>}
           {wards.length>0&&<details className="atlas-references"><summary>市内的 {wards.length} 个区</summary><CityLinks db={db} list={wards.map(k=>db.byId.get(k)!)}/></details>}
@@ -190,6 +197,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
               <ChapterText label="风土的滋味" text={chapter.food}/>
               <ChapterText label="祭礼与庆典" text={chapter.festival}/>
               <ChapterText label="换个角度看今天" text={chapter.now}/>
+              <LocalVoice city={city}/>
             </>}
             <div className="map-resource"><a href={town+'/products'}>看乡土料理与手工艺 <ArrowRight/></a><a href={town+'/arts'}>去动画巡礼 <ArrowRight/></a></div>
           </div>
@@ -204,6 +212,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
           <a href={town+'/letter'} aria-current={page==='letter'?'page':undefined}>写明信片</a>
         </nav>
         {page==='letter'?<Postcard key={detail} city={city} wards={wards} target={detail}/>:<div className="atlas-pad">
+        <LocalVoice city={city}/>
         <StudyPlace db={db} city={city} entry={lead} sheet={sheet}/>
         {chapter&&!lead&&<><Scope entry={chapter} db={db} city={city}/><p className="local-sentence" lang="ja">{chapter.sentence[0]}</p><p>{chapter.sentence[2]}</p><p className="atlas-prose">{chapter.language}</p><a className="field-external" href={link(chapter.id)}>去读这篇地方志 <ArrowRight/></a></>}
       </div>}

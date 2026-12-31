@@ -259,3 +259,12 @@ html:has(.page-atlas){scrollbar-gutter:auto}
 }
 .street-expand {left:var(--map-gutter);top:calc(var(--map-gutter) + var(--h) + 7px);padding:7px 10px;font-size:12px;color:var(--accent-primary)}
 @container map (height < 234px) {.street-expand{display:none}}
+.atlas-map[data-lessons] .map-attribution{left:var(--map-gutter)}
+.map-neighbors{width:min(92vw,456px)}
+.map-neighbors>div>div{max-height:62dvh;overflow:auto;padding:0 clamp(16px,5vw,32px) 12px}
+.map-neighbors>div>div>button{display:flex;align-items:center;width:100%;min-height:54px;text-align:left;gap:9px;font:15px/1.6 var(--font-body);color:var(--accent-primary)}
+.map-neighbors>div>div>button:not(:last-child){justify-content:space-between;padding-block:9px;border-bottom:1px solid var(--border-hairline)}
+.map-neighbors span[lang=ja]{flex:none;color:var(--ink-primary);font:17px/1.55 var(--font-serif-jp)}
+.map-neighbors button:hover span[lang=ja]{color:var(--accent-primary)}
+.map-neighbors small{display:block;color:var(--ink-secondary);font:13px/1.6 var(--font-sans-jp)}
+.map-neighbors svg{width:19px}

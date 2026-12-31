@@ -13,6 +13,7 @@
 - **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。中文地方特写覆盖全部 47 个都道府县的行政中心；跟随主题路线，听句子、认地名、回到小说的原页。手机可拖动分隔条调整地图与正文，双击平分。进城市的「沿革 → 今昔对照」可在同一地形上拖动分界线，对照旧国、1920、1950、1980 或 2000 年的区划与 2026 年。区划图无须联网，历史航拍照片单独在线打开。
 - **风土日历**：点「日本风土志 → 风土日历」进入。365 天各选一地，用当地场景练听辨；点日期听月日的说法。能任选日期，另有闰日加题。与主题行旅按地方共用听读记录。
 - **一城一答**：从风土志、城市日语页或首页节气进入 47 段双声对话。按情境接话、听区别，也可以在「录下回答」中试试把自己的声音放回对话。听力跟读同样支持。录音只在当前场景中保留，不上传。
+- **同一句话**：风土志中有 32 个情景，四种说话目的各八处。点地图上的数字可挑选重叠的地点或拉近。切换交谈对象，对听两种语气，再按听见的顺序拼句。点已拼的词可以从那里重来。每种说法分别记进度，可把带例句的词收进复习卡。
 - **四种装帧**：和纸、浮世绘、夜樱、硝子。换主题不换学习记录。
 
 ## 手机上用
@@ -45,7 +46,7 @@ npm start
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
 - `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对两部全本伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-stream.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-stream.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-voices.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

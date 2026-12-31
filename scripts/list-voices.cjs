@@ -227,6 +227,11 @@ for(const [part,chapter] of streamChapters.entries()){
     tracks[key].story='yamanashi';
   }
 }
+const {encounters,whole}=require('../src/atlas/encounters.ts');
+for(const {word:[word,reading],lines} of Object.values(encounters)){
+  add(reading,word,reading);
+  for(const line of lines)add(whole(line),whole(line),line[2].replaceAll(' ',''));
+}
 mkdirSync('.work/vox',{recursive:true});
 for(const {reading} of lessonData) tracks[reading].recording=true;
 for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;

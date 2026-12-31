@@ -66,6 +66,7 @@ function Journal() {
     ['行旅听读',p.atlasLines.filter(id=>stations.has(id)).length+' 句读懂','atlas/trail'],
     ['风土日历',p.atlasLines.length+' / 365 处','atlas/day'],
     ['一城一答',p.atlasReplies.length+' / 47 处','atlas/talk'],
+    ['同一句话',p.atlasVoices.length+' / 64 句','atlas/voice'],
     ['地方收藏',p.atlasPins.length+' 处','atlas'],
   ];
   return <div className="journal">

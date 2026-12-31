@@ -54,7 +54,7 @@ export function useStoryAudio(initial:number,{cues,tracks}:Story){
     else if(cues[n+1])go(n+1,true);
     else pause();
   }
-  // Use the audio clock: timeupdate alone may trail the speaker by a syllable.
+  // Frames keep the cut precise; media events still fire if a WebView suspends painting.
   const follow=useEffectEvent(()=>{
     const el=audio.current;
     if(!el||el.paused||el.seeking||el.readyState<2)return;
@@ -71,9 +71,17 @@ export function useStoryAudio(initial:number,{cues,tracks}:Story){
   });
   useEffect(()=>{
     if(!playing)return;
-    function tick(){follow();id=requestAnimationFrame(tick);}
+    const el=audio.current!;
+    function update(){follow();}
+    function tick(){update();id=requestAnimationFrame(tick);}
     let id=requestAnimationFrame(tick);
-    return ()=>cancelAnimationFrame(id);
+    el.addEventListener('timeupdate',update);
+    el.addEventListener('seeked',update);
+    return ()=>{
+      cancelAnimationFrame(id);
+      el.removeEventListener('timeupdate',update);
+      el.removeEventListener('seeked',update);
+    };
   },[playing]);
   useEffect(()=>{
     const el=audio.current!;

@@ -13,6 +13,7 @@ import { matchesBook, titleKana } from './bookSearch';
 import { almanac, terms, tokyoDay } from './saijiki';
 import { postLink, roadTerm, type Road } from '../atlas/postRoads';
 import { link, searchCity, type Gazetteer } from '../atlas/gazetteer';
+import { encounters, voiceLink, whole } from '../atlas/encounters';
 import { trails, trailLink } from '../atlas/trails';
 import { findLink, type Answers } from '../atlas/lookup';
 
@@ -32,6 +33,7 @@ for (const m of MORPHOLOGY_SHOWCASES) entries.push([m.surface, m.translationZh +
 entries.push(['听书室','手袋を買いに · やまなし','全本伴读','#reading/listen','双语 听书 有声书 全本伴读 朗读']);
 entries.push(['やまなし · 伴读','野梨 · 五月和十二月','听书','#reading/along/yamanashi','全本伴读 クラムボン 克拉姆邦 对读']);
 entries.push(['手袋を買いに · 伴读','去买手套 · 小狐狸的雪夜','听书','#reading/along/tebukuro','全本伴读 小狐狸 对读']);
+entries.push(['同一句话','32 个地方 · 64 句日语','风土志',voiceLink(),'听后拼句 拼句 听语气 口语 礼貌 敬语 邀约 询问 许可 拜托 丁寧語 普通体']);
 entries.push(['风土日历','一日一景 · 365 处日语听辨','风土志','#atlas/day','日めくり カレンダー 日期 月份 闰日 听力 今日 每天 日历 每日一句']);
 entries.push(['江户街道','街道与宿场 · 听驿站读音','风土志','#atlas/road','旧街道 宿場 江戸 五街道 驿站 版画 浮世绘']);
 for (const t of trails) entries.push([t.title,t.theme+' · '+t.stops.length+' 站','主题行旅',trailLink(t),[t.shelf,t.lead,...t.stops.map(s=>s[1])].join(' ')]);
@@ -103,6 +105,11 @@ export function quickSearch(text:string,words:Words,db?:Gazetteer,stories?:Answe
         }
       }
     }
+  }
+  if(db)for(const [id,item] of Object.entries(encounters)){
+    const city=db.byId.get(id)!;
+    const aliases=[city.zh,city.kana,item.scene,...item.word,...item.lines.flatMap(l=>[whole(l),l[2].replaceAll(' ',''),l[3]])];
+    add([item.title,city.name+' · '+item.intent,'同一句话',voiceLink(undefined,id),aliases.join(' ')]);
   }
   rows.sort(([a],[b])=>a-b);
   const unique=new Map<string,Entry>();

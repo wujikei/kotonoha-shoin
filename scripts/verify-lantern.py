@@ -24,7 +24,7 @@ with sync_playwright() as p:
     def button(label):
         return page.get_by_role('button', name=label, exact=True)
     def audio(expr):
-        page.wait_for_function('() => {const a=document.querySelector(".lantern audio"); return a && ('+expr+');}')
+        page.wait_for_function('() => {const a=document.querySelector(".lantern audio"); return a && ('+expr+');}', polling=40)
     def fits():
         page.wait_for_function('document.fonts.status==="loaded"')
         assert page.evaluate("""() => ['html','.lantern-stage','.lantern-player','.lantern-leaf'].every(s=>{

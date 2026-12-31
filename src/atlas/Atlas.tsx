@@ -1,5 +1,5 @@
 import type { BaseMap } from './cover';
-import { lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, PanelsTopLeft } from 'lucide-react';
 import { OldRoad } from './OldRoad';
 import { folioLink, itinerary } from './folio';
@@ -9,6 +9,7 @@ import { findFilter, findLink } from './lookup';
 import { useIndex } from './useIndex';
 import { exchanges, topics, talkLink } from './exchanges';
 import { Talk } from './Talk';
+import { encounters, intents, stops as voiceStops, voiceLink } from './encounters';
 import { LessonWalk } from './LessonWalk';
 import { Walk, WalkIndex } from './Walks';
 import { trails, trailLink } from './trails';
@@ -24,6 +25,7 @@ import { MapPane } from './MapPane';
 import './atlas.css';
 import './journal.css';
 
+const Voices=lazy(()=>import('./Voices'));
 const Daily=lazy(()=>import('./Daily'));
 
 type Select=(city?:City)=>void;
@@ -96,8 +98,13 @@ function AtlasGrip({layout,expand,split,resize}: {
 function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const talking=route[0]==='talk';
   const topic=talking?topics.find(t=>t===route[1]):undefined;
-  const capitals=useMemo(()=>talking?Object.values(db.prefs).map(p=>db.byId.get(p.capital)!)
-    .filter(c=>!topic||exchanges[c.id].topic===topic).sort((a,b)=>a.id.localeCompare(b.id)):undefined,[talking,topic,db]);
+  const voicing=route[0]==='voice';
+  const intent=voicing?intents.find(i=>i===route[1]):undefined;
+  const lessonTowns=useMemo(()=>{
+    if(voicing)return voiceStops.filter(id=>!intent||encounters[id].intent===intent).map(id=>db.byId.get(id)!);
+    if(talking)return Object.values(db.prefs).map(p=>db.byId.get(p.capital)!)
+      .filter(c=>!topic||exchanges[c.id].topic===topic).sort((a,b)=>a.id.localeCompare(b.id));
+  },[talking,topic,voicing,intent,db]);
   const filter=findFilter(route);
   const term=filter?route[2]??'':'';
   const focus=filter?db.byId.get(route[3]):undefined;
@@ -105,7 +112,7 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const answer=useIndex(db,filter,term,focus?10000:0,attempt,focus?.id??'');
   const locations=answer?.locations;
   const matches=useMemo(()=>locations?.length?locations.map(([id])=>db.byId.get(id)!):undefined,[db,locations]);
-  const spread=useMemo(()=>capitals?new Map<string,number>():locations?.length?new Map(locations.map(([id,count])=>[id,count])):undefined,[locations,capitals]);
+  const spread=useMemo(()=>locations?.length?new Map(locations.map(([id,count])=>[id,count])):undefined,[locations]);
   const from=findFilter(route.slice(3));
   const backlink=from?findLink(from,route[5]??''):undefined;
   const folio=route[0]==='folio';
@@ -116,8 +123,8 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const road=useRoad(db,route,kiso);
   const [lessonMark,mark]=useState<City>();
   const path=useMemo(()=>(folio?itinerary:trail?.stops)?.map(([id])=>db.byId.get(id)!),[db,trail,folio]);
-  const city=talking?capitals?.find(c=>c.id===route[topic?2:1]):folio?(path!.find(c=>c.id===route[1])??path![0]):walking?path?.find(c=>c.id===route[2]):db.byId.get(route[0]);
-  const layer=!walking&&!talking&&Object.hasOwn(layers,route[1])?route[1] as Layer:'places';
+  const city=lessonTowns?lessonTowns.find(c=>c.id===route[topic||intent?2:1]):folio?(path!.find(c=>c.id===route[1])??path![0]):walking?path?.find(c=>c.id===route[2]):db.byId.get(route[0]);
+  const layer=!walking&&!lessonTowns&&Object.hasOwn(layers,route[1])?route[1] as Layer:'places';
   const era=years.find(y=>String(y)===route[2])??1920;
   const group=layer==='venues'?streetTag(route[3])??streetTag(route[2]):undefined;
   const key=group&&route[2]===group?undefined:route[2];
@@ -137,22 +144,22 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const [recent,remember]=useState<FindState>();
   const [layout,expand]=useState<DisplayMode>('both');
   const [ratio,resize]=useState<number>();
-  const split=ratio??(capitals&&city?28:listening?34:54);
+  const split=ratio??(voicing?(city?26:39):lessonTowns&&city?28:listening?34:54);
   const page=useRef<HTMLElement>(null);
   const select:Select=c=>{
     remember(undefined);
     set('');
     expand('both');
     if(isPost(c))window.location.hash=kiso?trailLink(trail,c.town.id)+'/'+c.order:postLink(c.roadId,c.order);
-    else if(c&&capitals?.includes(c))window.location.hash=talkLink(topic,c.id);
+    else if(lessonTowns&&(!c||lessonTowns.includes(c)))window.location.hash=voicing?voiceLink(intent,c?.id):talkLink(topic,c?.id);
     else if(c&&filter&&spread?.has(c.id))window.location.hash=findLink(filter,term,c.id);
     else if (c&&path?.includes(c)) window.location.hash=folio?folioLink(c.id):trailLink(trail,c.id);
     else window.location.hash=c?link(c.id,layer,layer==='period'?era:group):link();
   };
   useEffect(()=>{
     page.current!.scrollTop=0;
-    document.title=(road.road?(road.post?.name??road.road.name)+' · ':road.active?'江户街道 · ':filter?(focus?.name||term||'地方特写')+' · ':city?city.name+' · ':talking?'一城一答 · ':trail?trail.title+' · ':'')+'日本风土志 · 言の葉書院';
-  },[city,spot,layer,trail,walking,talking,stops,filter,term,focus,listening,road.active,road.road,road.post]);
+    document.title=(road.road?(road.post?.name??road.road.name)+' · ':road.active?'江户街道 · ':filter?(focus?.name||term||'地方特写')+' · ':city?city.name+' · ':voicing?'同一句话 · ':talking?'一城一答 · ':trail?trail.title+' · ':'')+'日本风土志 · 言の葉書院';
+  },[city,spot,layer,trail,walking,talking,topic,voicing,intent,stops,filter,term,focus,listening,road.active,road.road,road.post]);
   useEffect(()=>{
     const pageBody=page.current!;
     const tabs=pageBody.querySelector<HTMLElement>('.town-tabs');
@@ -163,7 +170,8 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
     if(road.active)return <PostRoads db={db} state={road}/>;
     if(filter)return <Distribution key={[filter,term,focus?.id].join('/')} db={db} group={filter} query={term} answer={answer} focus={focus}
       retry={()=>again(n=>n+1)} open={()=>set(filter==='field'?'field':'archive')}/>;
-    if(capitals)return <Talk key={city?.id??'index'} db={db} city={city} cities={capitals} topic={topic}/>;
+    if(voicing&&lessonTowns)return <Voices key={city?.id??intent??'index'} db={db} city={city} cities={lessonTowns} intent={intent}/>;
+    if(lessonTowns)return <Talk key={city?.id??'index'} db={db} city={city} cities={lessonTowns} topic={topic}/>;
     if(folio&&city)return <OldRoad db={db} city={city}/>;
     if(trail&&listening)return <LessonWalk key={trail.key} db={db} trail={trail} mark={mark}/>;
     if(trail)return <Walk key={trail.key+city?.id} trail={trail} city={city} db={db} state={road}/>;
@@ -176,11 +184,11 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
     }
     return <AtlasIndex db={db} stories={()=>set('field')} directory={()=>set('search')}/>;
   }
-  return <div style={{'--split':split/100} as CSSProperties} className={'atlas-desk'+(listening?' listen-desk':'')+(layout==='reading'?' open-page':layout==='map'?' open-map':'')}>
-    <MapPane db={db} reveal={()=>expand('both')} base={base} changeBase={changeBase} selected={listening?lessonMark:road.post??focus??city} path={road.posts??matches??capitals??path??stops} roadLines={road.paths} spread={spread} spot={spot} group={group} layer={layer} era={era} select={select} directory={()=>set(filter==='field'?'field':filter||recent?'archive':'search')} info={()=>set('info')}/>
+  return <div style={{'--split':split/100} as CSSProperties} className={'atlas-desk'+(voicing?' voice-desk':'')+(listening?' listen-desk':'')+(layout==='reading'?' open-page':layout==='map'?' open-map':'')}>
+    <MapPane db={db} lessons={voicing?encounters:talking?exchanges:undefined} reveal={()=>expand('both')} base={base} changeBase={changeBase} selected={listening?lessonMark:road.post??focus??city} path={road.posts??matches??lessonTowns??path??stops} roadLines={road.paths} spread={spread} spot={spot} group={group} layer={layer} era={era} select={select} directory={()=>set(filter==='field'?'field':filter||recent?'archive':'search')} info={()=>set('info')}/>
     <AtlasGrip layout={layout} expand={expand} split={split} resize={resize}/>
     <article id="atlas-sheet" className="atlas-journal" ref={page} aria-label={road.post?.name||road.road?.name||city?.name||'日本风土志'} tabIndex={0}>
-      {journal()}
+      <Suspense fallback={<div className="atlas-pad" role="status">正在翻页…</div>}>{journal()}</Suspense>
     </article>
     {(panel==='search'||panel==='field'||panel==='archive')&&<Directory initial={panel==='search'?'cities':panel}
       recent={filter?{query:term,category:filter==='field'?'archive':filter}:recent} follow={state=>{remember(state);set('');expand('reading');}} db={db} select={select} close={()=>{set('');remember(undefined);if(layout==='map')expand('both');}}/>}

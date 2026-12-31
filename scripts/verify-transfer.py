@@ -13,12 +13,12 @@ card=dict(cardId='kana-青',due=3000,stability=2,difficulty=4,elapsedDays=1,sche
 local=dict(kanaMastered=['あ','え'],stampedDates=[str(today)],theme='yozakura',fsrsCards={'kana-青':card},
            lessons=[1],currentLesson=2,lessonSteps={'2':3},bookPages={'kokoro':7},lastBook='kokoro',
            contrastSets=['シツ'],bookmarks={'kokoro':[7,16]},listeningBest={'1':4},xp=120,todaySeconds=70,todayMinutes=1,
-           atlasLines=['26100'],atlasReplies=['26100'],echoes=[1],passagesRead=['book:lemon'])
+           atlasLines=['26100'],atlasReplies=['26100'],atlasVoices=['26100:0'],echoes=[1],passagesRead=['book:lemon'])
 file=dict(kanaMastered=['い','あ'],stampedDates=[str(today-timedelta(days=1))],theme='ukiyo',
           fsrsCards={'kana-青':dict(card,lastReview=2000,reps=5,due=9000),'kana-空':dict(card,cardId='kana-空')},
           lessons=[1,2],currentLesson=3,lessonSteps={'2':2,'3':1},bookPages={'kokoro':24,'lemon':1},
           lastBook='lemon',bookmarks={'kokoro':[11,16],'lemon':[0]},xp=150,todaySeconds=66,todayMinutes=1,
-          contrastSets=['シツ','ねれわ'],atlasLines=['26100','46218'],echoes=[1,2],listeningBest={'1':2})
+          contrastSets=['シツ','ねれわ'],atlasLines=['26100','46218'],atlasVoices=['26100:1','26100:1'],echoes=[1,2],listeningBest={'1':2})
 
 with sync_playwright() as p:
     engine=getattr(p,name)
@@ -42,6 +42,9 @@ with sync_playwright() as p:
         btn('导出记录').click()
     original=json.loads(event.value.path().read_bytes())
     assert original['lessons']==[1]
+    attach(dict(file,atlasVoices=['26100:3']))
+    expect(panel.get_by_role('status')).to_contain_text('格式不完整')
+    assert record()==original
     attach({})
     expect(panel.get_by_role('status')).to_contain_text('格式不完整')
     assert record()==original
@@ -49,6 +52,7 @@ with sync_playwright() as p:
     expect(dialog).to_be_visible()
     expect(btn('合并进度')).to_have_attribute('aria-pressed','true')
     expect(dialog.locator('tr').filter(has_text='掌握假名').locator('td')).to_have_text(['2','2','3'])
+    expect(dialog.locator('tr').filter(has_text='听后拼句').locator('td')).to_have_text(['1','1','2'])
     assert dialog.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     btn('整份替换').click()
     expect(dialog.locator('tr').filter(has_text='掌握假名').locator('td:last-child')).to_have_text('2失去 1')
@@ -65,6 +69,7 @@ with sync_playwright() as p:
     btn('确认合并').click()
     expect(dialog).to_have_count(0)
     merged=record()
+    assert merged['atlasVoices']==['26100:0','26100:1']
     assert merged['contrastSets']==['シツ','ねれわ']
     assert merged['theme']=='yozakura' and merged['currentLesson']==3
     assert merged['bookmarks']=={'kokoro':[7,11,16],'lemon':[0]} and merged['bookPages']['kokoro']==24

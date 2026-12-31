@@ -7,7 +7,7 @@ import type { ThemeId } from '../types';
 type Pack = [string,string|number,number[][],Point?][];
 type Curve = {bounds:Rect;points:Float64Array};
 export type Outline = {id:string;name:string;anchor?:Point;parts:Curve[];bounds:Rect};
-export type Scene={layer:Layer;split?:boolean;roadLines?:Point[][];muted?:boolean;group?:string;street?:boolean;path?:(City|Spot)[];spread?:Map<string,number>;wards?:Set<string>;era:Era;selected?:City;spot?:Spot};
+export type Scene={layer:Layer;split?:boolean;roadLines?:Point[][];muted?:boolean;group?:string;street?:boolean;path?:(City|Spot)[];spread?:Map<string,number>;lessons?:Record<string,{title:string}>;wards?:Set<string>;era:Era;selected?:City;spot?:Spot};
 type Bounds=Record<string,Rect>;
 
 function decode(raw:Pack):Outline[] {

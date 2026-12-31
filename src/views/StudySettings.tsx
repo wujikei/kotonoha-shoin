@@ -57,6 +57,7 @@ function counts(p: StudyProfile) {
     ['书签', Object.values(p.bookmarks).reduce((n, pages) => n + pages.length, 0)],
     ['风土听读', p.atlasLines.length],
     ['城市接话', p.atlasReplies.length],
+    ['听后拼句', p.atlasVoices.length],
     ['课外一句', p.echoes.length],
     ['打卡天数', p.stampedDates.length],
   ] as const;

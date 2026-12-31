@@ -146,6 +146,31 @@ for (const [id,name] of places) {
   assert(localViews.has(id)||photographed.has(id),'No local photograph for '+name);
 }
 console.log('OK',places.length,'illustrated localities');
+const {encounters,stops:voiceStops,intents,whole}=require('../src/atlas/encounters.ts');
+unique(voiceStops,'encounter cities');
+assert.deepEqual([...voiceStops].sort(),Object.keys(encounters).sort());
+for(let i=0;i<voiceStops.length;i+=4){
+  assert.deepEqual(voiceStops.slice(i,i+4).map(id=>encounters[id].intent).sort(),[...intents].sort());
+}
+const spoken=[];
+for(const id of voiceStops){
+  const {lines,word,scene,goal,note,source}=encounters[id];
+  assert(fields[id]&&scene&&goal&&note&&word[2]&&labels.has(word[1]),id);
+  assert(fronts[id]||fields[id].photo,id+' needs an offline frontispiece');
+  const [label,url]=typeof source==='number'?fields[id].sources[source]:source;
+  assert(label&&url.startsWith('https://'),id);
+  assert.equal(lines.length,2);
+  for(const line of lines){
+    const [role,text,yomi,zh]=line;
+    const parts=text.split(' ');
+    assert(parts.length>=3&&parts.every(Boolean)&&yomi.split(' ').length===parts.length,text);
+    assert(role&&zh&&labels.has(whole(line))&&/^[ぁ-ゖー ]+$/u.test(yomi),text);
+    unique(parts.map(p=>p.replace(/[、。？]$/,'')),text);
+    spoken.push(whole(line));
+  }
+}
+unique(spoken,'spoken alternatives');
+console.log('OK',voiceStops.length,'local scenes and',spoken.length,'speech registers');
 assert.equal(Object.keys(exchanges).length,prefs.length);
 for(const [name,,,,id] of prefs){
   assert(fields[id],name+' needs a capital feature');

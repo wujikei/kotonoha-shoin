@@ -25,6 +25,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   let animation:{start:number;from:Camera;to:Camera;duration:number}|undefined;
   let pressed:Point|undefined,dragged=false,overview=!stored;
   let lastTap:Point|undefined,tapTime=0;
+  let tap:{point:Point;touch:boolean}|undefined;
   let min=.05;
   let fitted:Point[]|undefined;
   const trim=(a:Camera)=>({
@@ -133,6 +134,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   }
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0) return;
+    tap=undefined;
     canvas.setPointerCapture(e.pointerId);
     const p=position(e);
     pointers.set(e.pointerId,p);
@@ -163,6 +165,12 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
     pointers.delete(e.pointerId);
     if(!pointers.size) {pressed=undefined;canvas.style.cursor='grab';}
   },{signal});
+  // A touch may dispatch its compatibility click onto a dialog opened on pointerup.
+  canvas.addEventListener('click',()=>{
+    if(!tap)return;
+    events.target(tap.point,tap.touch);
+    tap=undefined;
+  },{signal});
   canvas.addEventListener('pointerup',e=>{
     pointers.delete(e.pointerId);
     if (pressed&&!dragged) {
@@ -171,7 +179,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
         zoomBy(2,p);
         lastTap=undefined;
       } else {
-        events.target(p,e.pointerType==='touch');
+        tap={point:p,touch:e.pointerType==='touch'};
         lastTap=p; tapTime=performance.now();
       }
     }

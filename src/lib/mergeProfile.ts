@@ -39,6 +39,7 @@ export function mergeProfile(here: StudyProfile, incoming: StudyProfile): StudyP
     atlasPins: union(a.atlasPins, b.atlasPins),
     atlasLines: union(a.atlasLines, b.atlasLines),
     atlasReplies: union(a.atlasReplies, b.atlasReplies),
+    atlasVoices: union(a.atlasVoices, b.atlasVoices),
     passagesRead: union(a.passagesRead, b.passagesRead),
     favorites: union(a.favorites, b.favorites),
     lastBook: a.lastBook || b.lastBook,

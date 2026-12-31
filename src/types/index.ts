@@ -277,6 +277,7 @@ export interface StudyProfile {
   atlasPins: string[];
   atlasLines: string[];
   atlasReplies: string[];
+  atlasVoices: string[];
   bookPages: Record<string, number>;
   lastBook: string;
   bookmarks: Record<string, number[]>;

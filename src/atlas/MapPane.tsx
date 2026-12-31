@@ -1,3 +1,4 @@
+import { Dialog } from '../components/ui/Dialog';
 import { installed } from '../lib/pocket';
 import { coverNames,inks,swatch,type BaseMap } from './cover';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -29,8 +30,8 @@ function streetZoom(anchor: City | Spot, db:Gazetteer) {
   return db.cities.some(c=>Math.abs(c.x-anchor.x)<limit && Math.abs(c.y-anchor.y)<limit) ? 520 : 105;
 }
 
-export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,select,reveal,directory,info,base,changeBase}:{
-  roadLines?:Point[][];group?:string;base?:BaseMap;changeBase:(map:BaseMap)=>void;
+export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,layer,era,select,reveal,directory,info,base,changeBase}:{
+  lessons?:Scene['lessons'];roadLines?:Point[][];group?:string;base?:BaseMap;changeBase:(map:BaseMap)=>void;
   db:Gazetteer;selected?:City;path?:(City|Spot)[];spread?:Map<string,number>;spot?:Spot;layer:Layer;era:Era;select:(city?:City)=>void;directory:()=>void;reveal:()=>void;info:()=>void;
 }) {
   const {profile}=useStudy();
@@ -57,6 +58,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
   const canWalk=mode!=='cover'&&!['period','old','rivers','nature'].includes(layer)&&!path;
   const streetLayer=useEffectEvent(()=>canWalk);
   const motion=useEffectEvent(()=>profile.ambient);
+  const [cluster,choose]=useState<City[]>();
   const [choosing,open]=useState(false);
   const [street,streetMode]=useState(false);
   const [close,closeMode]=useState(false);
@@ -66,7 +68,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
   const wards=useMemo(()=>selected?.name.endsWith('市')?new Set(db.cities.filter(c=>c.name.startsWith(selected.name+' ')).map(c=>c.id)):undefined,[db,selected]);
   const [muted,mute]=useState(false);
   const toggleNames=canWalk&&close&&(layer==='venues'||layer==='places');
-  const position=useEffectEvent(():Scene=>({selected,path,roadLines,spread,spot,era,layer,wards,group,muted:toggleNames&&muted}));
+  const position=useEffectEvent(():Scene=>({selected,path,roadLines,spread,lessons,spot,era,layer,wards,group,muted:toggleNames&&muted}));
   const showCard=useEffectEvent(reveal);
   useEffect(()=>{
     if(!choosing) return;
@@ -76,6 +78,12 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
     document.addEventListener('keydown',key);
     return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};
   },[choosing]);
+  useEffect(()=>{
+    if(!cluster)return;
+    const clear=()=>choose(undefined);
+    window.addEventListener('hashchange',clear);
+    return ()=>window.removeEventListener('hashchange',clear);
+  },[cluster]);
   const pick=useEffectEvent(select);
 
   useEffect(()=>{
@@ -98,6 +106,8 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
     const orbit=navigate(overlay,{
       motion:()=>motion(),
       paint(view) {
+        // Suspense can detach refs while the last paint is still queued.
+        if(labels.current!==overlay)return;
         const scene=position();
         const key=[view.x,view.y,view.scale,view.tilt,view.rotation,scene.layer,scene.era,scene.group,scene.muted].join();
         if(key!==painted)tip.hidden=true;
@@ -144,6 +154,11 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       target(p,touch) {
         const hit=closest(hits,p,touch?24:9);
         const scene=position();
+        if(hit?.cluster){
+          tip.hidden=true;
+          choose(hit.cluster);
+          return;
+        }
         if(hit) {
           const object=hit.target;
           if('topic' in object) {
@@ -166,7 +181,8 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       hover(p) {
         if(!p){tip.hidden=true;if(hover){hover='';orbit.redraw();}return false;}
         const {point,current,province,historical,river}=features.pick(p);
-        const target=closest(hits,p,6)?.target||river;
+        const marker=closest(hits,p,6);
+        const target=marker?.target||river;
         const id=target?.id||'';
         if(id!==hover) {hover=id;orbit.redraw();}
         const now=current&&db.byId.get(current.id);
@@ -174,7 +190,8 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         const kana=target?('pref'in target||target.topic!=='pictures'?target.kana:''):now?.kana;
         const scene=position();
         let text=name||'';
-        if(historical&&scene.era!==2026) {
+        if(marker?.cluster)text=marker.cluster.slice(0,3).map(c=>c.name).join(' · ')+(marker.cluster.length>3?'…':'');
+        else if(historical&&scene.era!==2026) {
           const past=scene.era==='kuni'?historical.name:historical.id;
           text=eraTitle(scene.era)+'  '+past+(now?'\n今　'+now.name:'');
         } else if(text){
@@ -184,6 +201,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
             const name=coverNames[actual.landClass(...point)];
             if(name)text+='\n地表　'+name;
           }
+          if(scene.lessons?.[id])text+='\n'+scene.lessons[id].title;
           const entries=scene.spread?.get(id);
           if(entries)text+='\n检索命中　'+entries+' 条';
           if(current&&!target)text+='\n约 '+Math.round(actual.elevation(...point))+' m';
@@ -228,9 +246,9 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       orbit.focus(anchor.x,anchor.y,near?Math.max(scale,orbit.view.scale):scale,!current.current&&orbit.overview&&!ready);
     } else orbit.reset();
     current.current=id;
-  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted,db,comparing]);
+  },[selected,ready,spot,layer,era,path,roadLines,spread,lessons,group,toggleNames,muted,db,comparing]);
 
-  return <section ref={map} className="atlas-map" data-street={street?'true':undefined} data-palette={theme} aria-label="立体地图">
+  return <section ref={map} className="atlas-map" data-lessons={!!lessons||undefined} data-street={street?'true':undefined} data-palette={theme} aria-label="立体地图">
     <canvas ref={ground} className="atlas-ground" aria-hidden/>
     <canvas ref={labels} className="atlas-ink" tabIndex={0} aria-label="日本地图。方向键平移，加减号缩放，方括号旋转，Home 回到全国。也可以从地名索引选择。"/>
     {comparing&&<EraCurtain era={era} old={old} now={now} caption={caption}/>}
@@ -281,7 +299,19 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
     </div>
     {street&&canWalk&&close&&!installed('streets')&&<a className="street-expand cartouche" href="#vault/settings">中心街区 · 扩展地图</a>}
     {street&&canWalk&&<a className="street-rights cartouche" lang="en" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>}
-    <div className="map-islands cartouche">
+    {lessons&&cluster?.every(c=>path?.includes(c))&&<Dialog className="map-neighbors" title="这一带的练习" close={()=>choose(undefined)}>
+      <div>
+        {cluster.map(town=><button key={town.id} onClick={()=>{choose(undefined);select(town);}}>
+          <span lang="ja"><b>{town.name}</b><small>{town.kana}</small></span>
+          <span>{lessons[town.id].title}</span>
+        </button>)}
+        <button onClick={()=>{
+          navigator.current?.follow(cluster.map(c=>[c.x,c.y]));
+          choose(undefined);
+        }}><Plus/>在地图上拉近</button>
+      </div>
+    </Dialog>}
+    {!lessons&&<div className="map-islands cartouche">
       {selected&&canWalk?<button className="street-shortcut" disabled={!ready} onClick={()=>{
         const anchor=spot??selected;
         navigator.current?.focus(anchor.x,anchor.y,close?9:streetZoom(anchor,db));
@@ -289,7 +319,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       <button onClick={()=>navigator.current?.islands('south')}>南西诸岛</button>
       <button onClick={()=>navigator.current?.islands('east')}>小笠原</button></>}
       {toggleNames&&<button className="street-names" title={muted?'显示街巷标注':'隐藏街巷标注'} aria-label={muted?'显示街巷标注':'隐藏街巷标注'} onClick={()=>mute(!muted)}>{muted?<MapPin/>:<MapPinOff/>}</button>}
-    </div>
+    </div>}
     <div className="map-attribution cartouche">
       <span ref={ruler}/><button title="地图图例与资料来源" aria-label="图例与资料来源" onClick={info}><Info/></button>
     </div>

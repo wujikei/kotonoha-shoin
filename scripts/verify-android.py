@@ -57,6 +57,26 @@ def press(label):
     js(item + '.click()')
 
 
+def listen_pair(selector):
+    assert js("""(async()=>{
+        const play=HTMLMediaElement.prototype.play;
+        const ended=[];
+        try {
+            return await new Promise(resolve=>{
+                HTMLMediaElement.prototype.play=function(...args){
+                    this.addEventListener('ended',()=>{
+                        ended.push(this.currentSrc);
+                        if(ended.length===2)resolve(ended.every(url=>url.endsWith('.flac'))&&ended[0]!==ended[1]);
+                    },{once:true});
+                    return play.apply(this,args);
+                };
+                document.querySelector(SELECTOR).click();
+                setTimeout(()=>resolve(false),13500);
+            });
+        } finally { HTMLMediaElement.prototype.play=play; }
+    })()""".replace('SELECTOR', json.dumps(selector)))
+
+
 def checks():
     wait("window.shoinEdition?.packs.some(p=>p.key==='field')")
     streets = js("fetch('/atlas/streets/index.json').then(r=>r.json())")
@@ -136,29 +156,22 @@ def checks():
         } finally { HTMLMediaElement.prototype.play=play; }
     })()""")
     visit('#atlas/day/1231', "!!document.querySelector('.day-date') && !!document.querySelector('.day-question')")
-    assert js("""(async()=>{
-        const play=HTMLMediaElement.prototype.play;
-        const ended=[];
-        try {
-            return await new Promise(resolve=>{
-                HTMLMediaElement.prototype.play=function(...args){
-                    this.addEventListener('ended',()=>{
-                        ended.push(this.currentSrc);
-                        if(ended.length===2)resolve(ended.every(url=>url.endsWith('.flac'))&&ended[0]!==ended[1]);
-                    },{once:true});
-                    return play.apply(this,args);
-                };
-                document.querySelector('.day-date').click();
-                setTimeout(()=>resolve(false),13500);
-            });
-        } finally { HTMLMediaElement.prototype.play=play; }
-    })()""")
+    listen_pair('.day-date')
     press('慢听')
     wait("!document.querySelector('.day-answers button').disabled")
     press('屋外')
     wait("document.querySelector('.day-feedback').innerText.includes('答对了')")
     js("document.querySelector('.day-feedback a').click()")
     wait("document.querySelector('.day-where b')?.textContent==='銚子市'")
+    visit('#atlas/voice/01100', "document.querySelector('.voice-open .field-photo img')?.naturalWidth>0")
+    listen_pair('.voice-stage .voice-tools button:last-child')
+    wait("document.querySelector('.voice-parts button:nth-child(2)')?.ariaPressed==='true'")
+    press('听后拼句' if js("document.querySelector('.voice-begin').innerText.includes('听后拼句')") else '再拼一次')
+    wait("document.querySelectorAll('.voice-pieces button').length===3")
+    for part in ('雪像を','見に','行きませんか'):
+        press(part)
+    wait("!!document.querySelector('.voice-win')")
+    assert js("JSON.parse(localStorage.kotonoha_atelier_profile_v1).atlasVoices.includes('01100:1')")
     visit('#reading/listen', "document.querySelectorAll('.listening-shelf article').length===2")
     press('试听 · やまなし')
     wait("!!document.querySelector('.listening-caption [aria-pressed=true]')")
