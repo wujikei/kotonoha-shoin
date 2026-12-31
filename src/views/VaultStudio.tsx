@@ -53,6 +53,7 @@ function Journal() {
   const { reviews, pending } = stats(p);
   const sections = [
     ['入门课', p.lessons.length + ' / ' + syllabus.length + ' 课', 'learn'],
+    ['课外一句',p.echoes.length+' / '+syllabus.length+' 句','learn/echo/'+(syllabus.findIndex((_,i)=>!p.echoes.includes(i+1))+1||1)],
     ['假名掌握',p.kanaMastered.length + ' / 46 个','kana'],
     ['单词复习',reviews + ' 次','fsrs'],
     ['变形答对',p.conjugationSolved + ' 题','morphology/drill'],

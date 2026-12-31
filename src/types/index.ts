@@ -268,6 +268,7 @@ export interface StudyProfile {
   activityDate: string;
   todaySeconds: number;
   lessons: number[];
+  echoes: number[];
   currentLesson: number;
   listeningBest: Record<number, number>;
   lessonSteps: Record<number, number>;

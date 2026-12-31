@@ -7,13 +7,17 @@ import { Dialog } from '../components/ui/Dialog';
 import { spotLink, type City, type Gazetteer, type Plate, type Row, type Spot, useData } from './gazetteer';
 import { credit, fronts, imagePath, neededVolume, includesTown, plateSpot, regional } from './field';
 
-export function PhotoCredit({photo}:{photo:Spot}) {
-  const detail=photo.plate;
-  if(detail)return <span className="plate-credit">
-    {detail.article?<a href={'https://ja.wikipedia.org/w/index.php?oldid='+detail.article} lang="ja" target="_blank" rel="noreferrer">{photo.name}</a>:detail.subject?<a href={'https://www.wikidata.org/wiki/'+detail.subject} lang="ja" target="_blank" rel="noreferrer">{photo.name}</a>:<span lang="ja">{photo.name}</span>}
-    {' · '}<a href={credit(photo)} title={detail.title} target="_blank" rel="noreferrer">{detail.credit} / Wikimedia Commons</a>
+export function PlateCredit({name,detail}:{name:string;detail:Plate}) {
+  return <span className="plate-credit">
+    {detail.article?<a href={'https://ja.wikipedia.org/w/index.php?oldid='+detail.article} lang="ja" target="_blank" rel="noreferrer">{name}</a>:detail.subject?<a href={'https://www.wikidata.org/wiki/'+detail.subject} lang="ja" target="_blank" rel="noreferrer">{name}</a>:<span lang="ja">{name}</span>}
+    {' · '}<a href={'https://commons.wikimedia.org/?curid='+detail.page} title={detail.title} target="_blank" rel="noreferrer">{detail.credit} / Wikimedia Commons</a>
     {' · '}<a href={detail.url} target="_blank" rel="noreferrer">{detail.license}</a>
   </span>;
+}
+
+export function PhotoCredit({photo}:{photo:Spot}) {
+  const detail=photo.plate;
+  if(detail)return <PlateCredit name={photo.name} detail={detail}/>;
   return <span className="plate-credit">
     <a href={credit(photo)} lang="ja" target="_blank" rel="noreferrer">{photo.name} © {photo.kind} / FIND/47</a>
     {' · '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>

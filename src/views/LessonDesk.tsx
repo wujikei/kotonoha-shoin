@@ -240,6 +240,7 @@ export function LessonDesk({ number }: { number: number }) {
             <button className="say-word" onClick={() => speakJapanese(lesson.reading)}>
               <span lang="ja">{lesson.model}</span><Volume2 /></button>
             <p>{lesson.meaning}</p>
+            <a href={'#learn/echo/'+number} className="text-link"><BookOpen/>课外一句 · 换个场景听<ArrowRight/></a>
             {chapterDone && <a href={'#learn/listen/' + chapter} className="text-link"><Headphones />本章听辨 · 5 题</a>}
             {syllabus[number]
               ? <a className="primary-action" href={'#learn/' + next}>下一课 · {syllabus[number][0]}<ArrowRight /></a>

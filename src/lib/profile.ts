@@ -45,7 +45,7 @@ export function emptyProfile(): StudyProfile {
     fsrsCards: {}, customVocabIds: [], mistakes: {},
     ritualOrder: [...defaultOrder],
     lessons: [], listeningBest: {}, currentLesson: 1, lessonSteps: {}, savedWords: {},
-    favorites: [], atlasPins: [], atlasLines: [], atlasReplies: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
+    favorites: [], atlasPins: [], atlasLines: [], atlasReplies: [], echoes: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
   };
 }
 
@@ -73,7 +73,7 @@ export function readProfile(raw: string): StudyProfile {
     !Number.isFinite(p.desiredRetention) || p.desiredRetention <= 0 || p.desiredRetention >= 1 ||
     ![p.kanaMastered, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.atlasReplies, p.passagesRead, p.ritualOrder].every(
       a => Array.isArray(a) && a.every(x => typeof x === 'string')
-    ) || !Array.isArray(p.lessons) || !p.lessons.every(n=>integer(n) && n>=1 && n<=syllabus.length) ||
+    ) || ![p.lessons,p.echoes].every(a=>Array.isArray(a) && a.every(n=>integer(n) && n>=1 && n<=syllabus.length)) ||
     ![...p.atlasPins,...p.atlasLines,...p.atlasReplies].every(k => /^\d{5}$/.test(k)) ||
     !p.stampedDates.every(date) ||
     ![p.fsrsCards, p.mistakes, p.savedWords, p.lessonSteps, p.listeningBest, p.bookPages, p.bookmarks].every(record) ||
@@ -88,6 +88,7 @@ export function readProfile(raw: string): StudyProfile {
   ) throw Error('学习记录的字段不完整');
   if (data.todaySeconds === undefined) p.todaySeconds = p.todayMinutes * 60;
   p.lessons = [...new Set(p.lessons)];
+  p.echoes = [...new Set(p.echoes)];
   p.atlasLines = [...new Set(p.atlasLines)];
   p.atlasReplies = [...new Set(p.atlasReplies)];
   p.stampedDates = [...new Set(p.stampedDates)];

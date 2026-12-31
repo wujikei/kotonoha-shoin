@@ -142,6 +142,7 @@ export function speakJapanese(
   options: {
     rate?: number;
     excerpt?: string;
+    interval?: [number,number];
     recording?: string;
     pitch?: number;
     voiceIndex?: number;
@@ -210,19 +211,28 @@ export function speakJapanese(
     const audio = new Audio(url);
     current = audio;
     audio.playbackRate = options.rate ?? 1;
+    const interval=options.interval;
+    if(interval)audio.currentTime=interval[0]/1000;
     audio.onplaying = () => {
       if (request !== currentSpeech) return;
       audio.onplaying = null;
       options.onStart?.();
-      if (!cues) return;
+      if (!cues&&!interval) return;
       let previous = -1;
       const tick = () => {
         if (request !== currentSpeech || audio.ended) return;
         const time = audio.currentTime * 1000;
-        const unit = cues.starts.findLastIndex(ms => ms >= 0 && ms <= time);
-        if (unit !== previous) {
-          cues.mark(unit);
-          previous = unit;
+        if(interval&&time>=interval[1]){
+          audio.pause();
+          complete();
+          return;
+        }
+        if(cues){
+          const unit = cues.starts.findLastIndex(ms => ms >= 0 && ms <= time);
+          if (unit !== previous) {
+            cues.mark(unit);
+            previous = unit;
+          }
         }
         frame = requestAnimationFrame(tick);
       };

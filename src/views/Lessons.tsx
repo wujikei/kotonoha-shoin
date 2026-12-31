@@ -1,9 +1,12 @@
-import { ArrowRight, ArrowUpRight, Check, Headphones } from 'lucide-react';
+import { lazy } from 'react';
+import { ArrowRight, ArrowUpRight, Check, Headphones, BookOpen } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { LessonDesk } from './LessonDesk';
 import { ListeningDesk } from './ListeningDesk';
 import '../styles/lessons.css';
+
+const Echo = lazy(()=>import('./Echo'));
 
 const covers = {
   washi: [154158,154155,154138,154134,154180,154162,154145,154172],
@@ -29,10 +32,13 @@ export function Lessons({ route }: { route: string[] }) {
   if (syllabus[id - 1]) return <LessonDesk number={id} />;
   const requested = Number(route[1]);
   if (route[0] === 'listen' && modules[requested - 1]) return <ListeningDesk chapter={requested} />;
+  if(route[0]==='echo'&&syllabus[requested-1])return <Echo number={requested}/>;
   const current = profile.currentLesson;
   const chapter = route[0] === 'chapter' && modules[requested - 1] ? requested : chapterOf(current);
   const group = modules[chapter - 1];
   const score = profile.listeningBest[chapter];
+  const peers = syllabus.slice(group.start-1,modules[chapter]?modules[chapter].start-1:undefined).map((_,i)=>group.start+i);
+  const remaining = peers.filter(n=>!profile.echoes.includes(n));
   const started = profile.lessons.length || profile.lessonSteps[current] !== undefined;
   return <div className="content-rail section-pad course-index">
     <header className="section-title">
@@ -53,8 +59,8 @@ export function Lessons({ route }: { route: string[] }) {
           <h2>{group.title}</h2><p lang="ja">{group.ja}</p>
           <span>{goals[chapter-1]}</span>
         </div>
-        <div>{syllabus.slice(group.start - 1, modules[chapter] ? modules[chapter].start - 1 : undefined).map(([name, example, summary], j) => {
-          const n = j + group.start;
+        <div>{peers.map(n => {
+          const [name, example, summary] = syllabus[n-1];
           const done = profile.lessons.includes(n);
           return <a key={n} href={'#learn/' + n} data-active={n === current}>
             <span>{n.toString().padStart(2,'0')}</span><div><h3>{name}</h3><p>{summary}</p></div>
@@ -63,6 +69,9 @@ export function Lessons({ route }: { route: string[] }) {
         })}
         <a className="chapter-ear" href={'#learn/listen/'+chapter}>
           <span><Headphones /></span><h3>本章听辨</h3><small>{score === undefined ? '5 题' : '最佳 ' + score + ' / 5'}</small><ArrowUpRight/>
+        </a>
+        <a className="chapter-ear" href={'#learn/echo/'+(remaining[0]??group.start)}>
+          <span><BookOpen/></span><h3>课外一句</h3><small>{peers.length-remaining.length} / {peers.length} 句</small><ArrowUpRight/>
         </a>
         </div>
       </section>

@@ -154,3 +154,19 @@ for(const [n,{title,picture,parts,words,quiz}] of chapters.entries()){
   }
 }
 console.log('OK',units.length,'synchronized lines match all',original.length,'pages,',chapters.length,'prints and audio tracks');
+
+const {echoes}=require('../src/data/echoes.ts');
+assert.equal(echoes.length,lessonData.length);
+for(const [origin,key,prompt,answer,other,note] of echoes){
+  assert(prompt&&answer&&other&&key&&note&&answer!==other,prompt);
+  if(typeof origin==='number'){
+    assert(units[origin-1].text.includes(key),prompt);
+  }else{
+    const [pref,part]=origin.split(':');
+    const [id]=calls[pref];
+    const [text]=part==='reply'?exchanges[id].reply:fields[id].sentence;
+    assert(text.includes(key)&&labels.has(text),prompt);
+    if(!fronts[id])assert(json('atlas/pictures/'+pref).some(p=>p[0]===fields[id].photo),prompt);
+  }
+}
+console.log('OK',echoes.length,'course echoes in story and conversation');

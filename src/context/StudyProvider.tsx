@@ -199,6 +199,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
     setLesson: (lesson, step) => setProfile(p => p.currentLesson === lesson && p.lessonSteps[lesson] === step ? p : {
       ...p, currentLesson: lesson, lessonSteps: { ...p.lessonSteps, [lesson]: step },
     }),
+    markEcho: n => setProfile(p=>p.echoes.includes(n)?p:{...attendance(p),echoes:[...p.echoes,n]}),
     recordListening: (n, score) => setProfile(p => ({
       ...attendance(p), listeningBest: { ...p.listeningBest, [n]: Math.max(p.listeningBest[n] ?? 0, score) },
     })),
