@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 
+from neighborhoods import DEST as CENTRES, RADIUS, prepare_centres
 from volumes import ROOT, CACHE, PUBLIC, internal, add, prepare, selections, sha
 
 ANDROID = ROOT / 'android'
@@ -67,6 +68,15 @@ def bundle(work):
         if name in assets:
             raise ValueError(f'Duplicate content: {name}')
         assets[name] = path
+    index = json.loads((CENTRES / 'index.json').read_bytes())
+    if index['radius'] != RADIUS:
+        raise ValueError('Rebuild the street excerpts before reusing the packs')
+    assets['centres/atlas/streets/index.json'] = CENTRES / 'index.json'
+    for tier in (2, 3):
+        for key, size in index['tiers'][tier].items():
+            name = f'{tier}/{key}.dat'
+            assert (CENTRES / name).stat().st_size == size, name
+            assets['centres/atlas/streets/' + name] = CENTRES / name
     if sum(k.startswith('atlas/prints/') for k in assets) < 125 or sum(k.startswith('voices/') for k in assets) < 21000:
         raise ValueError('Missing local recordings or prints. Run npm run restore.')
     print('Adding', len(assets), 'files')
@@ -112,6 +122,7 @@ if __name__ == '__main__':
         if not opts.native_only:
             if not opts.reuse_packs:
                 prepare()
+                prepare_centres()
             run(sys.executable, '-X', 'utf8', '-u', ANDROID / 'voices.py')
             bundle(base)
             sign(base, opts.debug)

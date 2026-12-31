@@ -8,9 +8,15 @@ import { eraTitle, layers, link, spotLink, years, type City, type Gazetteer, typ
 import { collection, type Scene } from './lines';
 import { closest, paintLabels, scaleBar, type Hit, type Rect } from './labels';
 import { terrain } from './relief';
-import type { Camera, Point } from './space';
+import { metersAt, type Camera, type Point } from './space';
 import { isPost } from './postRoads';
 import { detailAt } from './streetGrid';
+
+function streetZoom(anchor: City | Spot, db:Gazetteer) {
+  if (installed('streets')) return 450;
+  const limit=400/metersAt(anchor.y);
+  return db.cities.some(c=>Math.abs(c.x-anchor.x)<limit && Math.abs(c.y-anchor.y)<limit) ? 520 : 105;
+}
 
 export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,select,reveal,directory,info,base,changeBase}:{
   roadLines?:Point[][];group?:string;base?:BaseMap;changeBase:(map:BaseMap)=>void;
@@ -71,7 +77,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         return [b.left-rect.left-1,b.top-rect.top-1,b.right-rect.left+1,b.bottom-rect.top+1];
       });
     };
-    const actual=terrain(surface,theme,mode,()=>orbit.redraw(),()=>warn(true));
+    const actual=terrain(surface,ctx,theme,mode,()=>orbit.redraw(),()=>warn(true));
     const features=collection(()=>orbit.redraw(),()=>warn(true));
     const orbit=navigate(overlay,{
       motion:()=>motion(),
@@ -84,9 +90,10 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         scene.street=roads&&scene.layer==='places'&&view.scale>=85;
         const next=roads&&view.scale>=detailAt[0]?view.scale>=82?2:1:0;
         if(level!==next){streetMode(next>0);closeMode(next>1);level=next;}
+        ctx.resetTransform();
+        ctx.clearRect(0,0,overlay.width,overlay.height);
         if(actual.draw(view,roads)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
-        ctx.clearRect(0,0,view.w,view.h);
         const {spots,history,periodTarget}=features.render(ctx,view,theme,scene,actual.altitude);
         hits=paintLabels(ctx,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
         const isDetailed=view.scale>=1.48;
@@ -101,9 +108,10 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         ruler.current!.style.width=bar.width+'px';
       },
       resize(view) {
+        const w=Math.round(view.w*view.ratio), h=Math.round(view.h*view.ratio);
         for(const c of [surface,overlay]) {
-          c.width=Math.round(view.w*view.ratio);
-          c.height=Math.round(view.h*view.ratio);
+          if(c.width!==w)c.width=w;
+          if(c.height!==h)c.height=h;
         }
         layout();
       },
@@ -189,12 +197,12 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       orbit.follow(points,!current.current&&!ready);
     }
     else if(anchor) {
-      const scale=roadLines?10:path?2.95:spot?.topic==='venues'?420:spot?(spot.topic==='rivers'?5.2:spot.topic==='nature'?8:16):layer==='venues'?45:Math.min(10,Math.min(orbit.view.h,orbit.view.w)/84);
+      const scale=roadLines?10:path?2.95:spot?.topic==='venues'?streetZoom(spot,db):spot?(spot.topic==='rivers'?5.2:spot.topic==='nature'?8:16):layer==='venues'?45:Math.min(10,Math.min(orbit.view.h,orbit.view.w)/84);
       const near=Math.hypot(anchor.x-orbit.view.x,anchor.y-orbit.view.y)*orbit.view.scale<orbit.view.w;
       orbit.focus(anchor.x,anchor.y,near?Math.max(scale,orbit.view.scale):scale,!current.current&&orbit.overview&&!ready);
     } else orbit.reset();
     current.current=id;
-  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted]);
+  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted,db]);
 
   return <section ref={map} className="atlas-map" data-street={street?'true':undefined} data-palette={theme} aria-label="立体地图">
     <canvas ref={ground} className="atlas-ground" aria-hidden/>
@@ -215,7 +223,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
           href={link(isPost(selected)?selected.town.id:selected?.id,key,key==='period'?1920:undefined)} aria-current={key===layer?'true':undefined} onClick={()=>open(false)}>
           <span>{text}</span>{layer===key&&<Check/>}
         </a>)}</div>
-        {(!installed('streets')||!installed('ground'))&&<a className="map-volumes" href="#vault/settings">装入街巷与精细地形 →</a>}
+        {(!installed('streets')||!installed('ground'))&&<a className="map-volumes" href="#vault/settings">管理离线地图 →</a>}
       </div>}
     </div>
     {layer==='period'&&<div className="year-strip cartouche">
@@ -239,11 +247,12 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       <button onClick={()=>navigator.current?.zoomBy(1/1.85)} aria-label="缩小"><Minus/></button>
       <button title="回到全国" aria-label="回到全国" onClick={()=>{navigator.current?.reset();select();}}><Focus/></button>
     </div>
+    {street&&canWalk&&close&&!installed('streets')&&<a className="street-expand cartouche" href="#vault/settings">中心街区 · 扩展地图</a>}
     {street&&canWalk&&<a className="street-rights cartouche" lang="en" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>}
     <div className="map-islands cartouche">
       {selected&&canWalk?<button className="street-shortcut" disabled={!ready} onClick={()=>{
         const anchor=spot??selected;
-        navigator.current?.focus(anchor.x,anchor.y,close?9:450);
+        navigator.current?.focus(anchor.x,anchor.y,close?9:streetZoom(anchor,db));
       }}><MapPinned/>{close?'看全城':'到街上'}</button>:toggleNames?null:<><Crosshair/>
       <button onClick={()=>navigator.current?.islands('south')}>南西诸岛</button>
       <button onClick={()=>navigator.current?.islands('east')}>小笠原</button></>}

@@ -111,7 +111,7 @@ function PocketLibrary() {
   const {packs,busy,message}=useSyncExternalStore(subscribe,snapshot);
   return <section className="pocket-shelf">
     <h2>离线馆藏</h2>
-    <p>课程、词典、原文、影印书和街道版画随安装包入藏。需要更细的街巷或某地的摄影原片，再从云盘选择对应 ZIP，无需解压。</p>
+    <p>课程、词典、全本、影印书、版画和市町村中心街景已经内置。要走到更远的街区或离线看各地原片，从云盘选择对应 ZIP，无需解压。</p>
     <button className="primary-action" disabled={busy} onClick={()=>native('volumes')}><Upload/>装入馆藏包</button>
     <output>{message}</output>
     <ul>{packs.map(v=><li key={v.key}>

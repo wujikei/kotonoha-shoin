@@ -2,6 +2,7 @@
 import argparse
 import itertools
 import json
+import re
 import subprocess
 import time
 from urllib.request import urlopen
@@ -58,7 +59,13 @@ def press(label):
 
 def checks():
     wait('window.shoinEdition?.packs.length === 9')
-    for url in ('/books/abe.json','/atlas/streets/0/221404.dat'):
+    streets = js("fetch('/atlas/streets/index.json').then(r=>r.json())")
+    expanded = js("shoinEdition.packs.find(p=>p.key==='streets').ready")
+    assert expanded == ('radius' not in streets)
+    if not expanded:
+        assert streets['radius'] > 0
+    center = max(streets['tiers'][3], key=streets['tiers'][3].get)
+    for url in ('/books/abe.json','/atlas/streets/0/221404.dat', f'/atlas/streets/3/{center}.dat'):
         assert js("""(async()=>{
           const url=%s;
           const full=new Uint8Array(await (await fetch(url)).arrayBuffer());
@@ -83,6 +90,27 @@ def checks():
     wait("document.querySelector('dialog')?.innerText.includes('开始录音')")
     adb('shell','input','keyevent','4')
     wait("!document.querySelector('dialog')")
+    visit('#learn/19', "document.querySelector('.lesson-kicker')?.innerText.includes('19')")
+    if js("!!document.querySelector('.course-done')"):
+        press('重温本课')
+    js("document.querySelector('.lesson-desk header li button').click()")
+    wait("!document.querySelector('.lesson-actions .text-link')")
+    press('下一步')
+    wait("document.querySelectorAll('.hear-parts button').length === 3")
+    wait("document.querySelector('.model-sheet img')?.naturalWidth > 0")
+    assert js("""(async()=>{
+        const play=HTMLMediaElement.prototype.play;
+        try {
+           return await new Promise(resolve=>{
+             HTMLMediaElement.prototype.play=function(...args){
+               this.addEventListener('ended',()=>resolve(this.currentSrc.endsWith('.flac')),{once:true});
+               return play.apply(this,args);
+             };
+             document.querySelectorAll('.hear-parts button')[1].click();
+             setTimeout(()=>resolve(false),8000);
+           });
+        } finally { HTMLMediaElement.prototype.play=play; }
+    })()""")
     visit('#reading/book/sangoku/1900',"document.querySelector('.original-lines')?.innerText.includes('司馬懿')")
     visit('#reading/book/yoake',"document.body.innerText.includes('夜明け前') && !!document.querySelector('.original-lines')")
     press('目录与跳页')
@@ -91,8 +119,28 @@ def checks():
     visit('#atlas/road/R001/46',"""document.body.innerText.includes('庄野') &&
         [...document.images].some(i=>i.src.includes('/prints/')&&i.naturalWidth>=4000)""")
     visit('#atlas/13104', "document.body.innerText.includes('新宿区')")
+    wait("document.querySelector('.street-shortcut')?.disabled === false")
     press('到街上')
     wait("document.body.innerText.includes('看全城')")
+    if not expanded:
+        wait("!!document.querySelector('.street-expand')")
+    if js("innerHeight > innerWidth && !!document.querySelector('[role=separator]')?.offsetWidth"):
+        x, y, dy, ratio = js("""(()=>{
+            const grip=document.querySelector('[role=separator]');
+            const r=grip.getBoundingClientRect(), d=devicePixelRatio;
+            return [Math.round((r.left+r.width/2)*d),Math.round((r.top+r.height/2)*d),
+                    Math.round(55*d),grip.ariaValueNow];
+        })()""")
+        adb('shell','uiautomator','dump','/sdcard/shoin-ui.xml')
+        ui = adb('shell','cat','/sdcard/shoin-ui.xml')
+        adb('shell','rm','/sdcard/shoin-ui.xml')
+        bounds = re.search(r'class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]', ui)
+        assert bounds, 'Bring the test app to the foreground for the touch test.'
+        x += int(bounds[1])
+        y += int(bounds[2])
+        adb('shell','input','swipe',str(x),str(y),str(x),str(y-dy),'520')
+        wait("Number(document.querySelector('[role=separator]').ariaValueNow)<" + ratio)
+        print('Touch resizing OK',flush=True)
     visit('#vault/settings',"document.querySelectorAll('.pocket-shelf li').length===9")
 
 

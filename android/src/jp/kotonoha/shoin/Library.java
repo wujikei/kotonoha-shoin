@@ -134,6 +134,12 @@ final class Library implements Closeable {
                 headers.put("Referrer-Policy", "no-referrer");
                 return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(data));
             }
+            if (path.startsWith("/atlas/streets/2/") || path.startsWith("/atlas/streets/3/")
+                || "/atlas/streets/index.json".equals(path)) {
+                synchronized (this) {
+                    if (!open.containsKey("streets")) path = "/centres" + path;
+                }
+            }
             ZipFile file = apk;
             ZipEntry entry = file.getEntry("assets/site" + path);
             if (entry == null) {

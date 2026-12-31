@@ -131,10 +131,9 @@ function flat(ctx: CanvasRenderingContext2D, view:Viewport, tiles:Tile[]) {
   }
 }
 
-export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refresh:()=>void,onFailure:()=>void) {
+export function terrain(canvas:HTMLCanvasElement,overlay:CanvasRenderingContext2D,theme:ThemeId,mode:BaseMap,refresh:()=>void,onFailure:()=>void) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true});
-  const relief=gl&&renderer(gl);
-  const fallback=gl?null:canvas.getContext('2d');
+  let relief=gl&&!gl.isContextLost()?renderer(gl):null;
   const worker = new Worker(new URL('./paint.worker.ts',import.meta.url),{type:'module'});
   const tiles: Tile[]=[];
   const index=new Map<string,Tile>();
@@ -144,6 +143,23 @@ export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refr
   let pending=0;
   let datum=0;
   let city: ReturnType<typeof streets>|undefined;
+
+  // A backgrounded phone may lose its GPU context. Keep the map usable on the label canvas.
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    relief=null;
+    for(const tile of ready)tile.texture=undefined;
+    city?.dispose();
+    city=undefined;
+    refresh();
+  },{signal:abort.signal});
+  canvas.addEventListener('webglcontextrestored',()=>{
+    relief=renderer(gl!);
+    for(const tile of ready)tile.bitmap=undefined;
+    city?.dispose();
+    city=undefined;
+    refresh();
+  },{signal:abort.signal});
 
   function surface(x:number,y:number) {
     for(let z=level;z>=6;z-=2) {
@@ -212,9 +228,9 @@ export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refr
     datum=relief&&view.scale>14?elevation(view.x,view.y)*(1-14/view.scale):0;
     const wash=roads?Math.min(1,Math.max(0,(view.scale-65)/115)):0;
     if (relief) relief.draw(view,shown,datum,theme==='yozakura',wash);
-    else if(fallback) flat(fallback,view,shown);
+    else flat(overlay,view,shown);
     const enabled=roads&&view.scale>=detailAt[0];
-    if(enabled)city??=streets(gl,fallback,theme,refresh,onFailure);
+    if(enabled)city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
     city?.draw(enabled?view:undefined,surface,datum);
     return shown.length>0;
   }
@@ -244,6 +260,6 @@ export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refr
   }
   const elevation=(x:number,y:number)=>lookup(x,y,false);
   const landClass=(x:number,y:number)=>lookup(x,y,true);
-  const altitude=relief?(x:number,y:number)=>elevation(x,y)-datum:()=>0;
+  const altitude=(x:number,y:number)=>relief?elevation(x,y)-datum:0;
   return {draw,altitude,elevation,landClass,dispose};
 }

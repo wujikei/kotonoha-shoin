@@ -4,12 +4,12 @@
 
 - **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。课文配有可放大的图版：点假名听单拍，点词组重听原句中的这一段。
 - **藏书阁**：156 部馆藏，含全本、绘本与影印本。另有分级导读。可在正文点词，横排或竖排阅读，书签留在本机。亦可自行导入 TXT 和 EPUB。
-- **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。
+- **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。手机可拖动分隔条调整地图与正文，双击平分。
 - **四种装帧**：和纸、浮世绘、夜樱、硝子。换主题不换学习记录。
 
 ## 手机上用
 
-[Android 随身本 · 安装、迁移与构建](android/README.md)。一份签名 APK 可离线学完入门课、查词、读书、看地图。各地大图和精细街区可按需装入原件 ZIP。开发用媒体包和手机馆藏 ZIP 不是同一种格式。
+[Android 随身本 · 安装、迁移与构建](android/README.md)。一份签名 APK 可离线学完入门课、查词、读书、看地图。每个市区町村自带中心街区；各地大图、更细的山体和中心以外的街巷可按需装入原件 ZIP。开发用媒体包和手机馆藏 ZIP 不是同一种格式。
 
 ## 从仓库恢复
 
@@ -35,7 +35,7 @@ npm start
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
 - `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-catalog.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-catalog.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

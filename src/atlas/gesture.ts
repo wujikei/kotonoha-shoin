@@ -56,7 +56,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   }
   function resize() {
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(window.devicePixelRatio||1,3);
-    if(w<2||h<2) return;
+    if(w<2||h<2||w===view?.w&&h===view.h&&ratio===view.ratio)return;
     const home=initial(w,h);
     min=Math.min(home.scale,Math.max(.06,Math.min(w,h)/5500));
     const camera=view||stored||home;

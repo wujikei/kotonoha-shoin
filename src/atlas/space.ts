@@ -50,11 +50,12 @@ export function fit(w:number,h:number,places:Point[],rotation:number,tilt:number
 }
 
 export function initial(w:number,h:number) {
-  const narrow = w / h < .88;
-  const compact = w<620&&h<510;
-  const rotation = narrow ? -.2 : w/h>1.3 ? .31 : compact?-.035:.06;
+  const ratio = w/h;
+  const compact = clamp((620-w)/80,0,1)*clamp((530-h)/70,0,1);
+  const center = .06-.095*compact;
+  const rotation = -.2+(center+.2)*clamp((ratio-.78)/.24,0,1)+(.31-center)*clamp((ratio-1.12)/.32,0,1);
   return fit(w,h,[
     xy(141.93,45.52),xy(145.8,43.38),xy(144.33,44.08),xy(129.49,33.25),
     xy(130.6,31.02),xy(131,31.42),xy(139.8,34.92),xy(139.4,41.56),xy(130.2,34.5),
-  ],rotation,.56,compact?Math.min(w,h)*.178:Math.min(w,h)*.117);
+  ],rotation,.56,Math.min(w,h)*(.117+.061*compact));
 }

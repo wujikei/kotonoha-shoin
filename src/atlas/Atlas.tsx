@@ -1,5 +1,5 @@
 import type { BaseMap } from './cover';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, PanelsTopLeft } from 'lucide-react';
 import { OldRoad } from './OldRoad';
 import { folioLink, itinerary } from './folio';
@@ -23,6 +23,71 @@ import './atlas.css';
 import './journal.css';
 
 type Select=(city?:City)=>void;
+
+type DisplayMode = 'both' | 'reading' | 'map';
+
+function AtlasGrip({layout,expand,split,resize}: {
+  layout:DisplayMode;expand:(to:DisplayMode)=>void;split:number;resize:(percent:number)=>void;
+}) {
+  const drag=useRef<{id:number;host:HTMLElement;start:number;offset:number;height:number;value:number}>(null);
+  const value=layout==='reading'?0:layout==='map'?100:split;
+  function place(n:number) {
+    if(n<=14) expand('reading');
+    else if(n>=89) expand('map');
+    else {
+      expand('both');
+      resize(Math.min(78,Math.max(30,n)));
+    }
+  }
+  function begin(e:PointerEvent<HTMLDivElement>) {
+    if(e.button!==0||drag.current)return;
+    e.preventDefault();
+    e.currentTarget.focus({preventScroll:true});
+    const bar=e.currentTarget.parentElement!;
+    const host=bar.parentElement!;
+    const pos=bar.getBoundingClientRect().top-host.getBoundingClientRect().top;
+    drag.current={id:e.pointerId,host,start:e.clientY,offset:pos,height:host.clientHeight-bar.offsetHeight,value};
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e:PointerEvent<HTMLDivElement>){
+    const d=drag.current;
+    if(!d||d.id!==e.pointerId)return;
+    const delta=e.clientY-d.start;
+    if(!d.host.hasAttribute('data-dividing')&&Math.abs(delta)<4)return;
+    d.value=Math.round(Math.max(0,Math.min(100,(d.offset+delta)*100/d.height)));
+    d.host.setAttribute('data-dividing','');
+    d.host.style.setProperty('--live-split',String(d.value/100));
+  }
+  function end(e:PointerEvent<HTMLDivElement>){
+    const d=drag.current;
+    if(!d||d.id!==e.pointerId)return;
+    drag.current=null;
+    if(!d.host.hasAttribute('data-dividing'))return;
+    d.host.removeAttribute('data-dividing');
+    d.host.style.removeProperty('--live-split');
+    if(e.type==='pointerup')place(d.value);
+  }
+  return <div className="atlas-grip">
+    <button type="button" onClick={()=>expand(layout==='map'?'both':'map')}>
+      {layout==='map'?<><PanelsTopLeft/>分屏阅读</>:<><Maximize2/>展开地图</>}
+    </button>
+    <div tabIndex={0} role="separator" aria-orientation="horizontal" aria-label="调整地图与阅读区高度"
+      title="上下拖动调整，双击平分" aria-valuenow={value} aria-valuetext={'地图占 '+value+'%'}
+      aria-valuemin={0} aria-valuemax={100} aria-controls="atlas-sheet"
+      onPointerDown={begin} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end}
+      onDoubleClick={()=>place(50)} onKeyDown={e=>{
+        const targets:Record<string,number>={
+          ArrowUp:value<=30?0:value===100?78:value-8,
+          ArrowDown:value>=78?100:value===0?30:value+8,
+          Home:0,End:100,Enter:50,
+        };
+        if(Object.hasOwn(targets,e.key)){e.preventDefault();place(targets[e.key]);}
+      }}/>
+    <button type="button" onClick={()=>expand(layout==='reading'?'both':'reading')}>
+      {layout==='reading'?<>返回地图<ChevronDown/></>:<>展开阅读<ChevronUp/></>}
+    </button>
+  </div>;
+}
 
 function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const filter=findFilter(route);
@@ -62,7 +127,9 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
   const [base,changeBase]=useState<BaseMap>();
   const [panel,set]=useState<''|'search'|'field'|'info'|'archive'>('');
   const [recent,remember]=useState<FindState>();
-  const [layout,expand]=useState<'both'|'reading'|'map'>('both');
+  const [layout,expand]=useState<DisplayMode>('both');
+  const [ratio,resize]=useState<number>();
+  const split=ratio??(listening?34:54);
   const page=useRef<HTMLElement>(null);
   const select:Select=c=>{
     remember(undefined);
@@ -99,17 +166,10 @@ function AtlasView({db,route}:{db:Gazetteer;route:string[]}) {
     }
     return <AtlasIndex db={db} stories={()=>set('field')} directory={()=>set('search')}/>;
   }
-  return <div className={'atlas-desk'+(listening?' listen-desk':'')+(layout==='reading'?' open-page':layout==='map'?' open-map':'')}>
+  return <div style={{'--split':split/100} as CSSProperties} className={'atlas-desk'+(listening?' listen-desk':'')+(layout==='reading'?' open-page':layout==='map'?' open-map':'')}>
     <MapPane db={db} reveal={()=>expand('both')} base={base} changeBase={changeBase} selected={listening?lessonMark:road.post??focus??city} path={road.posts??matches??path??stops} roadLines={road.paths} spread={spread} spot={spot} group={group} layer={layer} era={era} select={select} directory={()=>set(filter==='field'?'field':filter||recent?'archive':'search')} info={()=>set('info')}/>
-    <div className="atlas-grip">
-      <button type="button" onClick={()=>expand(layout==='map'?'both':'map')}>
-        {layout==='map'?<><PanelsTopLeft/>分屏阅读</>:<><Maximize2/>展开地图</>}
-      </button>
-      <button type="button" onClick={()=>expand(layout==='reading'?'both':'reading')}>
-        {layout==='reading'?<>返回地图<ChevronDown/></>:<>展开阅读<ChevronUp/></>}
-      </button>
-    </div>
-    <article className="atlas-journal" ref={page} aria-label={road.post?.name||road.road?.name||city?.name||'日本风土志'} tabIndex={0}>
+    <AtlasGrip layout={layout} expand={expand} split={split} resize={resize}/>
+    <article id="atlas-sheet" className="atlas-journal" ref={page} aria-label={road.post?.name||road.road?.name||city?.name||'日本风土志'} tabIndex={0}>
       {journal()}
     </article>
     {(panel==='search'||panel==='field'||panel==='archive')&&<Directory initial={panel==='search'?'cities':panel}

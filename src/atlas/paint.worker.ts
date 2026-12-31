@@ -92,6 +92,29 @@ function colorize(data:Uint8Array,theme:ThemeId,mode:BaseMap,extra:Uint8Array|un
   return output;
 }
 
+// Only the outer fringe of the z6 sheet lies beyond the more detailed surveys.
+function feather(id:string,pixels:Uint8ClampedArray,theme:ThemeId) {
+  const [tx,ty]=id.slice(2).split('-').map(Number);
+  const ox=(tx-26)*512,oy=(ty-11)*512;
+  const sea=colors[theme].sea[3];
+  for(let y=0;y<514;y++){
+    const row=oy+y-1;
+    const edge=Math.min(row,2047-row);
+    if(edge>=128&&tx>26&&tx<29)continue;
+    for(let x=0;x<514;x++){
+      const col=ox+x-1;
+      const distance=Math.min(col,2047-col,edge);
+      if(distance>=128)continue;
+      const f=Math.max(0,distance/128);
+      const ratio=f*f*(3-2*f);
+      for(let j=0;j<3;j++){
+        const k=(y*514+x)*4+j;
+        pixels[k]=pixels[k]*ratio+((sea>>(16-8*j))&255)*(1-ratio);
+      }
+    }
+  }
+}
+
 async function tile(path:string,id:string,channels:number) {
   const response=await fetch('/atlas/'+path+'/'+id+'.dat');
   if(!response.ok)throw Error('tile');
@@ -108,6 +131,7 @@ worker.onmessage=async ({data}:{data:{id:string;theme:ThemeId;mode:BaseMap}})=>{
     const [source,extra]=await Promise.all([tile('terrain',id,4),mode!=='terrain'?tile(mode,id,1):undefined]);
     const weight=id.startsWith('6/')?1.02:id.startsWith('8/')?.62:.205;
     const pixels=colorize(source,theme,mode,extra,weight);
+    if(id.startsWith('6/'))feather(id,pixels,theme);
     const cover=mode==='cover'?extra:undefined;
     worker.postMessage({id,theme,pixels,cover},cover?[pixels.buffer,cover.buffer]:[pixels.buffer]);
   } catch {

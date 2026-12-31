@@ -14,17 +14,18 @@ import soundfile as sf
 def convert(file):
     track = CACHE / file.with_suffix('.flac').name
     key = hashlib.sha256(file.read_bytes()).hexdigest()
-    if key == previous.get(file.name) and track.exists():
-        return file.name, key, track.stat().st_size
+    record = previous.get(file.name)
+    if record and record[0] == key and track.exists() and hashlib.sha256(track.read_bytes()).hexdigest() == record[1]:
+        return file.name, record, track.stat().st_size
     samples, hz = sf.read(file, dtype='int16')
     assert sf.info(file).subtype == 'PCM_16', file
     temp = track.with_suffix('.writing')
-    sf.write(temp, samples, hz, format='FLAC', subtype='PCM_16')
+    sf.write(temp, samples, hz, format='FLAC', subtype='PCM_16', compression_level=1)
     decoded, rate = sf.read(temp, dtype='int16')
     if hz != rate or not np.array_equal(samples, decoded):
         raise ValueError(f'Lossless test failed: {file}')
     temp.replace(track)
-    return file.name, key, track.stat().st_size
+    return file.name, [key,hashlib.sha256(track.read_bytes()).hexdigest()], track.stat().st_size
 
 if __name__ == '__main__':
     stamp = CACHE.parent / 'verified.json'
@@ -33,8 +34,8 @@ if __name__ == '__main__':
     verified = {}
     files = sorted((ROOT / 'public/voices').glob('*.wav'))
     with ThreadPoolExecutor(max_workers=5) as pool:
-        for name, key, size in pool.map(convert, files):
-            verified[name] = key
+        for name, record, size in pool.map(convert, files):
+            verified[name] = record
             total += size
             if len(verified) % 2000 == 0:
                 print('verified', len(verified), 'of', len(files), flush=True)

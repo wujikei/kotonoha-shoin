@@ -82,6 +82,6 @@
 .ear-answer:focus{outline:0}
 .ear-trip .field-photo{margin:0 calc(-1 * var(--inset))}
 .ear-answer .primary-action{min-height:46px;padding:11px 17px}
-@media(max-width:740px){.listen-desk:not(.open-page,.open-map){grid-template-rows:minmax(0,31%) 39px 1fr}
+@media(max-width:740px){
   .ear-trip h1{font-size:24px;margin-block:14px 6px}.ear-log{margin-block:6px 17px}
   .ear-options,.ear-sound{margin-top:13px}.ear-options button{min-height:46px;padding:8px 12px}}
