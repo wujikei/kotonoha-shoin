@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { shelf } from '../lib/online';
 import { rangeHeaders } from '../lib/range';
 import earcut from 'earcut';
 import { unzlibSync } from 'fflate';
@@ -89,7 +90,7 @@ async function read(path:string,start:number,end:number) {
 async function load(tier:number,bundle:number,tiles:Address[],gpu:boolean) {
   const side=128/spans[tier];
   const id=(t:Address)=>(t.ty%side)*side+t.tx%side;
-  const path='/atlas/streets/'+tier+'/'+bundle+'.dat';
+  const path=(tier>=2?shelf('streets'):'')+'/atlas/streets/'+tier+'/'+bundle+'.dat';
   const head=4*(side*side+1);
   index??=fetch('/atlas/streets/index.json').then(r=>r.json());
   const length=(await index).tiers[tier][bundle];

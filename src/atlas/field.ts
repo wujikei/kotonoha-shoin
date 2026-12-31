@@ -1,3 +1,4 @@
+import { hosted, shelf } from '../lib/online';
 import { installed, photographPack } from '../lib/pocket';
 import type { City, Gazetteer, Row, Spot, Topic, Plate } from './gazetteer';
 import { unpack } from './gazetteer';
@@ -62,8 +63,9 @@ export function neededVolume(s:Spot) {
 }
 
 export function imagePath(s:Spot) {
+  if(hosted&&s.plate&&!builtIn(s))return s.plate.source;
   if (neededVolume(s)) return s.plate?s.plate.source:'https://raw.githubusercontent.com/code4fukui/find47/main/photo/'+s.id+'.jpg';
-  return s.plate?(builtIn(s)?'/atlas/fronts/':'/atlas/album/')+s.plate.name:'/atlas/photo/'+s.id+'.'+(s.format||'jpg');
+  return s.plate?(builtIn(s)?'/atlas/fronts/':'/atlas/album/')+s.plate.name:shelf('views')+'/atlas/photo/'+s.id+'.'+(s.format||'jpg');
 }
 export const credit=(s:Spot)=>s.plate?'https://commons.wikimedia.org/?curid='+s.plate.page:'https://find47.jp/ja/i/'+s.kana;
 export const mapsLink=(s:Spot|City)=>'https://maps.gsi.go.jp/#14/'+s.lat+'/'+s.lng+'/';

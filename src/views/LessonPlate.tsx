@@ -1,3 +1,4 @@
+import { onlinePhoto } from '../lib/online';
 import { useState } from 'react';
 import { ArrowRight, Expand, Volume2 } from 'lucide-react';
 import { Dialog } from '../components/ui/Dialog';
@@ -17,11 +18,11 @@ export function LessonPlate({ number }: { number: number }) {
   return <>
     <button className="lesson-picture" onClick={() => change(true)}
       aria-haspopup="dialog" aria-label={'看图：' + plate.title}>
-      <img alt={plate.alt} src={plate.picture} style={{objectPosition:plate.focus}} />
+      <img alt={plate.alt} src={onlinePhoto(plate.picture)} style={{objectPosition:plate.focus}} />
       <Expand />
     </button>
     {open && <Dialog title={plate.title} className="fudoki-lightbox lesson-case" close={() => change(false)}>
-      <Lens src={plate.full ?? plate.picture} alt={plate.alt} />
+      <Lens src={onlinePhoto(plate.full ?? plate.picture)} alt={plate.alt} />
       <div className="plate-label">
         <div>
           <button className="reading-aloud" onClick={() => speakJapanese(lesson.reading)}>

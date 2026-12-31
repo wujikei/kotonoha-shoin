@@ -1,3 +1,4 @@
+import { shelf } from './online';
 import { pocket, say, stopNarration } from './pocket';
 import tracks from '../data/speech.json';
 
@@ -111,7 +112,7 @@ export function localSpeech(text: string) {
 }
 
 function trackURL(index: Record<string, string>, text: string) {
-  return Object.hasOwn(index, text) ? '/voices/' + index[text] + (pocket ? '.flac' : '.wav') : undefined;
+  return Object.hasOwn(index, text) ? (index===tracks?'':shelf('voice')) + '/voices/' + index[text] + (pocket ? '.flac' : '.wav') : undefined;
 }
 
 const extra = import.meta.glob<Record<string, string>>('../data/extraSpeech/*.json', { import:'default' });

@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { shelf } from '../lib/online';
 import { inks, type BaseMap } from './cover';
 import { unzlibSync } from 'fflate';
 import type { ThemeId } from '../types';
@@ -116,7 +117,7 @@ function feather(id:string,pixels:Uint8ClampedArray,theme:ThemeId) {
 }
 
 async function tile(path:string,id:string,channels:number) {
-  const response=await fetch('/atlas/'+path+'/'+id+'.dat');
+  const response=await fetch((id.startsWith('12/')?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat');
   if(!response.ok)throw Error('tile');
   const samples=unzlibSync(new Uint8Array(await response.arrayBuffer()));
   const edge=id.startsWith('12/')?1026:514;

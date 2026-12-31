@@ -1,3 +1,4 @@
+import { onlinePhoto } from '../lib/online';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Expand, MapPin, Volume2 } from 'lucide-react';
 import { LandscapeCredit } from '../components/ui/SeasonalWindow';
@@ -83,7 +84,7 @@ export default function Season({route}:{route:string[]}) {
       </header>
       <figure>
         <button className="season-print" aria-label="看风景原图" onClick={()=>open('photo')}>
-          <img src={photo.src} alt={photo.title} fetchPriority="high"/>
+          <img src={onlinePhoto(photo.src)} alt={photo.title} fetchPriority="high"/>
           <span><Expand/></span>
         </button>
         <figcaption>
@@ -120,7 +121,7 @@ export default function Season({route}:{route:string[]}) {
     </details>
     {panel==='index'&&<Datebook day={day} close={close}/>}
     {panel==='photo'&&<Dialog title={photo.city} close={close} className="season-full">
-      <figure><img src={photo.src} alt={photo.title}/><LandscapeCredit photo={photo}/></figure>
+      <figure><img src={onlinePhoto(photo.src)} alt={photo.title}/><LandscapeCredit photo={photo}/></figure>
     </Dialog>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { shelf } from '../lib/online';
 import { useState, type CSSProperties } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Expand, Headphones, MapPin, Volume2 } from 'lucide-react';
 import { Dialog } from '../components/ui/Dialog';
@@ -19,7 +20,7 @@ type Album=Record<number,Print>;
 type Point=[number,number];
 
 const series:Record<string,string>={R002:'木曽街道六十九次',R001:'東海道五拾三次'};
-const source=(p:Print)=>'/atlas/prints/'+p.file;
+const source=(p:Print)=>shelf('woodcuts')+'/atlas/prints/'+p.file;
 function area(p:Print,index:number):Point{
   const [x,y,w,h]=p.frame;
   const [,,,a,b]=p.words[index];

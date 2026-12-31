@@ -1,5 +1,9 @@
 # 言の葉・書院
 
+**[直接进入书院 · https://wujikei.github.io/](https://wujikei.github.io/)**　[从第一课开始](https://wujikei.github.io/#learn/1) · [听书室](https://wujikei.github.io/#reading/listen) · [日本风土志](https://wujikei.github.io/#atlas)
+
+网页版无需安装或登录，进度保存在当前浏览器。大图、录音和详细地形用到时再取；部分图版从原收藏站载入。要在断网环境使用，请恢复本地版，或安装 Android 随身本。
+
 给中文使用者的日语学习书院。从第一行假名，到一部有地图、图版和注释的日文小说。
 
 - **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。课文配有可放大的图版：点假名听单拍，点词组重听原句中的这一段。
@@ -26,7 +30,7 @@
 
 原始扫描、照片、音频和地形等二进制资源在本仓库的 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1) 资源卷中。Git 保存源代码、编辑稿、文字、索引、来源和逐文件 SHA-256 清单。恢复最新版请从 `main` 克隆；`media-v1` 是原件库，不是最新版源码。GitHub 的 Source code.zip 不包含这些大文件。
 
-用 Node.js 24、npm、GitHub CLI 和有权读取本仓库的 GitHub 账号，在终端依次运行：
+用 Node.js 24、npm、GitHub CLI 和 GitHub 账号，在终端依次运行：
 
 ```sh
 gh auth login
@@ -54,3 +58,9 @@ npm start
 - [图版与底本](图版与底本.md) · [风土志底本](风土志底本.md)
 - [辞书、字形与笔顺](public/lexicon/NOTICE.txt) · [街道数据](public/atlas/streets/NOTICE.txt)
 - 风土志地图左下角的资料说明列出各图层的来源。城镇、书和图版也保留对应的出处。语音使用 VOICEVOX Nemo。各数据集、字体和图像按各自原许可使用；本库不以统一的代码许可覆盖第三方资源。
+
+## 网站发布
+
+主站由 [wujikei.github.io](https://github.com/wujikei/wujikei.github.io) 独立构建。源码与手机版本仍在本仓库。完整媒体清单见 `media-lock.json`，本地版不依赖 Pages 的分卷地址。
+
+© wujikei。本项目原创代码与原创内容保留所有权利，未授予开源许可。第三方内容按原有的权利归属与许可使用。

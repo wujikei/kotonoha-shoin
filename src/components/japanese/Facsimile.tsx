@@ -1,3 +1,4 @@
+import { shelf } from '../../lib/online';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight, Check, ExternalLink, Minus, Plus, Volume2 } from 'lucide-react';
 import type { Book } from '../../data/library';
@@ -71,7 +72,7 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
   const [failed, fail] = useState(false);
   const drag = useRef<{x:number;y:number;left:number;top:number} | null>(null);
   const anchor = useRef({ x:.5,y:.5 });
-  const src = '/facsimile/' + book.id + '/' + String(n).padStart(3,'0') + '.jpg';
+  const src = (book.id==='bunsho'&&n>1?shelf('books'):'') + '/facsimile/' + book.id + '/' + String(n).padStart(3,'0') + '.jpg';
   const numbers = hasOCR && n >= 11 && n <= 156 ? [n*2-22,n*2-21].filter(i=>i>0 && i<=290) : [];
   useLayoutEffect(()=>{
     if (view==='detail') return;
