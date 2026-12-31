@@ -41,6 +41,11 @@ with sync_playwright() as pw:
         page.locator('.model-sheet img').evaluate('img=>img.decode()')
         assert page.locator('.model-sheet img').get_attribute('src') == plates[n-1]['picture']
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), n
+        click('录下自己的读法')
+        expect(page.get_by_role('img', name='示范音量起伏')).to_be_visible()
+        expect(page.get_by_role('button', name='开始录音')).to_be_enabled()
+        page.keyboard.press('Escape')
+        expect(page.locator('dialog')).to_have_count(0)
 
     begin(1)
     page.locator('.lesson-picture').click()

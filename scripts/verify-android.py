@@ -88,6 +88,7 @@ def checks():
     press('下一步')
     press('录下自己的读法')
     wait("document.querySelector('dialog')?.innerText.includes('开始录音')")
+    assert js("document.querySelectorAll('dialog .sound-measure rect').length === 100")
     adb('shell','input','keyevent','4')
     wait("!document.querySelector('dialog')")
     visit('#learn/19', "document.querySelector('.lesson-kicker')?.innerText.includes('19')")

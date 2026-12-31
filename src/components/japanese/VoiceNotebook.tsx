@@ -54,8 +54,8 @@ function LineRecorder({line,before,after,progress,rate,play,stop,phase,setPhase,
   takes: React.RefObject<Map<string, Take>>;
 }) {
   const { recordShadowingTake } = useStudy();
-  const [duration,...heights] = presets[line.plainText as keyof typeof presets];
-  const reference = {seconds:duration/1000,bars:heights.map(v=>v/255)};
+  const preset = presets[line.plainText as keyof typeof presets];
+  const reference = preset && {seconds:preset[0]/1000,bars:preset.slice(1).map(v=>v/255)};
   const [error, showError] = useState('');
   const [speaking, mark] = useState('');
   const [elapsed, setTime] = useState(0);
@@ -199,7 +199,7 @@ function LineRecorder({line,before,after,progress,rate,play,stop,phase,setPhase,
 
   return <section className="voice-notebook" aria-label="我的跟读">
     <h3>录下这一句</h3>
-    <Waveform label="示范" wave={reference} speed={rate} progress={progress}/>
+    {reference && <Waveform label="示范" wave={reference} speed={rate} progress={progress}/>}
     {phase === 'recording' && <p className="record-light" role="status">正在录音　{elapsed} / 45 秒</p>}
     {take && phase === 'idle' && <>
       {take.wave && <Waveform label="我的跟读" wave={take.wave} progress={position}/>}
@@ -218,7 +218,7 @@ function LineRecorder({line,before,after,progress,rate,play,stop,phase,setPhase,
         </button>
         <span>{sequence.map(part=><span key={part.label} aria-current={speaking===part.label?'step':undefined}>{part.label}</span>)}</span>
       </div>}
-      {take.wave && <p className="text-caption">两条图分别铺满各自的时长。看停顿和起伏，不作发音评分。</p>}
+      {take.wave && reference && <p className="text-caption">两条图分别铺满各自的时长。看停顿和起伏，不作发音评分。</p>}
     </>}
     <div className="button-row">
       {phase === 'request' ? <button className="button-outline" onClick={() => { pending.current++; setPhase('idle'); }}>取消等待授权</button> :

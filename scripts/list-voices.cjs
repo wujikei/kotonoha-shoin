@@ -203,6 +203,7 @@ for(const [part,chapter] of chapters.entries()){
   }
 }
 mkdirSync('.work/vox',{recursive:true});
+for(const {reading} of lessonData) tracks[reading].recording=true;
 for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;
 for(const {reply} of exchanges) tracks[reply[0]].recording=true;
 writeFileSync('.work/vox/'+(process.argv.includes('--plan') ? 'plan' : 'jobs')+'.json',JSON.stringify(tracks,null,2));

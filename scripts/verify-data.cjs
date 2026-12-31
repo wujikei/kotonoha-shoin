@@ -54,7 +54,13 @@ const {exchanges,topics}=require('../src/atlas/exchanges.ts');
 const waveforms=require('../src/data/sampleWaves.json');
 const {SHADOWING_DIALOGUES}=require('../src/data/immersionData.ts');
 const voices=Object.assign({},core,...Array.from({length:32},(_,i)=>require('../src/data/extraSpeech/'+i+'.json')));
-for(const text of [...SHADOWING_DIALOGUES.flatMap(s=>s.lines.map(l=>l.plainText)),...Object.values(exchanges).map(s=>s.reply[0])]){
+const repeatable=[
+  ...lessonData.map(l=>l.reading),
+  ...SHADOWING_DIALOGUES.flatMap(s=>s.lines.map(l=>l.plainText)),
+  ...Object.values(exchanges).map(s=>s.reply[0]),
+];
+for(const text of repeatable){
+  assert(waveforms[text],'Missing reference waveform: '+text);
   const [duration,...bars]=waveforms[text];
   const audio=readFileSync('public/voices/'+voices[text]+'.wav');
   assert.equal(duration,Math.round(1000*audio.readUInt32LE(40)/audio.readUInt32LE(28)),text);

@@ -77,7 +77,7 @@ if not preview:
             peak=max(bars)
             waves[text]=[round(count*1000/sample.getframerate()),*[round(b*255/peak) for b in bars]]
     rows=[json.dumps(k,ensure_ascii=False)+': '+json.dumps(v,separators=(',',':')) for k,v in waves.items()]
-    Path('src/data/sampleWaves.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n','utf8')
+    Path('src/data/sampleWaves.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n','utf8',newline='\n')
     phrases={}
     for label,units in lessons[15:]:
         bounds=cues[label]
