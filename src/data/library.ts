@@ -179,6 +179,8 @@ export const books: Book[] = titles.map(([id,title,zh,author,genre,print,focus,g
   ({ id, title, zh, author, genre, print, focus, guide, scan:scans[id as keyof typeof scans], meta:editions[id] }));
 
 export const bookById = (id: string) => books.find(b => b.id === id);
+export const alongId = 'audio:tebukuro';
+export const alongURL = '#reading/along/tebukuro';
 export const bookURL = (book: Book) => '#reading/book/' + book.id;
 
 export function fieldPage(book:Book, city:string, page = 1, trail?:string) {

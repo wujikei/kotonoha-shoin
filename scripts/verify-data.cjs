@@ -120,3 +120,37 @@ for(const [index,{model,reading}] of lessonData.entries()){
   }
 }
 console.log('OK',lessonData.length,'illustrated lessons,',labels.size,'spoken labels,',recordings.size,'recordings,',Object.values(clips).flat().length,'phrase cuts');
+
+
+const {readChapters,roles,pairing,pageStarts}=require('../src/data/lantern.ts');
+const chapters=readChapters(readFileSync('content/tebukuro.txt','utf8'));
+const narration=require('../src/data/lanternAudio.json');
+const units=chapters.flatMap(c=>c.parts);
+const original=json('books/tebukuro').pages;
+assert.equal(original.length,pageStarts.length);
+for (const [i,{lines}] of original.entries()){
+  const text=lines.join('').replace(/￹([^￺]+)￺[^￻]+￻/gu,'$1');
+  assert.equal(units.slice(pageStarts[i],pageStarts[i+1]).map(p=>p.text).join(''),text,'原页 '+(i+1));
+}
+assert.equal(chapters.length,narration.length);
+unique(chapters.map(c=>c.title),'scene titles');
+unique(chapters.map(c=>c.picture),'illustrations');
+for(const [n,{title,picture,parts,words,quiz}] of chapters.entries()){
+  const {full,preview,href}=pairing(picture);
+  assert(href.startsWith('https:')&&existsSync('public'+full)&&existsSync('public'+preview),title);
+  assert(quiz.length===4&&quiz.every(Boolean)&&quiz[1]!==quiz[2],title);
+  for(const [word,kana,meaning,note] of words){
+    assert(word&&meaning&&note&&parts.some(p=>p.text.includes(word)),word);
+    assert(labels.has(kana),kana);
+  }
+  const {voice,length,starts}=narration[n];
+  const audio=readFileSync('public/voices/'+voice+'.wav');
+  assert.equal(length,Math.round(1000*audio.readUInt32LE(40)/audio.readUInt32LE(28)),title);
+  assert.equal(starts.length,parts.length);
+  assert(starts[0]===0&&starts.every((t,i)=>t<(starts[i+1]??length)),title);
+  for(const part of parts){
+    assert(roles[part.role]&&part.translation&&part.text.length,title);
+    assert(!/[一-鿿々[\]]/u.test(part.kana),part.kana);
+  }
+}
+console.log('OK',units.length,'synchronized lines match all',original.length,'pages,',chapters.length,'prints and audio tracks');

@@ -4,6 +4,7 @@
 
 - **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。课文配有可放大的图版：点假名听单拍，点词组重听原句中的这一段。
 - **藏书阁**：156 部馆藏，含全本、绘本与影印本。另有分级导读。可在正文点词，横排或竖排阅读，书签留在本机。亦可自行导入 TXT 和 EPUB。
+- **全本伴读**：从首页或「藏书阁 → 手袋を買いに → 全本伴读」进入。新美南吉的整篇童话分成 14 幕、127 段。点日文查词，点行侧三角从这里听，开启单句循环、注音或中译。伴读位置和原书页码分别记忆。每幕的出处、选图说明可点击配画查看。
 - **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。中文地方特写覆盖全部 47 个都道府县的行政中心；跟随主题路线，听句子、认地名、回到小说的原页。手机可拖动分隔条调整地图与正文，双击平分。
 - **一城一答**：从风土志、城市日语页或首页节气进入 47 段双声对话。按情境接话、听区别，也可以在「录下回答」中试试把自己的声音放回对话。听力跟读同样支持。录音只在当前场景中保留，不上传。
 - **四种装帧**：和纸、浮世绘、夜樱、硝子。换主题不换学习记录。
@@ -35,8 +36,8 @@ npm start
 ## 验证
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
-- `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-catalog.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对《手袋を買いに》伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-catalog.py`、`verify-lantern.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

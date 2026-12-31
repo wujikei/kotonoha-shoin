@@ -5,7 +5,7 @@ import { READING_PASSAGES } from '../data/immersionData';
 import cues from '../data/readingCues.json';
 import { pictureStories } from '../data/ehon';
 import { stories } from '../data/stories';
-import { books, bookURL } from '../data/library';
+import { books, bookURL, alongURL } from '../data/library';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { useStudy } from '../context/StudyContext';
@@ -178,6 +178,7 @@ export default function StudyText({ section, id }: { section: string; id?: strin
     <div className="read-actions">
       <button disabled={done} className="button-outline" onClick={() => markPassageRead(item.id)}>
         <Check />{done ? '本篇已读' : '标为已读'}</button>
+      {book?.id==='tebukuro' && <a href={alongURL} className="text-link">逐句听完全本<ArrowRight/></a>}
       {book && <a href={bookURL(book)} className="primary-action">读全本<ArrowRight /></a>}
       {next && <a href={'#reading/stories/' + next.id} className="primary-action">下一篇<ArrowRight /></a>}
     </div>

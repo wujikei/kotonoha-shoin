@@ -1,0 +1,148 @@
+.reader.lantern {
+  --lantern-pad:clamp(22px,4.4vw,88px);
+  width:min(100%,1750px);height:calc(100dvh - var(--bar) - 1px);min-height:305px;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+}
+.lantern-bar,.lantern-player,.lantern-transport,.lantern-modes,.lantern-timeline,.lantern-leaf header,.lantern-leaf header>div,.lantern-word>div {display:flex;align-items:center}
+.lantern-bar {gap:20px;padding:8px var(--lantern-pad);border-bottom:1px solid var(--border-hairline)}
+.lantern-bar>a,.lantern-bar>button,.lantern-word button,.lantern-player button,.lantern-hints button,.lantern-line button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;min-height:40px;color:var(--ink-secondary)
+}
+.lantern-bar svg,.lantern-player svg,.lantern-word svg {width:18px;height:18px}
+.lantern-bar>a:first-child {margin-right:12px}
+.lantern-bar>h1 {font:600 21px/1.45 var(--font-serif-jp);letter-spacing:.06em}
+.lantern-bar>span {font:14px var(--font-serif-jp);color:var(--ink-secondary);letter-spacing:.15em}
+.lantern-bar>a:nth-last-child(2) {margin-left:auto}
+.lantern-stage {display:grid;grid-template-columns:42% minmax(0,1fr);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.lantern-art {
+  margin:0;position:sticky;top:0;height:calc(100dvh - var(--bar) - 136px - env(safe-area-inset-bottom));
+  display:grid;grid-template-rows:minmax(0,1fr) auto;align-self:start;
+}
+.lantern-art>button {position:relative;overflow:hidden;background:var(--bg-subtle);height:100%;cursor:zoom-in}
+.lantern-art img {width:100%;height:100%;object-fit:cover;transition:transform 1.5s var(--ease-atelier);animation:lantern-enter .7s var(--ease-atelier)}
+.lantern-art button>span {display:grid;place-items:center;position:absolute;right:20px;bottom:18px;background:#171811a8;border:1px solid #fff8;border-radius:50%;width:41px;height:41px;color:white}
+.lantern-art button svg {width:19px}
+.lantern-art figcaption {padding:clamp(16px,2.8vh,36px) var(--lantern-pad);background:var(--bg-subtle);color:var(--ink-secondary)}
+.lantern-art figcaption b {font:600 15px/1.6 var(--font-serif-jp);letter-spacing:.1em;color:var(--ink-primary)}
+.lantern-art figcaption p {font-size:14px;line-height:1.88;margin-top:7px;max-width:39em}
+.lantern-leaf {padding:clamp(25px,5.5vh,74px) var(--lantern-pad) 80px;max-width:900px;min-width:0}
+.lantern-leaf header {gap:12px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--border-strong);padding-bottom:16px;margin-bottom:20px}
+.lantern-leaf header>div {gap:15px}
+.lantern-seal {font:italic 33px/1 var(--font-editorial);letter-spacing:.03em;color:var(--accent-primary)}
+.lantern-leaf h2,.lantern-notes h3 {font:600 clamp(22px,1.95vw,34px)/1.4 var(--font-display);letter-spacing:.045em}
+.lantern-hints button {min-width:37px;position:relative;color:var(--ink-muted)}
+.lantern-hints button[aria-pressed=true],.lantern-modes button[aria-pressed=true],.lantern-word button:disabled,.lantern-bar button:hover,.lantern-bar>a:hover,.lantern-word button:hover {color:var(--accent-primary)}
+.lantern-hints button[aria-pressed=true]:after {content:"";position:absolute;bottom:3px;left:0;right:0;height:2px;background:currentColor}
+.lantern-parts {animation:lantern-enter .4s var(--ease-atelier)}
+@keyframes lantern-enter {from{opacity:.18}to{opacity:1}}
+.lantern-line {display:grid;grid-template-columns:44px minmax(0,1fr);margin:3px -12px;padding:14px 14px 14px 4px;border-left:2px solid transparent;transition:background-color .35s}
+.lantern-line small {display:block;font-size:13px;letter-spacing:.14em;margin:0 0 7px;color:var(--ink-muted)}
+.lantern-line p[lang=ja] {font:460 var(--story-size)/2.18 var(--font-serif-jp);letter-spacing:.04em;cursor:text;overflow-wrap:anywhere;text-wrap:pretty}
+.lantern-line p[lang=ja] rt {font-size:.54em;letter-spacing:.03em;font-weight:450}
+.lantern-line button {width:40px;height:40px;align-self:start;color:var(--ink-muted)}
+.lantern-line button:has(+div small) {margin-top:28px}
+.lantern-line button svg {width:15px;height:15px;stroke-width:1.5}
+.lantern-line[aria-current] {background:var(--accent-primary-soft);border-left-color:var(--accent-primary)}
+.lantern-line[aria-current] button,.lantern-line[aria-current] small,.lantern-line button:hover {color:var(--accent-primary)}
+.lantern-line[aria-current] button svg {fill:currentColor}
+.lantern-translation {font:15px/1.85 var(--font-body);margin-top:7px;color:var(--ink-secondary)}
+.lantern-notes {margin-top:32px;border-top:1px solid var(--border-strong);padding-top:22px}
+.lantern-notes h3 {font-size:21px;margin-bottom:12px}
+.lantern-choices {margin:14px 0 24px;display:flex;gap:8px;flex-wrap:wrap}
+.lantern-choices button {border:1px solid var(--border-strong);min-height:44px;padding:6px 14px;text-align:left}
+.lantern-choices button[aria-pressed=true] {border-color:currentColor;color:var(--accent-primary);background:var(--accent-primary-soft)}
+.lantern-choices button.understood {color:var(--accent-cool);background:color-mix(in srgb,currentColor 7%,transparent)}
+.lantern-reason {margin:-10px 0 22px}
+.lantern-reason,.lantern-word p {color:var(--ink-secondary);line-height:1.9}
+.lantern-word {border-top:1px solid var(--border-hairline);padding:12px 0 18px}
+.lantern-word>div {gap:12px;justify-content:space-between;flex-wrap:wrap}
+.lantern-word button[lang] {font:600 19px var(--font-serif-jp);color:var(--ink-primary);flex-wrap:wrap}
+.lantern-word button small {font-size:14px;color:var(--ink-secondary)}
+.lantern-word p {margin-top:4px;font-size:14px}
+.lantern-notes>.text-link,.lantern-notes>.button-outline {margin-top:20px}
+.lantern-player {padding:14px var(--lantern-pad) calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border-hairline);gap:clamp(16px,4vw,88px);position:relative;z-index:1}
+.lantern-transport,.lantern-modes {gap:12px}
+.lantern-player button {min-width:42px}
+.lantern-player button:disabled {opacity:.4}
+.lantern-player .lantern-play {border-radius:50%;background:var(--bg-inverse);color:var(--ink-inverse);height:50px;width:50px}
+.lantern-modes button:last-child {font-size:15px;min-width:51px;font-variant-numeric:tabular-nums}
+.lantern-timeline {flex:1;gap:16px;font-variant-numeric:tabular-nums;color:var(--ink-secondary);font-size:13px;white-space:nowrap}
+.lantern-timeline input {flex:1;width:100%;min-width:30px;height:32px;margin:0;cursor:pointer}
+.lantern-timeline input {
+  appearance:none;background:linear-gradient(to right,var(--accent-primary) var(--progress),var(--border-strong) var(--progress)) center / 100% 2px no-repeat;
+}
+.lantern-timeline input::-webkit-slider-thumb {appearance:none;background:var(--accent-primary);border-radius:50%;width:13px;height:13px}
+.lantern-timeline input::-moz-range-thumb {background:var(--accent-primary);border-radius:50%;width:13px;height:13px;border:0}
+.lantern-timeline input::-moz-range-track {background:none}
+.lantern-player .lantern-rejoin {position:absolute;bottom:calc(100% + 12px);right:var(--lantern-pad);font-size:13px;padding:6px 14px;background:var(--bg-inverse);color:var(--ink-inverse);border-radius:22px}
+.lantern-index {width:min(92vw,580px)}
+.lantern-index>div>div {padding:15px clamp(16px,4vw,30px) 28px}
+.lantern-index p {color:var(--ink-secondary);font-size:14px;margin:5px 0 14px}
+.lantern-index button:not(.icon-button) {display:flex;align-items:center;gap:14px;padding:9px;width:100%;border-top:1px solid var(--border-hairline);text-align:left}
+.lantern-index button[aria-current],.lantern-index button:hover {background:var(--accent-primary-soft);color:var(--accent-primary)}
+.lantern-index img {width:56px;height:43px;object-fit:cover}
+.lantern-index b {font:600 17px var(--font-display)}
+.lantern-index span {margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px}
+.lantern-index .text-link {margin:16px 0 4px}
+@media (hover:hover){
+  .lantern-art>button:hover img {transform:scale(1.035)}
+  .lantern-transport button:not(.lantern-play):hover:not(:disabled),.lantern-modes button:hover {color:var(--accent-primary)}
+  .lantern-play:hover,.lantern-choices button:hover {border-color:var(--accent-primary)}
+}
+@media(max-width:1000px){
+  .reader.lantern {--lantern-pad:3.5vw}
+  .lantern-stage {grid-template-columns:37% minmax(0,1fr)}
+  .lantern-art figcaption {padding-inline:22px}
+}
+@media(max-width:740px){
+  .reader.lantern {--lantern-pad:5.1vw}
+  .lantern-bar {padding-block:4px;gap:15px}
+  .lantern-bar>span,.lantern-bar>a:first-child span,.lantern-bar>a:nth-last-child(2) svg,.lantern-art figcaption,.lantern-modes span {display:none}
+  .lantern-bar>a:first-child {margin:0 -6px 0 -10px;min-width:40px}
+  .lantern-bar h1 {font-size:17px}
+  .lantern-bar>a,.lantern-bar>button {gap:5px;font-size:13px}
+  .lantern-stage {display:block}
+  .lantern-art {position:relative;height:clamp(130px,24dvh,260px);display:block}
+  .lantern-art button {width:100%}
+  .lantern-art button>span {bottom:12px;right:16px;width:34px;height:34px}
+  .lantern-leaf {padding-block:15px 50px}
+  .lantern-leaf header {gap:6px;margin-bottom:12px;padding-bottom:10px}
+  .lantern-leaf header>div {gap:9px}
+  .lantern-leaf header h2 {font-size:clamp(17px,5vw,23px);letter-spacing:.025em}
+  .lantern-seal {font-size:26px}
+  .lantern-hints button {font-size:13px;min-width:33px}
+  .lantern-line {grid-template-columns:35px minmax(0,1fr);padding:9px 10px 9px 0;margin:3px -10px}
+  .lantern-line p[lang=ja] {font-size:max(17px,var(--story-size) - 2px);letter-spacing:.025em;line-height:2.24}
+  .lantern-line button {width:35px}
+  .lantern-line small {font-size:12px;margin-bottom:5px}
+  .lantern-line button:has(+div small) {margin-top:23px}
+  .lantern-translation {font-size:14px}
+  .lantern-player {display:grid;grid-template-columns:1fr auto 1fr;padding:0 var(--lantern-pad) calc(8px + env(safe-area-inset-bottom));gap:0}
+  .lantern-transport {grid-area:2/2;gap:9px}
+  .lantern-transport .lantern-play {width:44px;height:44px}
+  .lantern-timeline {grid-area:1/1/2/4;gap:10px;font-size:12px}
+  .lantern-modes {display:contents}
+  .lantern-modes button:first-child {grid-area:2/1;justify-self:start}
+  .lantern-modes button:last-child {grid-area:2/3;justify-self:end}
+  .lantern-index button:not(.icon-button) {gap:9px;padding-inline:2px}
+  .lantern-index b {font-size:15px}
+  .lantern-index img {width:44px}
+}
+@media(min-width:741px) and (max-height:590px){
+  .lantern-art figcaption {display:none}
+  .lantern-stage {grid-template-columns:32% minmax(0,1fr)}
+  .lantern-leaf {padding-block:12px 34px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .lantern-bar {padding:0 4vw}
+  .lantern-bar>a,.lantern-bar>button {min-height:36px}
+  .lantern-stage {display:grid;grid-template-columns:32% minmax(0,1fr)}
+  .lantern-timeline {flex:1;min-width:0}
+  .reader.lantern {min-height:0}
+  .lantern-player {display:flex;padding:4px 14px calc(4px + env(safe-area-inset-bottom));gap:10px}
+  .lantern-transport,.lantern-modes {gap:0}
+  .lantern-timeline span:first-child,.lantern-modes span {display:none}
+  .lantern-art {position:sticky;top:0;height:calc(100dvh - var(--bar) - 89px - env(safe-area-inset-bottom))}
+  .lantern-player .lantern-play {width:42px;height:42px}
+  .lantern-art button {min-height:0}
+}

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Volume2, BookOpen, Bookmark, Check, LayoutGrid, List, Search, Trash2, Upload, X } from 'lucide-react';
-import { type Book, bookById, books, bookURL } from '../data/library';
+import { ArrowLeft, ArrowRight, Volume2, BookOpen, Bookmark, Check, LayoutGrid, List, Search, Headphones, Trash2, Upload, X } from 'lucide-react';
+import { type Book, bookById, books, bookURL, alongId, alongURL } from '../data/library';
 import { matchesBook, titleKana } from '../lib/bookSearch';
 import { speakJapanese } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
@@ -8,6 +8,7 @@ import { Dialog } from '../components/ui/Dialog';
 import { useLocalCatalog, writeLocalBook } from '../lib/localBooks';
 import '../styles/reading.css';
 
+const Lantern = lazy(() => import('./Lantern'));
 const Reader = lazy(() => import('./BookReader'));
 const StudyText = lazy(() => import('./StudyText'));
 const Sources = lazy(() => import('./Sources'));
@@ -50,6 +51,7 @@ function BookJacket({ book, remove, suffix='' }: { book: Book; remove?: () => vo
       {reading && <button className="title-sound" aria-label={'读书名：'+book.title+'，'+reading} onClick={()=>speakJapanese(reading)}>
         <Volume2/><span lang="ja">{reading}</span></button>}
       {remove && <button className="remove-local text-link" aria-label={'移除《'+book.title+'》'} onClick={remove}><Trash2 />移除</button>}
+      {book.id==='tebukuro' && <a href={alongURL}><Headphones/>全本伴读</a>}
       {book.guide && <a href={'#reading/guide/' + book.guide}>精读选段</a>}
       {(page !== undefined || read) && <a href={bookURL(book)+suffix}>{read ? <><Check />已读完</> : '第 ' + (page + 1) + ' 页'}</a>}
     </div>
@@ -127,7 +129,8 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
   const [list, setList] = useState(route[3]==='list');
   const [shelf,turn]=useState(Number(route[2])||1);
   const filters=useRef<HTMLDivElement>(null);
-  const resume = bookById(profile.lastBook) ?? local.find(b=>b.id===profile.lastBook);
+  const listening = profile.lastBook===alongId;
+  const resume = bookById(listening?'tebukuro':profile.lastBook) ?? local.find(b=>b.id===profile.lastBook);
   const catalog = saved ? [...books,...local] : books;
   const selected = catalog.filter(b => (!saved || profile.favorites.includes(b.id)) &&
     (genre === '全部' || b.genre === genre) && matchesBook(b,query));
@@ -149,9 +152,9 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
     filters.current?.focus({preventScroll:true});
   };
   return <>
-    {!saved && resume && <a className="resume-book" href={bookURL(resume)+suffix}>
+    {!saved && resume && <a className="resume-book" href={listening?alongURL:bookURL(resume)+suffix}>
       <BookOpen /><span>上次读到</span><strong lang="ja">{resume.title}</strong>
-      <span>第 {(profile.bookPages[resume.id] ?? 0)+1} / {resume.meta.pages} 页</span>
+      <span>{listening?'伴读 · 第 '+((profile.bookPages[alongId]??0)+1)+' 句':'第 '+((profile.bookPages[resume.id]??0)+1)+' / '+resume.meta.pages+' 页'}</span>
       <b>继续阅读<ArrowRight /></b>
     </a>}
     <div className="shelf-filter" ref={filters} tabIndex={-1}>
@@ -200,8 +203,10 @@ export function ReadingSalon({ route }: { route: string[] }) {
   if (isLocal && !book) return local.status==='loading' ? <p className="loading-paper">正在打开本地书籍…</p> :
     <div className="empty-shelf"><p>本机书架没有这本书。可重新导入原文件来接续进度。</p>
       <a className="button-outline" href="#reading/local">打开本地藏书</a></div>;
+  if (section==='along' && id==='tebukuro') return <Lantern target={Number(route[2])}/>;
   if (section === 'book' && book) return <Reader key={book.id} book={book} targetPage={Number(route[2])}
     back={route[2]==='shelf'?'#reading/'+route.slice(3).map(encodeURIComponent).join('/'):undefined}
+    fromAlong={route[3]==='along'?Number(route[4]):undefined}
     origin={route[3]==='atlas' && /^\d{5}$/.test(route[4]) ? {city:route[4],trail:/^[a-z-]+$/.test(route[5]??'')?route[5]:undefined} : undefined} />;
   if (id && (active === 'guide' || active === 'stories')) return <StudyText section={active} id={id} />;
   return <div className="content-rail section-pad library">

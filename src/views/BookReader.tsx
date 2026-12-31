@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Info, List, MapPin, Maximize2, Minimize2, Search, Settings2, Square, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Headphones, Info, List, MapPin, Maximize2, Minimize2, Search, Settings2, Square, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { bookURL, companions, type Edition, type Book, type BookPage } from '../data/library';
+import { bookURL, alongURL, companions, type Edition, type Book, type BookPage } from '../data/library';
 import { Dialog } from '../components/ui/Dialog';
+import { pageStarts } from '../data/lantern';
 import { RubyPicker } from '../components/ui/Preferences';
 import { Dictionary } from '../components/japanese/Dictionary';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
@@ -14,7 +15,7 @@ import { annotation, plain, voiced, probe, useBoundaries, type Picked } from '..
 const Facsimile = lazy(()=>import('../components/japanese/Facsimile').then(m=>({default:m.Facsimile})));
 
 type Origin = {city:string;trail?:string};
-type ReaderProps = {book:Book;targetPage:number;origin?:Origin;back?:string};
+type ReaderProps = {book:Book;targetPage:number;fromAlong?:number;origin?:Origin;back?:string};
 type Annotation = {page:number;line:string;label:string};
 type ReadNote = (page:number,index:number,label:string)=>void;
 const places:Record<string,(string|number)[][]> = destinations;
@@ -164,7 +165,7 @@ function SearchBook({ pages, initial, choose }: {
   </>;
 }
 
-function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {edition:Edition}) {
+function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: ReaderProps & {edition:Edition}) {
   const { profile, knownBases, setBookPage, toggleBookmark, setReaderPrefs, markPassageRead } = useStudy();
   const length = edition.pages.length;
   const scan = book.scan;
@@ -172,7 +173,7 @@ function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {ed
   const variants = companions(book.id);
   const [page, setPage] = useState(Number.isInteger(targetPage) && targetPage>=1 && targetPage<=length
     ? targetPage-1 : Math.min(length - 1,profile.bookPages[book.id] ?? (book.id==='bunsho' ? 2 : 0)));
-  const [visiting,visit]=useState(!!origin);
+  const [visiting,visit]=useState(!!origin||!!fromAlong);
   const [previous]=useState(profile.bookPages[book.id]);
   const [note,setNote]=useState<Annotation>();
   const [ocr, showOCR] = useState(false);
@@ -296,6 +297,12 @@ function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {ed
         </div>
       </div>}
       <article className="leaf">
+        {book.id==='tebukuro'&&!quiet&&<div className="return-place">
+          <a className="text-link" href={alongURL+'/'+(visiting&&fromAlong?fromAlong:pageStarts[page]+1)}>
+            <Headphones/>{visiting?'回到伴读':'从本页听读'}</a>
+          {visiting?<span>翻页后开始记进度</span>:<span>逐句注音与中译</span>}
+          {visiting&&previous!=null&&page!==previous&&<button className="text-link" onClick={()=>go(previous)}>续读第 {previous+1} 页</button>}
+        </div>}
         {origin&&!quiet&&<div className="return-place">
           <a className="text-link" href={origin.trail==='folio'?'#atlas/folio/'+origin.city:origin.trail?'#atlas/trail/'+origin.trail+'/'+origin.city:'#atlas/'+origin.city}>
             <MapPin/>{origin.trail==='folio'?'回到行程图':origin.trail?'回到行旅':'回到风土志'}{sourceCity?' · '+sourceCity:''}
@@ -423,7 +430,7 @@ function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {ed
   </div>;
 }
 
-export default function BookReader({ book, targetPage, origin, back }: ReaderProps) {
+export default function BookReader({ book, targetPage, fromAlong, origin, back }: ReaderProps) {
   const [edition, setEdition] = useState<Edition>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -440,5 +447,5 @@ export default function BookReader({ book, targetPage, origin, back }: ReaderPro
     <a href="#reading">返回书架</a>
   </div>;
   if (!edition) return <div className="loading-paper" role="status">正在打开《{book.title}》…</div>;
-  return <OpenBook book={book} edition={edition} targetPage={targetPage} origin={origin} back={back}/> ;
+  return <OpenBook book={book} edition={edition} targetPage={targetPage} fromAlong={fromAlong} origin={origin} back={back}/> ;
 }

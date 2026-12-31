@@ -1,5 +1,5 @@
 const { registerHooks } = require('node:module');
-const {writeFileSync, mkdirSync} = require('node:fs');
+const {readFileSync, writeFileSync, mkdirSync} = require('node:fs');
 const {createHash} = require('node:crypto');
 registerHooks({resolve(specifier,ctx,next){
   return next(specifier.startsWith('.') && !specifier.endsWith('.ts') && !specifier.endsWith('.json') ? specifier+'.ts':specifier,ctx);
@@ -179,6 +179,27 @@ for(let n=1;n<=47;n++){
   for (const layer of ['nature','stations']) {
     const records=require('../public/atlas/'+layer+'/'+id+'.json');
     for(const [,name,,,,,kana] of records) if(kana) add(kana,name,kana);
+  }
+}
+const {readChapters}=require('../src/data/lantern.ts');
+const cast={叙:10005,小:10004,母:10007,店:10001,妇:10006,孩:10003};
+const readings=[
+  ['昨夜','ゆうべ'],['雪の粉が','雪のこが'],['粉雪','こなゆき'],['十米','10メートル'],
+  ['何だろう','なんだろう'],['お手々','おてて'],['牡丹色','ぼたんいろ'],['霜焼','しもやけ'],
+  ['何してんの','なにしてんの'],['表に','おもてに'],['中から人間','なかから人間'],['解ると','わかると'],
+  ['白銅貨','はくどうか'],['十にも','とおにも'],['みんな戸','みんな、と'],['表の看板','おもての看板'],
+  ['その他','そのほか'],['画かれ','かかれ'],['戸を叩','戸をたた'],['仰有った','おっしゃった'],
+  ['けれど子狐','けれど、こぎつね'],['お母さん狐','おかあさんぎつね'],
+];
+const chapters=readChapters(readFileSync('content/tebukuro.txt','utf8'));
+for(const [part,chapter] of chapters.entries()){
+  for(const [word,kana] of chapter.words)add(kana,word,kana);
+  for(const [n,{role,text,kana}] of chapter.parts.entries()){
+    const key='手袋'+(part+1)+'-'+(n+1);
+    let speech=text.replace(/[「」]/g,'');
+    for (const [word,reading] of readings) speech=speech.replaceAll(word,reading);
+    add(key,speech,kana,cast[role],'',role==='小'?1:.94);
+    tracks[key].part=part;
   }
 }
 mkdirSync('.work/vox',{recursive:true});

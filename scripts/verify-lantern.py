@@ -1,0 +1,110 @@
+import os
+from playwright.sync_api import sync_playwright, expect
+
+base = os.getenv('KOTO_URL', 'http://127.0.0.1:4173/')
+name = os.getenv('KOTO_ENGINE', 'chromium')
+with sync_playwright() as p:
+    engine = getattr(p, name)
+    browser = engine.launch(executable_path=os.getenv('KOTO_BINARY', engine.executable_path))
+    page = browser.new_page(viewport={'width': 320, 'height': 720}, reduced_motion='reduce')
+    errors = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    page.on('response', lambda r: errors.append((r.url, r.status)) if r.status >= 400 else None)
+    page.on('console', lambda m: errors.append(m.text) if 'same key' in m.text else None)
+    page.set_default_timeout(16000)
+    expect.set_options(timeout=12000)
+    page.add_init_script("""
+        const key='kotonoha_atelier_profile_v1';
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+          theme:'yozakura',kanaMastered:['あ'],fsrsCards:{},stampedDates:[],bookPages:{tebukuro:2}
+        }));
+    """)
+    def click(text):
+        page.get_by_text(text, exact=True).first.click()
+    def button(label):
+        return page.get_by_role('button', name=label, exact=True)
+    def audio(expr):
+        page.wait_for_function('() => {const a=document.querySelector(".lantern audio"); return a && ('+expr+');}')
+    def fits():
+        page.wait_for_function('document.fonts.status==="loaded"')
+        assert page.evaluate("""() => ['html','.lantern-stage','.lantern-player','.lantern-leaf'].every(s=>{
+          const el=document.querySelector(s);return el.scrollWidth<=el.clientWidth+2;
+        })"""), page.viewport_size
+        expect(page.locator('.lantern-player')).to_be_in_viewport(ratio=.95)
+
+    page.goto(base+'#reading', wait_until='domcontentloaded')
+    click('全本伴读')
+    expect(page.locator('.lantern-leaf h2')).to_have_text('眼睛里的刺')
+    fits()
+    page.locator('.lantern-art button').click()
+    expect(page.locator('.print-lens img')).to_have_attribute('src','/prints/154138-print.jpg')
+    button('关闭').click()
+    click('中译')
+    expect(page.locator('.lantern-translation').first).to_contain_text('寒冬')
+    click('注音')
+    expect(page.locator('.lantern-parts ruby')).to_have_count(0)
+    click('注音')
+    page.locator('.lantern-line ruby').first.click()
+    expect(page.locator('.reader-dialog .definitions')).to_be_visible()
+    button('关闭').click()
+    button('播放伴读').click()
+    audio('a.currentTime>.1&&!a.paused')
+    click('1×')
+    audio('a.playbackRate===1.2')
+    button('下一句').click()
+    audio('a.currentTime>4.9&&a.currentTime<8.5&&!a.paused')
+    button('单句循环').click()
+    page.locator('.lantern audio').evaluate('a=>a.currentTime=8.32')
+    audio('a.currentTime>=5&&a.currentTime<7.9&&!a.paused')
+    button('单句循环').click()
+    page.locator('.lantern audio').evaluate('a=>a.currentTime=8.32')
+    expect(page.locator('.lantern-line[aria-current]')).to_contain_text('叫')
+    button('暂停伴读').click()
+    audio('a.paused')
+    button('やって来ました加入复习').click()
+    expect(button('やって来ました已加入复习')).to_be_disabled()
+    click('枝头的冰刺掉进了眼里')
+    expect(page.locator('.lantern-reason')).to_contain_text('再想想')
+    click('没有，是雪反光太刺眼')
+    expect(page.locator('.lantern-reason')).to_contain_text('答对')
+    page.locator('.lantern-line button').last.click()
+    audio('a.currentTime>43.3&&!a.paused')
+    page.locator('.lantern audio').evaluate('a=>a.currentTime=a.duration-.2')
+    expect(page.locator('.lantern-leaf h2')).to_have_text('谁躲在身后')
+    audio('a.currentTime>.1&&a.currentTime<5&&!a.paused&&a.playbackRate===1.2')
+    button('暂停伴读').click()
+    click('目录')
+    expect(page.locator('.lantern-index button:not(.icon-button)')).to_have_count(14)
+    click('听钱的声音')
+    expect(page.locator('.lantern-leaf h2')).to_have_text('听钱的声音')
+    fits()
+    button('下一句').click()
+    route=page.url
+    page.locator('.lantern-bar a').last.click()
+    click('回到伴读')
+    expect(page).to_have_url(route)
+    expect(page.locator('.lantern-timeline span').last).to_contain_text('2 /')
+    page.reload()
+    expect(page.locator('.lantern-timeline span').last).to_contain_text('2 /')
+    assert page.evaluate("JSON.parse(localStorage.getItem('kotonoha_atelier_profile_v1')).bookPages.tebukuro") == 2
+    page.locator('.lantern-bar a').first.click()
+    page.locator('a.resume-book').click()
+    expect(page).to_have_url(route)
+    page.goto(base+'#home')
+    page.locator('.late-shelf').scroll_into_view_if_needed()
+    page.locator('.featured-book').click()
+    expect(page).to_have_url(route)
+    page.set_viewport_size({'width': 1366,'height':812})
+    click('目录')
+    click('妈妈问了两遍')
+    fits()
+    click('标为已读完')
+    expect(button('已读完全本')).to_be_disabled()
+    page.set_viewport_size({'width': 667,'height':375})
+    fits()
+    click('目录')
+    click('眼睛里的刺')
+    expect(button('やって来ました已加入复习')).to_be_disabled()
+    assert not errors, errors
+    browser.close()
+    print(name,'art, dictionary, voice cues, repeat, continuous chapter change, quiz, card, two reading positions, completion OK')
