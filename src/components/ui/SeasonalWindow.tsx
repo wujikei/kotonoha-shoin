@@ -14,10 +14,11 @@ export function LandscapeCredit({photo}:{photo:SeasonPage['photo']}) {
 
 export function SeasonalWindow({today}:{today:number}) {
   const {term,leaf,part}=almanac(today);
+  const date=new Date(today*86400000);
   const {photo}=leaf;
   const [id,city,phrase]=calls[photo.cid.slice(0,2) as keyof typeof calls];
   return <section className="home-block landscape-window">
-    <div className="block-title"><h2>日本风土志</h2><a className="text-link" href="#atlas">打开立体地图<ArrowUpRight/></a></div>
+    <div className="block-title"><h2>日本风土志</h2><a href="#atlas/day" className="window-day">风土日历<span>　{date.getUTCMonth()+1} 月 {date.getUTCDate()} 日</span><ArrowRight/></a><a className="text-link" href="#atlas">打开立体地图<ArrowUpRight/></a></div>
     <div className="landscape-window-grid">
       <a className="print-window" href={'#atlas/'+photo.cid+'/pictures/'+photo.pid}>
         <img loading="lazy" decoding="async" src={photo.src} alt={photo.title}/>

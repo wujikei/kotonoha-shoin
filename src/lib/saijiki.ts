@@ -3,7 +3,7 @@ import terms from '../data/saijiki.json';
 import calendar from '../data/solar.json';
 
 export type SeasonPage=typeof terms[number]['leaves'][number];
-const WAFUU_MONTHS: [string, string][] = [
+export const WAFUU_MONTHS: [string, string][] = [
   ['睦月', 'むつき'],
   ['如月', 'きさらぎ'],
   ['弥生', 'やよい'],

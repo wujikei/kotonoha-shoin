@@ -1,5 +1,5 @@
 import type { BaseMap } from './cover';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, PanelsTopLeft } from 'lucide-react';
 import { OldRoad } from './OldRoad';
 import { folioLink, itinerary } from './folio';
@@ -23,6 +23,8 @@ import { PostRoads } from './RoadJournal';
 import { MapPane } from './MapPane';
 import './atlas.css';
 import './journal.css';
+
+const Daily=lazy(()=>import('./Daily'));
 
 type Select=(city?:City)=>void;
 
@@ -190,5 +192,6 @@ export function Atlas({route}:{route:string[]}) {
   const {data,failed,retry}=useData<RawLocations>('gazetteer');
   const db=useMemo(()=>data?gazetteer(data):null,[data]);
   if(!db) return <div className="loading-paper" role="status">{failed?<button onClick={retry}>地名索引未能加载，点此重试</button>:'正在打开地名索引…'}</div>;
+  if(route[0]==='day')return <Daily db={db} date={route[1]}/>;
   return <AtlasView db={db} route={route}/>;
 }

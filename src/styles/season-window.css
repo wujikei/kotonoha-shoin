@@ -37,3 +37,13 @@
   .seasonal-talk{display:grid;grid-template-columns:1fr auto;row-gap:4px;margin-top:18px;padding-top:12px}
   .seasonal-talk button{grid-column:1/-1;grid-row:2}
 }
+.block-title>.window-day{font-size:14px;display:inline-flex;align-items:center;min-height:42px;margin:0 auto 0 18px;color:var(--accent-primary)}
+.window-day svg{width:16px;margin-left:7px}
+@media(max-width:720px){
+  .block-title>.window-day{margin-inline:0 auto}
+  .window-day span{display:none}
+}
+@media(max-width:500px){
+  .landscape-window .block-title{flex-wrap:wrap;gap:2px 14px;margin-bottom:9px}
+  .landscape-window .block-title h2{width:100%}
+}

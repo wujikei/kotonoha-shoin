@@ -156,6 +156,9 @@ for (const [name,kana] of [...months,...winds,...measures]) add(kana,name,kana);
 for (const [name,kana] of require('../src/atlas/cover.ts').landTerms) add(kana,name,kana);
 for (const [text,kana] of Object.entries(require('../src/atlas/era.ts').eraSounds())) add(text,text,kana);
 for (const [,text,kana] of require('../src/atlas/letters.ts').letters) add(text,text,kana);
+const calendarWords = require('../src/atlas/dateWords.ts');
+calendarWords.months.forEach((reading,i)=>add(reading,(i+1)+'月',reading));
+calendarWords.dates.forEach((reading,i)=>add(reading,(i+1)+'日',reading));
 for (const [text,kana] of questions) add(text,text,kana);
 function phrase({sentence,words}) {
   add(sentence[0],sentence[0],sentence[1]);

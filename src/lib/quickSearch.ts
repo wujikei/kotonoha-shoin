@@ -29,6 +29,7 @@ for (const k of SEION_KANA) entries.push([k.hiragana,k.katakana+' · '+k.romaji,
 for (const v of VOCAB_DECK) entries.push([v.word, v.reading+' · '+v.meaningZh,'词卡','#fsrs/'+v.id]);
 for (const k of KANJI_ATELIER) entries.push([k.char, k.meaningZh+' · '+k.onyomi.join('・')+' · '+k.kunyomi.join('・'),'汉字','#kanji/'+k.char]);
 for (const m of MORPHOLOGY_SHOWCASES) entries.push([m.surface, m.translationZh + ' · ' + m.baseForm,'语法','#morphology/'+m.id]);
+entries.push(['风土日历','一日一景 · 365 处日语听辨','风土志','#atlas/day','日めくり カレンダー 日期 月份 闰日 听力 今日 每天 日历 每日一句']);
 entries.push(['江户街道','街道与宿场 · 听驿站读音','风土志','#atlas/road','旧街道 宿場 江戸 五街道 驿站 版画 浮世绘']);
 for (const t of trails) entries.push([t.title,t.theme+' · '+t.stops.length+' 站','主题行旅',trailLink(t),[t.shelf,t.lead,...t.stops.map(s=>s[1])].join(' ')]);
 for (const s of SHADOWING_DIALOGUES) entries.push([s.titleJa, s.titleZh,'跟读','#shadowing/'+s.id]);

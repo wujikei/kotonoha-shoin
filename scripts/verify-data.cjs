@@ -54,6 +54,21 @@ const {exchanges,topics}=require('../src/atlas/exchanges.ts');
 const waveforms=require('../src/data/sampleWaves.json');
 const {SHADOWING_DIALOGUES}=require('../src/data/immersionData.ts');
 const voices=Object.assign({},core,...Array.from({length:32},(_,i)=>require('../src/data/extraSpeech/'+i+'.json')));
+const {daybook,leap}=require('../src/atlas/daybook.ts');
+const {months,dates}=require('../src/atlas/dateWords.ts');
+assert.equal(months.length,12);
+assert.equal(dates.length,31);
+for(const word of [...months,...dates])assert(labels.has(word),word);
+assert.deepEqual(daybook.map(m=>m.items.length),[31,28,31,30,31,30,31,31,30,31,30,31]);
+const pages=daybook.flatMap(m=>m.items);
+unique(daybook.map(m=>m.title),'monthly themes');
+unique(pages.map(([id])=>id),'one town per day');
+assert.deepEqual(pages.map(([id])=>id).sort(),Object.keys(fields).sort());
+for(const [id,q,answer,other,hint] of [...pages,leap]){
+  assert(fields[id]&&q&&answer&&other&&answer!==other&&hint,id+' listening prompt');
+}
+assert.notEqual(leap[1],pages.find(([id])=>id===leap[0])[1]);
+console.log('OK 365 daily readings, leap day and 43 calendar pronunciations');
 const repeatable=[
   ...lessonData.map(l=>l.reading),
   ...SHADOWING_DIALOGUES.flatMap(s=>s.lines.map(l=>l.plainText)),
