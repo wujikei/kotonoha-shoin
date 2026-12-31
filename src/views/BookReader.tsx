@@ -410,7 +410,7 @@ function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {ed
             '影印保留原书图文与馆藏标记。古字、草体请以画面为准，可手动输入词语查词。' :
             '初次打开从第 3 幅扉页开始，前两幅含封面与校色标板。影印包含原书末尾的出版信息和广告。'}原书多为左右对开，先右后左。</p>
             : <p>共 {pages.length} 个阅读页，按段落与句子重新分页，非纸书页码。{!book.local && '标音随底本，外字尽可能转为文字。保留页内录入注记，省去网页导航、书后录入说明和原页版式。'}</p>}
-          {book.local && <p>图案为书院配图。电子书保存在当前浏览器，导出学习记录不会包含正文。</p>}
+          {book.local && <p>图案为书院配图。电子书只保存在本机，导出学习记录不会包含正文。</p>}
           {book.guide && <a className="text-link" href={'#reading/guide/' + book.guide}>查看精读选段<ArrowRight /></a>}
           {edition.sources.map(([name,by,url]) => <div key={url} className="source-record">
             <a href={url} target="_blank" rel="noreferrer">{scan ? 'NDL' : url.includes('aozora') ? '青空文庫' : 'UVA JTI'} · {name} ↗</a>

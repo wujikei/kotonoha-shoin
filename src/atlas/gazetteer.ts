@@ -63,7 +63,7 @@ export type Era=typeof years[number];
 export const eraTitle=(year:Era)=>year==='kuni'?'旧国':String(year);
 export type LegacyIndex={names:Record<string,[string,string,string]>;towns:Record<string,[string,string]>};
 export type Row=[string,string,number,number,string,string,string,string,number,string?,string?,string?];
-export type Plate={page:string;article?:string;title:string;label:string;subject:string;name:string;credit:string;url:string;license:string};
+export type Plate={page:string;source:string;article?:string;title:string;label:string;subject:string;name:string;credit:string;url:string;license:string};
 export type Spot=Place & {plate?:Plate;x:number;y:number;id:string;cid:string;topic:Topic;kind:string;kana:string;detail:string;rank:number;date?:string;camera?:string;format?:string};
 
 export function unpack(topic:Topic,[id,name,lng,lat,cid,kind,kana,detail,rank,date,camera,format]:Row):Spot {

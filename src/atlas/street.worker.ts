@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { rangeHeaders } from '../lib/range';
 import earcut from 'earcut';
 import { unzlibSync } from 'fflate';
 import { spans, type Address, type Geometry, type ReadRequest } from './streetGrid';
@@ -79,7 +80,7 @@ type Index={tiers:Record<string,number>[]};
 const books=new Map<string,Promise<Header>>();
 let index:Promise<Index>|undefined;
 async function read(path:string,start:number,end:number) {
-  const r=await fetch(path,{headers:{Range:'bytes='+start+'-'+(end-1)}});
+  const r=await fetch(path,{headers:rangeHeaders(start,end-1)});
   if(!r.ok)throw Error('Street data '+r.status);
   const bytes=await r.arrayBuffer();
   return r.status===206?bytes:bytes.slice(start,end);

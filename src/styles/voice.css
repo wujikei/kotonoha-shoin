@@ -1,0 +1,10 @@
+.voice-notebook {margin-top:18px;border-top:1px solid var(--border-strong);padding-top:18px}
+.voice-notebook h3 {font:600 21px var(--font-display);margin-bottom:16px}
+.voice-notebook>p,.voice-notebook>.button-row {margin-top:14px}
+.voice-notebook .primary-action {gap:10px}
+.sound-measure {margin:10px 0}
+.sound-measure b {font-weight:500}
+.sound-measure svg {width:100%;height:auto;max-height:64px;color:var(--accent-cool)}
+.record-light {color:var(--accent-primary);font-variant-numeric:tabular-nums}
+.my-audio {display:flex;align-items:center;gap:14px}
+.my-audio audio {width:100%;min-width:0;height:38px}

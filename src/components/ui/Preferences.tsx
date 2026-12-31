@@ -1,3 +1,4 @@
+import { pocket } from '../../lib/pocket';
 import { ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStudy } from '../../context/StudyContext';
 import { Dialog } from './Dialog';
@@ -27,7 +28,7 @@ export function Preferences({ close, gallery }: { close: () => void; gallery:()=
         {profile.soundEnabled ? <Volume2 /> : <VolumeX />}练习提示音 · {profile.soundEnabled ? '开' : '关'}
       </button>
       <p>提示音开关不影响朗读和录音。内置朗读：VOICEVOX Nemo。未收录的词句与全本朗读使用设备的日语语音。</p>
-      <a href="#vault/settings" className="text-link" onClick={close}>学习目标与记录备份 →</a>
+      <a href="#vault/settings" className="text-link" onClick={close}>{pocket?'离线馆藏与记录备份':'学习目标与记录备份'} →</a>
     </div>
   </Dialog>;
 }

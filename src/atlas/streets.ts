@@ -1,3 +1,4 @@
+import { installed } from '../lib/pocket';
 import type { ThemeId } from '../types';
 import { detailAt, precision, spans, type Address, type Block, type Result } from './streetGrid';
 import { lift, metersAt, project, unproject, type Viewport } from './space';
@@ -22,7 +23,7 @@ function visible(view:Viewport) {
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
   const tiles:Address[]=[];
   for(let tier=0;tier<spans.length;tier++) {
-    if(scale<detailAt[tier])break;
+    if(scale<detailAt[tier] || (tier>=2 && !installed('streets')))break;
     const s=spans[tier];
     const extra=tier===3?.15:0;
     const radius=Math.SQRT2*(.5+extra)*s*scale;

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Trash2, Volume2 } from 'lucide-react';
 import { useStudy } from '../../context/StudyContext';
 import { localSpeech } from '../../lib/audio';
-import type { ShadowingDialogue } from '../../types';
+import { pocket } from '../../lib/pocket';
+import '../../styles/voice.css';
 
 interface Wave { seconds: number; bars: number[] }
 interface Take { url: string; wave?: Wave }
-type Phase = 'idle' | 'request' | 'recording' | 'processing';
+export type Phase = 'idle' | 'request' | 'recording' | 'processing';
 
 async function sample(file: Blob): Promise<Wave> {
   const context = new OfflineAudioContext(1,1,24000);
@@ -34,7 +35,7 @@ function Waveform({ wave, progress, speed = 1, label }: { wave: Wave; progress: 
 }
 
 export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhase }: {
-  line: ShadowingDialogue['lines'][number]; progress: number; rate: number;
+  line: { id:string; plainText:string }; progress: number; rate: number;
   play: () => void; stop: () => void; phase: Phase; setPhase: (v: Phase) => void;
 }) {
   const { recordShadowingTake } = useStudy();
@@ -62,7 +63,7 @@ export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhas
       }).catch(() => {});
     }
     return () => controller.abort();
-  }, [line]);
+  }, [line.plainText]);
 
   useEffect(() => () => {
     pending.current++;
@@ -95,7 +96,7 @@ export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhas
     monitor.current?.pause();
     showError('');
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      showError('当前浏览器不能录音。请用本机地址或 HTTPS 打开，再允许麦克风。');
+      showError(pocket?'当前系统组件无法录音。请更新 Android System WebView。':'当前浏览器不能录音。请用本机地址或 HTTPS 打开，再允许麦克风。');
       return;
     }
     setPhase('request');
@@ -152,7 +153,7 @@ export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhas
       if (token !== pending.current) return;
       setPhase('idle');
       showError(e instanceof DOMException && e.name === 'NotAllowedError' ?
-        '没能使用麦克风。允许此网站录音后，可以再试。' : '没有可用的录音设备。请检查麦克风连接或浏览器设置。');
+        (pocket?'请在系统设置里允许书院使用麦克风，再试一次。':'没能使用麦克风。允许此网站录音后，可以再试。') : '暂时无法录音，请检查麦克风是否已连接或正被其他应用使用。');
     }
   }
 
@@ -181,6 +182,6 @@ export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhas
       <button className="text-link" disabled={phase !== 'idle'} onClick={() => { monitor.current?.pause(); play(); }}><Volume2 />再听示范</button>
     </div>
     {error && <p className="record-light" role="alert">{error}</p>}
-    <p className="text-caption">录音只在当前场景里保留，不上传。换场景或离开本页会清除。</p>
+    <p className="text-caption">录音只在这里回放，不上传。关闭跟读、换场景或离开本页会清除。</p>
   </section>;
 }

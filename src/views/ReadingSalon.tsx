@@ -75,7 +75,7 @@ function LocalShelf({catalog}:{catalog:ReturnType<typeof useLocalCatalog>}) {
       tell((seen?'书架上已有':'已加入')+'《'+book.title+'》');
       setRecent(book);
     } catch (error) {
-      tell(error instanceof DOMException ? '写入失败，请检查浏览器存储权限和可用空间。'
+      tell(error instanceof DOMException ? '写入失败，请检查本机存储权限和可用空间。'
         : error instanceof Error ? error.message : '导入失败，请检查文件。');
     } finally { setBusy(false); }
   }
@@ -85,21 +85,21 @@ function LocalShelf({catalog}:{catalog:ReturnType<typeof useLocalCatalog>}) {
       <div>
         <h2>把自己的书放上书架</h2>
         <p>拖入一本有文字的 EPUB 或 TXT。保留正文与注音，不导入插图和原排版。</p>
-        <p>只存于当前浏览器，学习备份不含电子书。请保留原文件。</p>
+        <p>只保存在本机，学习备份不含电子书。请保留原文件。</p>
       </div>
       <input ref={input} aria-label="本地书文件" hidden type="file" accept=".epub,.txt" onChange={e=>{
         add(e.target.files?.[0]); e.target.value='';
       }}/>
       <button className="primary-action" onClick={()=>input.current?.click()} disabled={busy||catalog.status!=='ready'}><Upload/>选择文件</button>
     </div>
-    {catalog.status === 'error' ? <p role="alert">浏览器未允许本站存储书籍。仍可阅读站内全本。</p>
+    {catalog.status === 'error' ? <p role="alert">暂时不能在本机存储书籍。仍可阅读站内全本。</p>
       : <p className="import-notice" role="status">{message}{recent && <a className="text-link" href={bookURL(recent)}>打开阅读<ArrowRight /></a>}</p>}
     <div className="shelf-books">
       {catalog.books.map(book=><BookJacket key={book.id} book={book} remove={()=>setPending(book)} />)}
     </div>
     {pending && <Dialog title="移除本地藏书？" close={()=>setPending(undefined)}>
       <div className="reader-panel">
-        <p>将移除此浏览器中的《{pending.title}》、阅读进度和书签。原文件与摘录的词卡保留。</p>
+        <p>将移除本机书架上的《{pending.title}》、阅读进度和书签。原文件与摘录的词卡保留。</p>
         <div className="button-row">
           <button className="button-outline" onClick={()=>setPending(undefined)}>取消</button>
           <button className="primary-action" disabled={busy} onClick={async ()=>{
@@ -109,7 +109,7 @@ function LocalShelf({catalog}:{catalog:ReturnType<typeof useLocalCatalog>}) {
               forgetLocalBook(pending.id);
               setRecent(undefined);
               tell('已移除《'+pending.title+'》。');
-            } catch { tell('移除失败，浏览器未能写入。'); }
+            } catch { tell('移除失败，未能保存更改。'); }
             finally { setPending(undefined); setBusy(false); }
           }}>确认移除</button>
         </div>
@@ -198,7 +198,7 @@ export function ReadingSalon({ route }: { route: string[] }) {
   const local = useLocalCatalog(isLocal || active==='local' || active==='saved' || profile.lastBook.startsWith('local-'));
   const book = bookById(id) ?? local.books.find(b=>b.id===id);
   if (isLocal && !book) return local.status==='loading' ? <p className="loading-paper">正在打开本地书籍…</p> :
-    <div className="empty-shelf"><p>此浏览器中没有这本书。可重新导入原文件来接续进度。</p>
+    <div className="empty-shelf"><p>本机书架没有这本书。可重新导入原文件来接续进度。</p>
       <a className="button-outline" href="#reading/local">打开本地藏书</a></div>;
   if (section === 'book' && book) return <Reader book={book} targetPage={Number(route[2])}
     back={route[2]==='shelf'?'#reading/'+route.slice(3).map(encodeURIComponent).join('/'):undefined}

@@ -1,3 +1,4 @@
+import { native } from '../lib/pocket';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { FSRSCardProgress, FSRSRating, FuriganaMode, SavedWord, StudyProfile, ThemeId } from '../types';
@@ -63,7 +64,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
         }
       }
     } catch {
-      setStorageIssue('浏览器不允许本机存储。退出前请在学习记录中导出备份。');
+      setStorageIssue('暂时不能在本机保存。退出前请在学习记录中导出备份。');
     }
     return emptyProfile();
   });
@@ -72,6 +73,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
     document.documentElement.dataset.theme = profile.theme;
     document.documentElement.dataset.ambient = String(profile.ambient);
     const color = getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim();
+    native('theme',{color});
     document.querySelector('meta[name=theme-color]')?.setAttribute('content',color);
     document.documentElement.style.setProperty('--ease-atelier', 'cubic-bezier(' + profile.customBezier.join(',') + ')');
   },[profile.theme,profile.ambient,profile.customBezier]);

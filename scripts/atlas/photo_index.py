@@ -119,8 +119,9 @@ def publish(candidates):
     album.mkdir(exist_ok=True)
     groups={f'{k:02d}':{}for k in range(1,48)}
     used=set()
+    preferred=json.loads(Path(__file__).with_name('preferred-plates.json').read_bytes())
     for cid,options in candidates.items():
-        for data in options:
+        for data in sorted(options,key=lambda item:item['page']!=preferred.get(cid)):
             if data['page'] in rejected:continue
             photo=space/'source'/data['name']
             if not photo.exists() or photo.stat().st_size!=data['bytes']:continue
@@ -128,7 +129,9 @@ def publish(candidates):
             if not target.exists():shutil.copyfile(photo,target)
             if target.stat().st_size!=data['bytes']:raise ValueError(target)
             used.add(photo.name)
-            groups[cid[:2]][cid]={k:v for k,v in data.items() if k not in ('source','bytes','w','h')}
+            citation={k:v for k,v in data.items() if k not in ('source','bytes','w','h')}
+            citation['source']=data['source'].split('?')[0]
+            groups[cid[:2]][cid]=citation
             break
     for pid,index in groups.items():save('plates/'+pid+'.json',index)
     print('allocated',sum(map(len,groups.values())),'files',len(used),'unassigned',len(list(album.glob('*')))-len(used))

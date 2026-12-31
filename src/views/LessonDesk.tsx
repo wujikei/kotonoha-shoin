@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, Headphones, RotateCcw, Square, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, Headphones, Mic, RotateCcw, Square, Volume2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+import { VoiceNotebook, type Phase } from '../components/japanese/VoiceNotebook';
+import { Dialog } from '../components/ui/Dialog';
 import { StrokeFigure } from '../components/japanese/StrokeFigure';
 import { speakJapanese, stopJapaneseSpeech, playTactileSound } from '../lib/audio';
 import cues from '../data/lessonsCues.json';
@@ -42,8 +44,31 @@ function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
   </>;
 }
 
+function RepeatLesson({lesson,close}:{lesson:Lesson;close:()=>void}) {
+  const [phase,setPhase] = useState<Phase>('idle');
+  const [progress,advance] = useState(0);
+  const [rate,speed] = useState(1);
+  const stop = () => {stopJapaneseSpeech();advance(0);};
+  function play() {
+    speakJapanese(lesson.reading,{rate,onProgress:advance,onEnd:()=>advance(0)});
+  }
+  return <Dialog className="lesson-record" title="跟读对照" close={()=>{stop();close();}}>
+    <div className="repeat-page">
+      <div className="repeat-model">
+        <div><p lang="ja">{lesson.model}</p>
+          {lesson.reading!==lesson.model&&<span lang="ja">{lesson.reading}</span>}</div>
+        <div className="choices">{[1,.72].map(v=><button key={v} disabled={phase!=='idle'}
+        onClick={()=>{stop();speed(v);}} aria-pressed={rate===v}>{v===1?'原速':'慢速'}</button>)}</div>
+      </div>
+      <VoiceNotebook line={{id:'lesson',plainText:lesson.reading}} rate={rate} progress={progress}
+        play={play} stop={stop} phase={phase} setPhase={setPhase}/>
+    </div>
+  </Dialog>;
+}
+
 function Model({ lesson, number }: { lesson: Lesson; number: number }) {
   const [mark, highlight] = useState(-1);
+  const [record,open] = useState(false);
   const [playing, play] = useState(0);
   const parts = segments(number,lesson.reading);
   function listen(rate: number) {
@@ -77,6 +102,8 @@ function Model({ lesson, number }: { lesson: Lesson; number: number }) {
         <span lang="ja">{part.surface}</span><small>{part.meaning}</small>
       </div>)}
     </div>
+    <button className="text-link" onClick={()=>{stopJapaneseSpeech();open(true);}}><Mic/>录下自己的读法</button>
+    {record&&<RepeatLesson lesson={lesson} close={()=>open(false)}/>}
     <button className="model-gloss" onClick={() => setReveal(!reveal)} aria-expanded={reveal}>{reveal ? lesson.meaning : '想一想，再点开中文意思'}</button>
     <p className="lesson-tip">{lesson.explain}</p>
     <button className="text-link" disabled={saved} onClick={() => enqueueCardToFSRS(id, {

@@ -19,7 +19,8 @@ export default defineConfig({
     watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**'] },
   },
   build: {
-    target: 'esnext',
+    copyPublicDir: process.env.KOTO_SHELL !== '1',
+    target: process.env.KOTO_SHELL ? 'chrome110' : 'esnext',
     cssCodeSplit: true,
     rolldownOptions: {
       output: {

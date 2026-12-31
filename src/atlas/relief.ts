@@ -1,3 +1,4 @@
+import { installed } from '../lib/pocket';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
 import { clamp, lift, project, type Viewport } from './space';
@@ -167,6 +168,7 @@ export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refr
   worker.onerror=onFailure;
   fetch('/atlas/terrain.json',{signal:abort.signal}).then(r=>r.json()).then((list:Record<number,number[][]>)=>{
     if (abort.signal.aborted) return;
+    if (!installed('ground')) delete list[12];
     for (const z of [6,8,10,12]) for (const [x,y] of list[z]??[]) {
       const span=spanAt(z);
       const id=z+'/'+x+'-'+y;
@@ -181,7 +183,7 @@ export function terrain(canvas:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refr
     const waiting:Tile[]=[];
     const density=view.scale*Math.min(2,view.ratio);
     const local=Math.max(6.8,view.w/170,view.h/(185*Math.cos(view.tilt)));
-    level=density<.43?6:density<1.65?8:view.scale<local?10:12;
+    level=density<.43?6:density<1.65?8:view.scale<local||!installed('ground')?10:12;
     for(const t of tiles) {
       if (t.level>level || t.failed) continue;
       const [x,y]=project(view,t.x+t.span/2,t.y+t.span/2);

@@ -55,7 +55,14 @@ function pack(group){
     list.push({name,size:zip.length,sha256:hash,files:members});
     batch={};members=[];size=0;
   }
-  for(const relative of files(group)){
+  const pending=new Set(files(group));
+  for(const item of index[group]??[]){
+    if(!valid(join(cache,item.name),item.size,item.sha256))continue;
+    if(!item.files.every(([path,bytes,hash])=>pending.has(path)&&valid('public/'+path,bytes,hash)))continue;
+    list.push(item);
+    for(const [path] of item.files)pending.delete(path);
+  }
+  for(const relative of pending){
     const bytes=readFileSync('public/'+relative);
     if(size+bytes.length>72*1024*1024)close();
     batch[relative]=bytes;size+=bytes.length;

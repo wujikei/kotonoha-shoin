@@ -1,3 +1,4 @@
+import { installed } from '../lib/pocket';
 import { coverNames,inks,swatch,type BaseMap } from './cover';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Crosshair, Focus, Info, Layers3, MapPinned, MapPinOff, MapPin, Minus, Plus, Search, Check } from 'lucide-react';
@@ -214,6 +215,7 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
           href={link(isPost(selected)?selected.town.id:selected?.id,key,key==='period'?1920:undefined)} aria-current={key===layer?'true':undefined} onClick={()=>open(false)}>
           <span>{text}</span>{layer===key&&<Check/>}
         </a>)}</div>
+        {(!installed('streets')||!installed('ground'))&&<a className="map-volumes" href="#vault/settings">装入街巷与精细地形 →</a>}
       </div>}
     </div>
     {layer==='period'&&<div className="year-strip cartouche">

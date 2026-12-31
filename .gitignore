@@ -33,6 +33,7 @@ __pycache__/
 *.jks
 *.pfx
 *.p12
+*.dpapi
 *.apk
 *.aab
 *.idsig

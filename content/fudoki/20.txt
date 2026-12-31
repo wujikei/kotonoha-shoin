@@ -901,7 +901,7 @@
 人 菊池彩花 | きくちあやか | 女子团体追逐金牌队员。她在通往决赛的比赛中上场。只看决赛镜头，会少数一个替队伍挡过风的人。
 艺 用同一个画框拍立岩湖两次。第一次把山崖放在中间，第二次只拍水里的崖影。第二张里，一圈涟漪就能把岩石的轮廓改掉。
 味 高原蔬菜、荞麦和松茸都是本地物产。向店里打听「地元のそば粉」，问的是粉从哪儿来，不是面在哪里煮。
-祭 村里的故乡夏祭有各区、消防团和小学一起出力。找活动单上写的「主催」和「協力」，看看是谁发起，谁又来帮忙。
+祭 故乡夏祭曾把小学操场变成露天剧场。县职员记下中央的舞台和一排排小吃摊。把「舞台」和「屋台」并着读，同一个「台」，一个用来演，一个用来卖。
 今 把速滑的集锦切回整场来复盘。哪一圈谁在最前面，谁又退到队尾？试着给视频配一句不提名次的日语解说。
 句 ここで先頭を交代します。|ここでせんとうをこうたいします|在这里轮换领头的人。
 读 「先頭」说的是队伍最前面的位置，并不等于最后的第一名。带朋友爬山也可以说「先頭を歩く」。
@@ -911,7 +911,7 @@
 源 南相木川与当地物产 | https://kuraonline.jp/city-guide/25
 源 立岩湖与立岩 | https://www.minamiaiki.jp/tateiwa.htm
 源 长野县记录村民表彰 | https://blog.nagano-ken.jp/saku/events/12937.html
-源 村里的夏祭单页 | https://www.minamiaiki.jp/maiki-cms/wp-content/uploads/2025/07/d86062e4dfe053efdbe650179c909e47.pdf#page=1
+源 县职员的夏祭见闻 | https://blog.nagano-ken.jp/saku/events/8112.html
 源 南相木村 · 日文地志与沿革 | https://ja.wikipedia.org/w/index.php?oldid=111709031
 
 ## 20307 | 这座瀑布从底下往上长 |
@@ -930,6 +930,7 @@
 词 岩陰|いわかげ|岩石遮蔽处
 词 伸びる|のびる|伸长
 源 栃原岩阴遗址 | https://www.82bunka.or.jp/bunkazai/detail.php?no=3051&seq=
+源 藤森英二的考古研究 | https://www.meiji.ac.jp/cols/about/organization/member/FUJIMORI.html
 源 发掘报告及编著者 | https://ndlsearch.ndl.go.jp/books/R000000025-I011440004756406
 源 北相木村的考古与山水 | https://kitaaiki-overview.jp/kanko.html
 源 三滝冰柱的成长 | https://www.go-nagano.net/nature-and-outdoors/id11458

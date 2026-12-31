@@ -196,3 +196,14 @@
   .course-index .section-title h1 {font-size:24px}
   .course-outro {flex-direction:column}
 }
+.lesson-record {width:min(92vw,540px)}
+.repeat-page {padding:22px clamp(18px,5vw,28px) 26px}
+.repeat-model {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:14px}
+.repeat-model p {font:600 clamp(26px,5vw,34px)/1.45 var(--font-display);text-wrap:balance}
+.repeat-model span {display:block;margin:5px 0 0;color:var(--ink-secondary);font:500 17px/1.65 var(--font-display)}
+.repeat-model .choices {font-size:14px;padding:3px;gap:0;background:var(--bg-subtle)}
+.repeat-model .choices button {min-height:38px;padding-inline:16px}
+.repeat-page .text-caption {font-size:13px;line-height:1.75}
+.repeat-page .voice-notebook {padding-top:18px;margin-top:22px}
+.repeat-page .voice-notebook h3 {font-size:17px}
+.repeat-page .button-row {display:flex;align-items:center;gap:18px;flex-wrap:wrap}

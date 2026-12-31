@@ -1,3 +1,4 @@
+import { rangeHeaders } from './range';
 import { useEffect, useState } from 'react';
 import type { Book, BookPage, Edition } from '../data/library';
 import { getLocalEdition } from './localBooks';
@@ -30,7 +31,7 @@ export async function binding(book:Book, signal:AbortSignal):Promise<Binding> {
 }
 
 async function readChunk(book:Book, chunk:Chunk, start:number, signal:AbortSignal) {
-  const r=await fetch(volume(book),{headers:{Range:'bytes='+chunk.join('-')},signal});
+  const r=await fetch(volume(book),{headers:rangeHeaders(...chunk),signal});
   if (r.status===200) {
     const data:Edition=await r.json();
     if (data.pages.length===book.meta.pages) return {start:0,pages:data.pages};

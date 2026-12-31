@@ -20,7 +20,7 @@
 .photo-mount,.blank-mount{width:100%;aspect-ratio:1.82;overflow:hidden;position:relative;background:var(--bg-subtle);display:block}
 .photo-mount img{width:100%;height:100%;object-fit:cover;transition:transform 1s var(--ease-atelier)}
 .photo-mount:hover img{transform:scale(1.03)}
-.photo-mount>span{position:absolute;bottom:15px;right:17px;display:inline-flex;gap:6px;align-items:center;background:#1017218f;color:white;font-size:14px;min-height:34px;min-width:34px;padding:0 9px;justify-content:center;border-radius:var(--radius-card)}
+.photo-mount>span:not(.landmark){position:absolute;bottom:15px;right:17px;display:inline-flex;gap:6px;align-items:center;background:#1017218f;color:white;font-size:14px;min-height:34px;min-width:34px;padding:0 9px;justify-content:center;border-radius:var(--radius-card)}
 .photo-mount>span svg{width:17px}
 .photo-mount:focus-visible{outline-offset:-3px}
 .field-photo figcaption{padding:9px var(--inset) 0;font:400 11px/1.65 var(--font-sans-jp);color:var(--ink-muted)}
@@ -289,3 +289,11 @@
 .plot-index .atlas-matches small:last-child{margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .plot-index .atlas-matches a:hover b,.plot-link:hover{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:430px){.directory-count .plot-link{font-size:13px;gap:2px}.directory-count button{margin-right:0}}
+.landmark,.landmark canvas,.landmark::before {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.landmark {background:var(--bg-subtle);color:#fffdfa;text-shadow:0 1px 8px #17222f89}
+.landmark::before {content:"";z-index:1;background:linear-gradient(100deg,#18212d88,transparent 60%),repeating-linear-gradient(0deg,#1d394008 0 1px,transparent 1px 4px)}
+.landmark strong,.landmark small,.landmark i {position:absolute;z-index:1}
+.landmark strong {top:13%;left:5%;font:500 clamp(21px,6.4vw,34px)/1.3 var(--font-display);letter-spacing:.05em}
+.landmark small {top:calc(13% + clamp(33px,10vw,50px));left:5%;font:11px var(--font-mono)}
+.landmark i {left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff8e5;background:#ad3224;box-shadow:0 0 0 6px #fdf3e14d,0 2px 6px #10253f77;width:13px;height:13px;border-radius:100%}
+.missing-plate {display:block;color:var(--accent-primary);margin:0 var(--inset);padding:12px 0 3px;font-size:12px;line-height:1.65}

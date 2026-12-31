@@ -1,3 +1,4 @@
+import { pocket, say, stopNarration } from './pocket';
 import tracks from '../data/speech.json';
 
 let audioCtx: AudioContext | null = null;
@@ -110,7 +111,7 @@ export function localSpeech(text: string) {
 }
 
 function trackURL(index: Record<string, string>, text: string) {
-  return Object.hasOwn(index, text) ? '/voices/' + index[text] + '.wav' : undefined;
+  return Object.hasOwn(index, text) ? '/voices/' + index[text] + (pocket ? '.flac' : '.wav') : undefined;
 }
 
 let current: HTMLAudioElement | undefined;
@@ -119,6 +120,7 @@ let onCancel: (() => void) | undefined;
 
 export function stopJapaneseSpeech(): void {
   currentSpeech++;
+  stopNarration();
   onCancel?.();
   onCancel = undefined;
   current?.pause();
@@ -166,6 +168,10 @@ export function speakJapanese(
   };
   const synthesize = () => {
     if (request !== currentSpeech) return;
+    const chunks = text.match(/[^。！？!?、]{1,140}[。！？!?、]?[」』]?|[。！？!?、]/gu) ?? [text];
+    if (pocket) return say(chunks,options.rate??1,options.pitch??1,{
+      id:request,start:()=>options.onStart?.(),done:complete,error:fail,
+    });
     if (!window.speechSynthesis) return fail();
     const voicePool = getJapaneseVoices();
     if (window.speechSynthesis.getVoices().length && !voicePool.length) return fail();
@@ -173,8 +179,7 @@ export function speakJapanese(
       ? voicePool[options.voiceIndex % voicePool.length]
       : voicePool.find(v => /nanami|keita|kyoko|otoya|haruka/i.test(v.name)) ??
         voicePool.find(v => v.localService) ?? voicePool[0];
-    const chunks = text.match(/[^。！？!?、]{1,140}[。！？!?、]?[」』]?|[。！？!?、]/gu) ?? [text];
-    const say = (i: number) => {
+    const readChunk = (i: number) => {
       if (request !== currentSpeech) return;
       const msg = new SpeechSynthesisUtterance(chunks[i]);
       msg.lang = 'ja-JP';
@@ -182,11 +187,11 @@ export function speakJapanese(
       msg.rate = options.rate ?? 1;
       msg.pitch = options.pitch ?? 1;
       msg.onstart = () => { if (!i && request === currentSpeech) options.onStart?.(); };
-      msg.onend = () => i < chunks.length - 1 ? say(i + 1) : complete();
+      msg.onend = () => i < chunks.length - 1 ? readChunk(i + 1) : complete();
       msg.onerror = fail;
       speechSynthesis.speak(msg);
     };
-    say(0);
+    readChunk(0);
   };
   const play = (url: string | undefined) => {
     if (request !== currentSpeech) return;

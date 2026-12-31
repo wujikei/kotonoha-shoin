@@ -1,9 +1,11 @@
+import { Landmark } from './Landmark';
+import { snapshot } from '../lib/pocket';
 import { Lens } from './Lens';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, MapPin } from 'lucide-react';
 import { Dialog } from '../components/ui/Dialog';
 import { spotLink, type City, type Gazetteer, type Plate, type Row, type Spot, useData } from './gazetteer';
-import { credit, imagePath, includesTown, plateSpot, regional } from './field';
+import { credit, imagePath, neededVolume, includesTown, plateSpot, regional } from './field';
 
 export function PhotoCredit({photo}:{photo:Spot}) {
   const detail=photo.plate;
@@ -41,12 +43,17 @@ function Viewer({db,images,index,close}:{db:Gazetteer;images:Spot[];index:number
 
 export function Photograph({db,photo,images,caption}:{db:Gazetteer;photo:Spot;images?:Spot[];caption?:string}) {
   const [open,show]=useState(false);
+  const volume=neededVolume(photo);
+  const missing=volume&&snapshot().packs.find(v=>v.key===volume);
+  const town=db.byId.get(photo.cid);
   const lot=images?.length?images:[photo];
   return <figure className="field-photo">
-    <button className="photo-mount" onClick={()=>show(true)} aria-label={'放大图版：'+photo.name}>
-      <img src={imagePath(photo)} alt={photo.name} loading="lazy" decoding="async"/>
-      <span><Expand/>{lot.length>1&&<small>{lot.length}</small>}</span>
+    <button className="photo-mount" onClick={()=>show(true)} aria-label={(missing?'联网看原片：':'放大图版：')+photo.name}>
+      {missing?<Landmark photo={photo} city={town?.name??photo.name}/>:
+        <img src={imagePath(photo)} alt={photo.name} loading="lazy" decoding="async"/>}
+      <span><Expand/>{missing&&'联网看原片'}{lot.length>1&&<small>{lot.length}</small>}</span>
     </button>
+    {missing&&<a className="missing-plate" href="#vault/settings">当前显示地势 · 装入「{missing.title}」可离线看图</a>}
     <figcaption>{caption&&<b>{caption}</b>}<PhotoCredit photo={photo}/></figcaption>
     {open&&<Viewer db={db} images={lot} index={Math.max(0,lot.findIndex(s=>s.id===photo.id))} close={()=>show(false)}/>}
   </figure>;

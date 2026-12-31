@@ -1,6 +1,7 @@
 """Alternative illustrations for remote towns and sites with duplicate mountains.
 Discovery via archived municipality pages; only explicit Commons authors and licences are used."""
 import re,sys,json
+from pathlib import Path
 from collections import Counter,defaultdict
 from photo_index import decode,shortlist,metadata,omissions
 from landscapes import space,describe
@@ -53,7 +54,15 @@ def candidates(priority):
             if label and amount>=25 and not weak.search(label):scores[decode(title)]=max(8,scores.get(decode(title),0))
         for item in sorted(scores,key=scores.get,reverse=True):
             yield k,item
+extra_plates=json.loads(Path(__file__).with_name('extra-plates.json').read_bytes())
+
+def supplement(result,index):
+    for cid,(label,title) in extra_plates.items():
+        item=dict(**index[decode(title)],label=label,subject='')
+        result[cid]=[item]+[v for v in result.get(cid,[]) if v['page']!=item['page']]
+
 def obtain():
+    describe([title for _,title in extra_plates.values()])
     choices=shortlist()
     present=holdings()
     exclude=omissions()
@@ -115,6 +124,7 @@ def bundle():
             places.setdefault(rec['page'],rec)
         result[k]=list(places.values())
         used[result[k][0]['page']]+=1
+    supplement(result,index)
     target=space/'curated.json'
     target.write_text(json.dumps(result,ensure_ascii=False),'utf8')
     print('ready',len(result),'distinct',len(used))

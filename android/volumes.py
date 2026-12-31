@@ -1,0 +1,121 @@
+from collections import defaultdict
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo
+import hashlib
+import json
+import re
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = ROOT / 'public'
+CACHE = ROOT / '.work/android'
+OUTPUT = CACHE / 'volumes'
+PACKS = {
+    'ground': ('近观山海', '精细地形、植被与夜光'),
+    'streets': ('走进街巷', '建筑轮廓与街区细节'),
+    'scenery': ('四季风景', 'FIND/47 各地摄影'),
+    'north': ('北国', '北海道与东北'),
+    'east': ('关东', '东京、神奈川与关东各县'),
+    'central': ('中部', '北陆、甲信越与东海'),
+    'kinki': ('近畿', '京都、大阪、三重等地'),
+    'west': ('山阳山阴与四国', '中国地方、濑户内与四国'),
+    'south': ('南国', '九州与冲绳'),
+}
+
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def add(archive, name, path, method=0):
+    info = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+    info.create_system = 0
+    info.external_attr = 0x20
+    info.compress_type = method
+    info.file_size = path.stat().st_size
+    with path.open('rb') as stream, archive.open(info, 'w') as entry:
+        shutil.copyfileobj(stream, entry, 512 * 1024)
+
+
+def selections():
+    data = (ROOT / 'src/data/saijiki.json').read_text('utf-8')
+    covers = set(re.findall(r'/atlas/photo/(\d+)\.', data))
+    for name in ['AtlasIndex.tsx', 'trails.ts']:
+        code = (ROOT / 'src/atlas' / name).read_text('utf-8')
+        covers.update(re.findall(r"\['\d\d','(\d+)'\]", code))
+    # Keep the partition stable so a new walking route never invalidates the installed photo volume.
+    fixed = json.loads((ROOT / 'android/photos.json').read_bytes())
+    if not covers.issubset(fixed):
+        raise ValueError(f'Add the new frontispiece to android/photos.json: {covers - set(fixed)}')
+    return fixed
+
+
+def partition(covers):
+    parts = defaultdict(list)
+    for section in ['terrain', 'lights', 'cover']:
+        parts['ground'].extend((PUBLIC / 'atlas' / section / '12').glob('*.dat'))
+    for tier in ['2', '3']:
+        parts['streets'].extend((PUBLIC / 'atlas/streets' / tier).glob('*.dat'))
+    for path in (PUBLIC / 'atlas/photo').glob('*'):
+        if path.stem not in covers:
+            parts['scenery'].append(path)
+    for table in (PUBLIC / 'atlas/plates').glob('*.json'):
+        n = int(table.stem)
+        region = next(k for maximum, k in [(7, 'north'), (14, 'east'), (23, 'central'),
+                                         (30, 'kinki'), (39, 'west'), (47, 'south')] if n <= maximum)
+        for item in json.loads(table.read_bytes()).values():
+            parts[region].append(PUBLIC / 'atlas/album' / item['name'])
+    return parts
+
+
+def internal(name, covers):
+    if name.startswith(('atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
+                        'atlas/cover/12/', 'atlas/streets/2/', 'atlas/streets/3/')):
+        return False
+    return not name.startswith('atlas/photo/') or Path(name).stem in covers
+
+
+def prepare():
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    cache = CACHE / 'editions.json'
+    prior = json.loads(cache.read_bytes()) if cache.is_file() else {}
+    signatures = {}
+    packs = []
+    photos = selections()
+    parts = partition(photos)
+    for key, (title, detail) in PACKS.items():
+        name = key + '.zip'
+        target = OUTPUT / name
+        files = sorted(set(parts[key]), key=lambda path: path.as_posix())
+        if not files:
+            raise ValueError(f'Missing offline content: {name}. Run npm run restore first.')
+        fingerprint = hashlib.sha256()
+        for path in files:
+            fingerprint.update(path.relative_to(PUBLIC).as_posix().encode('utf8') + b'\0')
+            fingerprint.update(sha(path).encode('ascii'))
+        identity = fingerprint.hexdigest()
+        known = prior.get(name)
+        if not known or known[0] != identity or not target.exists() or sha(target) != known[1]:
+            temp = target.with_suffix('.writing')
+            with ZipFile(temp, 'w', allowZip64=False) as archive:
+                for path in files:
+                    add(archive, path.relative_to(PUBLIC).as_posix(), path)
+            with ZipFile(temp) as archive:
+                if archive.testzip() is not None:
+                    raise ValueError(f'Bad archive: {name}')
+            temp.replace(target)
+            digest = sha(target)
+        else:
+            digest = known[1]
+        signatures[name] = identity, digest
+        count = len(files)
+        size = target.stat().st_size
+        print(name, count, size, digest[:12], flush=True)
+        packs.append(dict(key=key, title=title, detail=detail, count=count, bytes=size, sha256=digest, file=name))
+    (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos), ensure_ascii=False), 'utf-8')
+    cache.write_text(json.dumps(signatures), 'utf-8')
+
+
+if __name__ == '__main__':
+    prepare()

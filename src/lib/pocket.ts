@@ -1,0 +1,88 @@
+export type Volume = {
+  key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean;
+};
+type Pocket = { packs:Volume[]; photos:string[] };
+type Speech = { id:number; start:()=>void; done:()=>void; error:()=>void };
+
+declare global {
+  interface Window {
+    shoinEdition?:Pocket;
+    shoinBack?:()=>boolean;
+  }
+}
+
+const edition = typeof window !== 'undefined' ? window.shoinEdition : undefined;
+export const pocket = !!edition;
+const photos = new Set(edition?.photos);
+let channel:MessagePort|undefined;
+let speech:Speech|undefined;
+let state = { packs:edition?.packs ?? [], busy:false, message:'' };
+const queue:string[] = [];
+const updates = new EventTarget();
+export const snapshot = () => state;
+export function subscribe(fn:()=>void) {
+  updates.addEventListener('change',fn);
+  return () => updates.removeEventListener('change',fn);
+}
+
+export function installed(key:string) {
+  return !pocket || state.packs.some(v=>v.key===key&&v.ready);
+}
+
+export function photographPack(id:string, region:string, local:boolean) {
+  if (!pocket) return undefined;
+  if (!local) return photos.has(id) ? undefined : 'scenery';
+  const code = Number(region.slice(0,2));
+  return code<=7?'north':code<=14?'east':code<=23?'central':code<=30?'kinki':code<=39?'west':'south';
+}
+
+export function native(type:string, data:object = {}) {
+  if (!pocket) return;
+  const entry = JSON.stringify({type,...data});
+  if (channel) channel.postMessage(entry);
+  else queue.push(entry);
+}
+
+export function say(lines:string[], rate:number, pitch:number, events:Speech) {
+  speech = events;
+  native('speak',{lines,rate,pitch,id:events.id});
+}
+
+export function stopNarration() {
+  if (!speech) return;
+  speech = undefined;
+  native('stop');
+}
+
+if (pocket) {
+  window.shoinBack = () => {
+    const top = Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+    if (top) { top.dispatchEvent(new Event('cancel',{cancelable:true})); return true; }
+    if (document.querySelector('.reader.quiet, .map-chooser .layer-list')) {
+      window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+      return true;
+    }
+    return false;
+  };
+  window.addEventListener('message', e=>{
+    if (e.data!=='shoin'||!e.ports.length||location.origin!=='https://appassets.androidplatform.net') return;
+    channel = e.ports[0];
+    channel.onmessage = ({data})=>{
+      const event = JSON.parse(data);
+      if (event.type==='speech') {
+        if (speech && String(speech.id)===event.id) {
+          const {start,done,error} = speech;
+          if (event.message==='start') start();
+          else {
+            speech = undefined;
+            if (event.message==='done') done(); else error();
+          }
+        }
+      } else if (event.type==='progress'||event.type==='shelf') {
+        state = {packs:event.state?.packs??state.packs,busy:event.type==='progress',message:event.message};
+        updates.dispatchEvent(new Event('change'));
+      }
+    };
+    queue.splice(0).forEach(item=>channel!.postMessage(item));
+  });
+}

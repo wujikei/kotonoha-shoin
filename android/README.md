@@ -1,0 +1,50 @@
+# 言の葉書院 · 随身本
+
+Android 8.0 及以上，使用较新的 Android System WebView（编译目标 Chrome 110）。应用从 APK 或选装卷读取资源，不依赖局域网或运行中的电脑。前端、辞典、记录格式与网页版共用，进度各自存放。外链资料、航照和未装入的摄影原件需要联网。日语长文朗读使用设备的日语语音引擎。
+
+## 安装与迁移
+
+1. 下载构建好的 `Kotonoha.apk`，在手机的「文件 → 下载」中打开安装。有旧版时直接覆盖，不必卸载。首装建议有 5 GB 可用空间。
+2. 录自己的读法时才申请麦克风；跳过不影响学习。录音只在跟读窗口内保留，不进入备份。
+3. 若要从电脑接续进度，在网页右上角「显示与声音 → 学习目标与记录备份 → 导出记录」。把 JSON 文件传到手机，在「显示与声音 → 离线馆藏与记录备份 → 导入备份」核对再替换。不会合并两台设备上的记录。个人导入书籍在「阅读 → 本地藏书」重新选择同一份 TXT / EPUB。
+4. 需要高清街区或各地摄影时，在同一页按「装入馆藏包」，用系统文件选择器选一份或多份对应版本的 ZIP，无须解压。显示「已装入」后可删掉手机「下载」中的那份 ZIP，保留云端原件。移除只删除应用内的这一卷。
+
+| 文件 | 补充内容 |
+| --- | --- |
+| ground.zip | 更精细的高程、地表、夜光 |
+| streets.zip | 细街巷与建筑轮廓 |
+| scenery.zip | 主安装包精选以外的 FIND/47 风景 |
+| north.zip / east.zip / central.zip | 北海道和东北 / 关东 / 中部的地方图版 |
+| kinki.zip / west.zip / south.zip | 近畿（含三重） / 中国地方和四国 / 九州和冲绳的地方图版 |
+
+这些卷与 GitHub Release 中用来还原开发目录的分包**不可混用**。每一卷完整校验 SHA-256 后才写入，失败不替换先前可用的卷。安装所有卷约另需 6.7 GB。主包和各卷使用与网页完全相同的图像文件；WAV 逐采样核对后无损封装为 FLAC。
+
+## 在 Windows 上构建
+
+先按[根目录说明](../README.md)还原仓库与媒体。另需 JDK 17、Android SDK Platform 34、Build Tools 34.0.0、Python 3.11+，设置 `JAVA_HOME` 和 `ANDROID_HOME`。本机工具链若放在 `%LOCALAPPDATA%\KotonohaShoin\toolchain\jdk` 与其同级的 `sdk` 则优先使用。建议使用 PowerShell 7。
+
+```powershell
+python -m pip install numpy soundfile
+npm run verify:media
+./android/build.ps1
+```
+
+输出 `.work/android/Kotonoha.apk` 与 `.work/android/volumes/*.zip`。初次构建生成本机密钥和当前 Windows 用户加密的凭据，放在 `%LOCALAPPDATA%\KotonohaShoin\signing`，均不进 Git。**覆盖安装必须保留同一签名**，换电脑只克隆源码无法复原签名；发布更新前增加清单中的版本号。不要用调试包替换正式包。
+
+- `-NativeOnly`：只检查原生外壳编译。
+- `-ReusePacks`：本机已有该版配套馆藏，且只改了界面、正文或原生外壳时跳过分卷。公开交付前正常完整构建。
+- `-DebugBuild`：包名后缀 `.dev`、不同签名、独立资料区，启用本地 WebView 调试。正式应用关闭调试。
+
+## 校样回归
+
+安装 Android SDK Platform Tools 并将 `adb` 放到 PATH。以下示例用一台**已启动的测试模拟器**，编号请按实际修改。
+
+```powershell
+./android/build.ps1 -DebugBuild
+adb -s emulator-5556 install --no-incremental -r .work/android/Kotonoha-dev.apk
+adb -s emulator-5556 shell am start -W -n jp.kotonoha.shoin.dev/jp.kotonoha.shoin.Shoin
+python -m pip install "websockets>=15"
+python scripts/verify-android.py emulator-5556
+```
+
+脚本验证分段取书和街区、FLAC 播放、跟读浮层返回、长书末页、版画、街道与馆藏菜单。录音权限、文件选择器、同签名升级保留记录和飞行模式冷启动另在系统界面检查。

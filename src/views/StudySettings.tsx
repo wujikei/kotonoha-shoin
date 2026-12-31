@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { pocket, native, snapshot, subscribe } from '../lib/pocket';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Download, Play, RotateCcw, Upload } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { readProfile, localDate } from '../lib/profile';
@@ -51,10 +52,12 @@ function Backup() {
   const [before,keep] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   function download() {
+    const filename = '言の葉・学习记录-' + localDate() + '.json';
+    if (pocket) return native('backup',{filename,json:exportProfileJSON()});
     const url = URL.createObjectURL(new Blob([exportProfileJSON()],{type:'application/json'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = '言の葉・学习记录-' + localDate() + '.json';
+    link.download = filename;
     link.click();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
@@ -70,7 +73,7 @@ function Backup() {
   }
   return <section className="backup">
     <h2>备份与迁移</h2>
-    <p>记录保存在当前浏览器。更换设备、浏览器或清除网站数据前，先导出一份。备份包含进度、词本、书签和偏好，不含录音或导入的电子书。重新导入同一文件可接续书签。</p>
+    <p>{pocket?'记录保存在这部手机。换机、卸载或清除应用数据前，先导出一份。':'记录保存在当前浏览器。更换设备、浏览器或清除网站数据前，先导出一份。'}备份包含进度、词本、书签和偏好，不含录音或导入的电子书。重新导入同一文件可接续书签。</p>
     <div className="button-row">
       <button className="primary-action" onClick={download}><Download/>导出记录</button>
       <button className="button-outline" onClick={()=>picker.current?.click()}><Upload/>导入备份</button>
@@ -104,16 +107,32 @@ function Backup() {
   </section>;
 }
 
+function PocketLibrary() {
+  const {packs,busy,message}=useSyncExternalStore(subscribe,snapshot);
+  return <section className="pocket-shelf">
+    <h2>离线馆藏</h2>
+    <p>课程、词典、原文、影印书和街道版画随安装包入藏。需要更细的街巷或某地的摄影原片，再从云盘选择对应 ZIP，无需解压。</p>
+    <button className="primary-action" disabled={busy} onClick={()=>native('volumes')}><Upload/>装入馆藏包</button>
+    <output>{message}</output>
+    <ul>{packs.map(v=><li key={v.key}>
+      <div><b>{v.title}</b><span>{v.detail}</span><small>{v.file} · {Math.round(v.bytes/1e6)} MB</small></div>
+      {v.ready?<button className="text-link" disabled={busy} onClick={()=>native('remove',{key:v.key})}
+        aria-label={'移除'+v.title}>已装入 · 移除</button>:<span>可选</span>}
+    </li>)}</ul>
+  </section>;
+}
+
 export default function StudySettings({children}:{children:ReactNode}) {
   const {profile:p,setDailyGoalMinutes} = useStudy();
   return <div className="settings-rail">
     <div>
       <section className="goal-picker">
         <h2>每天学多久？</h2>
-        <p>当前目标 {p.dailyGoalMinutes} 分钟。离开标签页，或超过两分钟没有操作，计时暂停。</p>
+        <p>当前目标 {p.dailyGoalMinutes} 分钟。{pocket?'切到后台':'离开标签页'}，或超过两分钟没有操作，计时暂停。</p>
         <div className="choices">{[5,10,15,20,30,45,60].map(n=><button key={n} aria-pressed={n===p.dailyGoalMinutes}
           onClick={()=>setDailyGoalMinutes(n)}>{n} 分</button>)}</div>
       </section>
+      {pocket&&<PocketLibrary/>}
       <Backup/>
       <MotionSettings/>
     </div>
