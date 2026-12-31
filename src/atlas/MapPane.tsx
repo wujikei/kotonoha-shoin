@@ -1,7 +1,7 @@
 import { installed } from '../lib/pocket';
 import { coverNames,inks,swatch,type BaseMap } from './cover';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Crosshair, Focus, Info, Layers3, MapPinned, MapPinOff, MapPin, Minus, Plus, Search, Check } from 'lucide-react';
+import { Columns2, Crosshair, Focus, Info, Layers3, MapPinned, MapPinOff, MapPin, Minus, Plus, Search, Check } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { navigate, type Navigator } from './gesture';
 import { eraTitle, layers, link, spotLink, years, type City, type Gazetteer, type Layer, type Spot, type Era } from './gazetteer';
@@ -9,8 +9,19 @@ import { collection, type Scene } from './lines';
 import { closest, paintLabels, scaleBar, type Hit, type Rect } from './labels';
 import { terrain } from './relief';
 import { metersAt, type Camera, type Point } from './space';
+import { EraCurtain } from './EraCurtain';
 import { isPost } from './postRoads';
 import { detailAt } from './streetGrid';
+
+function sheet(canvas:HTMLCanvasElement,base:HTMLCanvasElement,ratio:number){
+  if(canvas.width!==base.width)canvas.width=base.width;
+  if(canvas.height!==base.height)canvas.height=base.height;
+  const ctx=canvas.getContext('2d')!;
+  ctx.resetTransform();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  return ctx;
+}
 
 function streetZoom(anchor: City | Spot, db:Gazetteer) {
   if (installed('streets')) return 450;
@@ -30,6 +41,9 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
   const map=useRef<HTMLElement>(null);
   const ground=useRef<HTMLCanvasElement>(null);
   const labels=useRef<HTMLCanvasElement>(null);
+  const old=useRef<HTMLCanvasElement>(null);
+  const now=useRef<HTMLCanvasElement>(null);
+  const caption=useRef<HTMLDivElement>(null);
   const compass=useRef<HTMLElement>(null);
   const probe=useRef<HTMLOutputElement>(null);
   const incline=useRef<HTMLButtonElement>(null);
@@ -47,6 +61,8 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
   const [street,streetMode]=useState(false);
   const [close,closeMode]=useState(false);
   const [detailed,detail]=useState(false);
+  const [compare,compareToNow]=useState(false);
+  const comparing=compare&&historic&&detailed;
   const wards=useMemo(()=>selected?.name.endsWith('市')?new Set(db.cities.filter(c=>c.name.startsWith(selected.name+' ')).map(c=>c.id)):undefined,[db,selected]);
   const [muted,mute]=useState(false);
   const toggleNames=canWalk&&close&&(layer==='venues'||layer==='places');
@@ -94,8 +110,18 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         ctx.clearRect(0,0,overlay.width,overlay.height);
         if(actual.draw(view,roads)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
-        const {spots,history,periodTarget}=features.render(ctx,view,theme,scene,actual.altitude);
-        hits=paintLabels(ctx,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
+        scene.split=!!old.current;
+        const ink=old.current?sheet(old.current,overlay,view.ratio):ctx;
+        const today=now.current?sheet(now.current,overlay,view.ratio):undefined;
+        const {spots,history,periodTarget,modern,modernTarget}=features.render(ink,view,theme,scene,actual.altitude,today);
+        hits=paintLabels(ink,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
+        if(today){
+          paintLabels(today,view,theme,actual.altitude,db,scene,hover,exclude,[],modern,modernTarget);
+          caption.current!.querySelectorAll('b').forEach((node,index)=>{
+            const label=(index?modernTarget:periodTarget)?.name??(scene.selected?'—':'');
+            if(node.textContent!==label)node.textContent=label;
+          });
+        }
         const isDetailed=view.scale>=1.48;
         if(isDetailed!==previous)detail(isDetailed);
         previous=isDetailed;
@@ -202,11 +228,12 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
       orbit.focus(anchor.x,anchor.y,near?Math.max(scale,orbit.view.scale):scale,!current.current&&orbit.overview&&!ready);
     } else orbit.reset();
     current.current=id;
-  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted,db]);
+  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted,db,comparing]);
 
   return <section ref={map} className="atlas-map" data-street={street?'true':undefined} data-palette={theme} aria-label="立体地图">
     <canvas ref={ground} className="atlas-ground" aria-hidden/>
     <canvas ref={labels} className="atlas-ink" tabIndex={0} aria-label="日本地图。方向键平移，加减号缩放，方括号旋转，Home 回到全国。也可以从地名索引选择。"/>
+    {comparing&&<EraCurtain era={era} old={old} now={now} caption={caption}/>}
     <output lang="ja" ref={probe} className="map-probe" hidden aria-hidden/>
     {!ready&&!error&&<div className="atlas-loading" role="status">正在展开地形…</div>}
     {error&&<button type="button" className="atlas-loading" onClick={()=>{warn(false);retry(n=>n+1);}}>部分图层未加载 · 重试</button>}
@@ -226,8 +253,13 @@ export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,
         {(!installed('streets')||!installed('ground'))&&<a className="map-volumes" href="#vault/settings">管理离线地图 →</a>}
       </div>}
     </div>
+    {layer==='period'&&detailed&&<button type="button" className="era-toggle cartouche" aria-label="今昔区划对照"
+      aria-pressed={comparing} onClick={()=>{
+        if(era===2026)window.location.hash=link(isPost(selected)?selected.town.id:selected?.id,'period',1920);
+        compareToNow(!comparing);
+      }}><Columns2/><span>{comparing?'收起对照':'今昔对照'}</span></button>}
     {layer==='period'&&<div className="year-strip cartouche">
-      {years.map(year=><a href={link(isPost(selected)?selected.town.id:selected?.id,layer,year)} key={year} aria-current={era===year?'date':undefined}>{eraTitle(year)}</a>)}
+      {years.map(year=><a href={link(isPost(selected)?selected.town.id:selected?.id,layer,year)} key={year} onClick={()=>{if(year===2026)compareToNow(false);}} aria-current={era===year?'date':undefined}>{eraTitle(year)}</a>)}
       {!detailed&&era!=='kuni'&&<span>放大或选择城市，查看当年区划</span>}
     </div>}
     {mode==='cover'&&<details className="cover-key cartouche">

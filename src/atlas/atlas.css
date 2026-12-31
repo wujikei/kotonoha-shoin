@@ -138,10 +138,11 @@ html:has(.page-atlas){scrollbar-gutter:auto}
   .year-strip a{width:calc((100vw - 128px)/6);font-size:12px}
 }
 @media(max-height:450px) and (orientation:landscape){
-  .atlas-map:has(.year-strip) .map-zoom{bottom:57px}
-  .year-strip{left:48%}
-  .year-strip a{width:calc((55vw - 106px)/6);font-size:12px}
+  .atlas-map:has(.year-strip) .map-zoom{bottom:calc(var(--map-gutter) + 48px)}
+  .atlas-map:has(.year-strip) .year-strip{left:50%}
+  .atlas-map:has(.year-strip) .year-strip a{width:min(55px,(55vw - 114px)/6);font-size:12px}
   .atlas-map:has(.year-strip) .map-attribution{left:0}
+  .atlas-map:has(.year-strip) :is(.map-attribution span,.map-islands){display:none}
 }
 @media(max-height:520px) and (max-width:740px) and (orientation:portrait){
   .map-zoom button[aria-label="回到全国"]{display:none}

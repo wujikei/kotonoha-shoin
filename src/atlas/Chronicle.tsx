@@ -37,7 +37,7 @@ export function FormerNames({city,era,db}:{city:City;era?:Era;db:Gazetteer}) {
       })}
       <p className="source-note">原注保留旧假名和异读，能核准现代读法的另附语音。放大看郡界，缩小看旧国。这里的「国」是历史地理单位，不是各藩的领地。</p>
     </section>}
-    <p className="source-note">点击年份对照地图。以{anchors[city.id]||'今天的地名点'}落入的历史区划取名；横线表示该点未匹配，并不表示当时无人居住。地形使用现代数据。</p>
+    <p className="source-note">点年份看当时的区划。放大后可开启「今昔对照」，拖动白线，左边是所选年代，右边是 2026 年。以{anchors[city.id]||'今天的地名点'}落入的历史区划取名；横线表示该点未匹配，并不表示当时无人居住。地形使用现代数据。</p>
   </section>;
 }
 

@@ -7,7 +7,7 @@ import type { ThemeId } from '../types';
 type Pack = [string,string|number,number[][],Point?][];
 type Curve = {bounds:Rect;points:Float64Array};
 export type Outline = {id:string;name:string;anchor?:Point;parts:Curve[];bounds:Rect};
-export type Scene={layer:Layer;roadLines?:Point[][];muted?:boolean;group?:string;street?:boolean;path?:(City|Spot)[];spread?:Map<string,number>;wards?:Set<string>;era:Era;selected?:City;spot?:Spot};
+export type Scene={layer:Layer;split?:boolean;roadLines?:Point[][];muted?:boolean;group?:string;street?:boolean;path?:(City|Spot)[];spread?:Map<string,number>;wards?:Set<string>;era:Era;selected?:City;spot?:Spot};
 type Bounds=Record<string,Rect>;
 
 function decode(raw:Pack):Outline[] {
@@ -238,7 +238,7 @@ export function collection(invalidate:()=>void,fail:()=>void) {
   function marks(topic:Topic,path:string) {
     return read(path,(rows:Row[])=>rows.map(row=>unpack(topic,row)))??[];
   }
-  function render(ctx:CanvasRenderingContext2D,view:Viewport,theme:ThemeId,scene:Scene,altitude:Altitude) {
+  function render(ctx:CanvasRenderingContext2D,view:Viewport,theme:ThemeId,scene:Scene,altitude:Altitude,today?:CanvasRenderingContext2D) {
     const box=bounds(view),k=view.scale,layer=scene.layer;
     latest=view;elevation=altitude;
     const ids=k>=.82?areas(2026,box,view,scene.selected?.pref):[];
@@ -292,7 +292,8 @@ export function collection(invalidate:()=>void,fail:()=>void) {
     }
     waterways=layer==='rivers'?streams:[];
     if(waterways.length)points=new Map(spots.map(s=>[s.id,s]));
-    return {spots,periodTarget,history:layer==='period'?past:[]};
+    const modernTarget=today&&drawLines(today,view,theme,box,altitude,scene,pref,modern,lakes,rail,streams);
+    return {spots,periodTarget,history:layer==='period'?past:[],modern,modernTarget};
   }
   function pick(screen:Point,pad=5) {
     let pt=unproject(latest,...screen);

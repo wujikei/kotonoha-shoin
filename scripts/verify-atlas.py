@@ -63,7 +63,36 @@ with sync_playwright() as p:
     page.get_by_label('地图图层', exact=True).click()
     page.locator('.layer-options a').filter(has_text='区划沿革').click()
     expect(page.locator('.year-strip')).to_be_visible()
+    page.get_by_role('button',name='今昔区划对照').click()
+    slider=page.get_by_role('slider',name='拖动分界线对照今昔区划')
+    expect(slider).to_have_attribute('aria-valuenow','50')
+    expect(page.locator('.era-caption b').last).to_have_text('新宿区')
+    page.wait_for_function("""()=>{
+        const canvases=[...document.querySelectorAll('.era-curtain canvas')]
+        return canvases.length===2&&canvases.every(c=>c.width===document.querySelector('.atlas-ink').width&&
+          c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200))
+    }""")
+    knob=slider.bounding_box()
+    x,y=knob['x']+knob['width']/2,knob['y']+knob['height']/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x-80,y,steps=4)
+    page.mouse.up()
+    page.wait_for_function("Number(document.querySelector('.era-seam [role=slider]').getAttribute('aria-valuenow'))<35",timeout=5000)
+    slider.press('End')
+    expect(slider).to_have_attribute('aria-valuenow','93')
+    slider.press('Enter')
+    expect(slider).to_have_attribute('aria-valuenow','50')
+    page.locator('.year-strip a').filter(has_text='1950').click()
+    expect(page.locator('.era-caption small').first).to_have_text('1950')
+    page.set_viewport_size({'width':667,'height':375})
+    page.wait_for_function("""()=>{
+        const box=s=>document.querySelector(s).getBoundingClientRect()
+        return box('.era-caption').right<=box('.map-zoom').left&&box('.era-toggle').right<=box('.map-nav').left
+    }""")
+    page.set_viewport_size({'width':390,'height':844})
     page.locator('.year-strip a').last.click()
+    expect(slider).to_have_count(0)
     expect(page.locator('.year-strip a').last).to_have_attribute('aria-current','date')
     page.get_by_label('切换地形视角').click()
     expect(page.get_by_label('切换地形视角')).to_have_text('斜观')
@@ -99,5 +128,5 @@ with sync_playwright() as p:
     expect(body.locator('h1')).to_contain_text('日本風土誌')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     assert not errors, errors
-    print(engine.name,'OK: drag, keys, rotation, layer dates, camera, streets, reset')
+    print(engine.name,'OK: drag, keys, rotation, historical boundary swipe, camera, streets, reset')
     browser.close()

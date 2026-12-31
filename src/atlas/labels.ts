@@ -246,8 +246,10 @@ export function paintLabels(ctx:CanvasRenderingContext2D,view:Viewport,theme:The
     if(selected&&periodTarget) {
       const point=project(view,selected.x,selected.y,heights(selected.x,selected.y));
       if (visible(point,view)){
-        const box=pin(ctx,color,point,periodTarget.name,point[1]<56);
-        occupied.push(box);
+        if(scene.split){
+          dot(ctx,point[0],point[1],5,color.pin,color.halo,1.5);
+          occupied.push([point[0]-6,point[1]-6,point[0]+6,point[1]+6]);
+        }else occupied.push(pin(ctx,color,point,periodTarget.name,point[1]<56));
       }
     }
     for (const area of history) {
@@ -338,7 +340,7 @@ export function paintLabels(ctx:CanvasRenderingContext2D,view:Viewport,theme:The
       hits.push({target:feature,point,box});
     }
   }
-  const cities=history.length||scene.muted?[]:selected?[selected,...data.cities.filter(v=>v!==selected)]:data.cities;
+  const cities=history.length||scene.muted||scene.split?[]:selected?[selected,...data.cities.filter(v=>v!==selected)]:data.cities;
   for(const city of cities) {
     if(path&&(path.includes(city)||city.rank>=34&&scale<2.8))continue;
     if(hasTopic&&(city.rank>34||spot||city!==selected&&scale>2)) continue;
