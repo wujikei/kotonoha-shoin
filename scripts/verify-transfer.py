@@ -12,13 +12,13 @@ card=dict(cardId='kana-青',due=3000,stability=2,difficulty=4,elapsedDays=1,sche
           reps=4,lapses=0,state=2,lastReview=1000)
 local=dict(kanaMastered=['あ','え'],stampedDates=[str(today)],theme='yozakura',fsrsCards={'kana-青':card},
            lessons=[1],currentLesson=2,lessonSteps={'2':3},bookPages={'kokoro':7},lastBook='kokoro',
-           bookmarks={'kokoro':[7,16]},listeningBest={'1':4},xp=120,todaySeconds=70,todayMinutes=1,
+           contrastSets=['シツ'],bookmarks={'kokoro':[7,16]},listeningBest={'1':4},xp=120,todaySeconds=70,todayMinutes=1,
            atlasLines=['26100'],atlasReplies=['26100'],echoes=[1],passagesRead=['book:lemon'])
 file=dict(kanaMastered=['い','あ'],stampedDates=[str(today-timedelta(days=1))],theme='ukiyo',
           fsrsCards={'kana-青':dict(card,lastReview=2000,reps=5,due=9000),'kana-空':dict(card,cardId='kana-空')},
           lessons=[1,2],currentLesson=3,lessonSteps={'2':2,'3':1},bookPages={'kokoro':24,'lemon':1},
           lastBook='lemon',bookmarks={'kokoro':[11,16],'lemon':[0]},xp=150,todaySeconds=66,todayMinutes=1,
-          atlasLines=['26100','46218'],echoes=[1,2],listeningBest={'1':2})
+          contrastSets=['シツ','ねれわ'],atlasLines=['26100','46218'],echoes=[1,2],listeningBest={'1':2})
 
 with sync_playwright() as p:
     engine=getattr(p,name)
@@ -65,6 +65,7 @@ with sync_playwright() as p:
     btn('确认合并').click()
     expect(dialog).to_have_count(0)
     merged=record()
+    assert merged['contrastSets']==['シツ','ねれわ']
     assert merged['theme']=='yozakura' and merged['currentLesson']==3
     assert merged['bookmarks']=={'kokoro':[7,11,16],'lemon':[0]} and merged['bookPages']['kokoro']==24
     assert merged['fsrsCards']==file['fsrsCards'] and merged['lessons']==[1,2]

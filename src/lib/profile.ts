@@ -40,7 +40,7 @@ export function emptyProfile(): StudyProfile {
     theme: 'washi', covers:{}, ambient:true, furiganaMode: 'all', soundEnabled: true,
     bezierPreset: 'sumi-brush', customBezier: [0.22, 1, 0.36, 1], desiredRetention: 0.9,
     dailyGoalMinutes: 15, activityDate: localDate(), todayMinutes: 0, todaySeconds: 0,
-    todayReviews: 0, streakDays: 0, stampedDates: [], xp: 0, kanaMastered: [],
+    todayReviews: 0, streakDays: 0, stampedDates: [], xp: 0, kanaMastered: [], contrastSets: [],
     conjugationSolved: 0, shadowingRecorded: 0, passagesRead: [],
     fsrsCards: {}, customVocabIds: [], mistakes: {},
     ritualOrder: [...defaultOrder],
@@ -71,7 +71,7 @@ export function readProfile(raw: string): StudyProfile {
     p.currentLesson < 1 || p.currentLesson > syllabus.length ||
     p.dailyGoalMinutes < 1 || p.readerSize < 15 || p.readerSize > 36 ||
     !Number.isFinite(p.desiredRetention) || p.desiredRetention <= 0 || p.desiredRetention >= 1 ||
-    ![p.kanaMastered, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.atlasReplies, p.passagesRead, p.ritualOrder].every(
+    ![p.kanaMastered, p.contrastSets, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.atlasReplies, p.passagesRead, p.ritualOrder].every(
       a => Array.isArray(a) && a.every(x => typeof x === 'string')
     ) || ![p.lessons,p.echoes].every(a=>Array.isArray(a) && a.every(n=>integer(n) && n>=1 && n<=syllabus.length)) ||
     ![...p.atlasPins,...p.atlasLines,...p.atlasReplies].every(k => /^\d{5}$/.test(k)) ||
@@ -93,6 +93,7 @@ export function readProfile(raw: string): StudyProfile {
   p.atlasReplies = [...new Set(p.atlasReplies)];
   p.stampedDates = [...new Set(p.stampedDates)];
   p.kanaMastered = [...new Set(p.kanaMastered)];
+  p.contrastSets = [...new Set(p.contrastSets)];
   p.streakDays = streak(p.stampedDates);
   return rollover(p);
 }

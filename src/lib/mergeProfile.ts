@@ -30,6 +30,7 @@ export function mergeProfile(here: StudyProfile, incoming: StudyProfile): StudyP
     listeningBest: combine(a.listeningBest, b.listeningBest, Math.max),
     echoes: union(a.echoes, b.echoes),
     kanaMastered: union(a.kanaMastered, b.kanaMastered),
+    contrastSets: union(a.contrastSets, b.contrastSets),
     fsrsCards,
     customVocabIds: union(a.customVocabIds, b.customVocabIds),
     savedWords: { ...b.savedWords, ...a.savedWords },

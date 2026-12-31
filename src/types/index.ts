@@ -297,6 +297,7 @@ export interface StudyProfile {
   stampedDates: string[]; // YYYY-MM-DD
   xp: number;
   kanaMastered: string[];
+  contrastSets: string[];
   conjugationSolved: number;
   shadowingRecorded: number;
   passagesRead: string[];

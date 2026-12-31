@@ -60,6 +60,24 @@ const {exchanges,topics}=require('../src/atlas/exchanges.ts');
 const waveforms=require('../src/data/sampleWaves.json');
 const {SHADOWING_DIALOGUES}=require('../src/data/immersionData.ts');
 const voices=Object.assign({},core,...Array.from({length:32},(_,i)=>require('../src/data/extraSpeech/'+i+'.json')));
+const {kanaPairs,pairName,pairVoice}=require('../src/data/kanaPairs.ts');
+unique(kanaPairs.map(pairName),'kana contrasts');
+const gapWords=[];
+for(const pair of kanaPairs){
+  const name=pairName(pair);
+  assert(name.length>=2 && name.length<=3);
+  unique([...name],name);
+  for(const [char,cue,at,word,gloss,from=0,to=1] of pair.letters){
+    const sign=SEION_KANA.find(k=>k.hiragana===char||k.katakana===char);
+    const paths=sign.hiragana===char?sign.strokesHira:sign.strokesKata;
+    assert(paths[at-1]&&cue&&gloss&&from>=0&&from<to&&to<=1,name);
+    assert.equal(word.split(char).length,2,word);
+    assert(voices[pairVoice(word)] && voices[sign.hiragana],word);
+    gapWords.push(word);
+  }
+}
+unique(gapWords,'listening prompts');
+console.log('OK',kanaPairs.length,'paired writing lessons,',gapWords.length,'spoken gaps');
 const {daybook,leap}=require('../src/atlas/daybook.ts');
 const {months,dates}=require('../src/atlas/dateWords.ts');
 assert.equal(months.length,12);

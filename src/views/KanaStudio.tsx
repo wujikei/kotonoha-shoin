@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 import { DAKUON_ROWS, SEION_KANA, SURVIVAL_PHRASES, YOON_ROWS } from '../data/kanaData';
-import { getRoute } from '../data/navigation';
+import { getRoute, go } from '../data/navigation';
 import { useStudy } from '../context/StudyContext';
 import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { shuffle } from '../lib/quiz';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { writingHints } from '../data/writingHints';
+import { kanaPairs, pairName } from '../data/kanaPairs';
+import { KanaPairDesk } from './KanaPairDesk';
 import { WritingPad } from '../components/japanese/WritingPad';
 import { StudioHeading } from '../components/ui/StudyTools';
 import type { KanaChar, MorphemeToken } from '../types';
 import '../styles/kana.css';
 
-const tabs = { basic:'清音', variants:'浊音与拗音', quiz:'听音选字', phrases:'旅行日语' };
+const tabs = { basic:'清音', variants:'浊音与拗音', pairs:'形近字', quiz:'听音选字', phrases:'旅行日语' };
 type Script = 'hiragana' | 'katakana';
 const main = SEION_KANA;
 const vowels = ['a','i','u','e','o'];
@@ -42,6 +44,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   const { sampleWord:sample, hiragana:hira } = selected;
   const char = selected[script];
   const paths = script === 'hiragana' ? selected.strokesHira : selected.strokesKata;
+  const related = kanaPairs.map(pairName).filter(group=>group.includes(char));
   const known = profile.kanaMastered.includes(hira);
   const wordKey = 'kana-' + sample.word;
   const saved = !!profile.fsrsCards[wordKey];
@@ -103,6 +106,11 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
       <WritingPad paths={paths} char={char}/>
       <div className="kana-note" key={char}>
         <p>{writingHints[char]}</p>
+        {!!related.length && <div className="pair-neighbors">对比形近字
+          {related.map(group=><a key={group} lang="ja" className="text-link" href={'#kana/pairs/'+group}>
+            {[...group].join('・')}<ArrowRight/>
+          </a>)}
+        </div>}
         {hira === 'を' && <p>助词「を」在现代标准语里读作「お」，键盘输入 wo。</p>}
         {hira === 'は' && <p>作话题助词时读「わ」，如「わたしは」。</p>}
         {hira === 'へ' && <p>作方向助词时读「え」，如「山へ」。</p>}
@@ -253,12 +261,21 @@ function Phrases() {
 }
 
 export function KanaStudio() {
-  const [tab,change] = useState<keyof typeof tabs>(getRoute().rest[0]==='variants'?'variants':'basic');
+  const initial = getRoute().rest[0];
+  const [tab,change] = useState<keyof typeof tabs>(Object.hasOwn(tabs,initial) ? initial as keyof typeof tabs : 'basic');
   const [script,set] = useState<Script>(getRoute().rest.at(-1)==='kata'?'katakana':'hiragana');
   useEffect(() => stopJapaneseSpeech,[tab]);
+  function choose(next:keyof typeof tabs) {
+    if(next===tab)return;
+    if(next==='pairs'||tab==='pairs')go(next==='basic'?'kana':'kana/'+next);
+    else {
+      change(next);
+      history.replaceState(history.state,'',next==='basic'?'#kana':'#kana/'+next);
+    }
+  }
   return <>
-    <StudioHeading title="五十音" ja="かな" tabs={tabs} current={tab} choose={change}/>
+    <StudioHeading title="五十音" ja="かな" tabs={tabs} current={tab} choose={choose}/>
     {tab === 'basic' ? <KanaDesk script={script} change={set}/> : tab === 'variants' ? <Variants script={script} change={set}/> :
-      tab === 'quiz' ? <ListeningQuiz script={script}/> : <Phrases/>}
+      tab === 'pairs' ? <KanaPairDesk /> : tab === 'quiz' ? <ListeningQuiz script={script}/> : <Phrases/>}
   </>;
 }

@@ -50,6 +50,7 @@ function counts(p: StudyProfile) {
     ['完成课程', p.lessons.length],
     ['掌握假名', p.kanaMastered.length],
     ['复习卡', Object.keys(p.fsrsCards).length],
+    ['形近字组', p.contrastSets.length],
     ['读完篇目', p.passagesRead.length],
     ['收藏图书', p.favorites.length],
     ['收藏地点', p.atlasPins.length],

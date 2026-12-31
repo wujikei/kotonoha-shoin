@@ -97,6 +97,23 @@ def checks():
     assert js("document.querySelectorAll('dialog .sound-measure rect').length === 100")
     adb('shell','input','keyevent','4')
     wait("!document.querySelector('dialog')")
+    visit('#kana/pairs/シツ', "document.querySelectorAll('.pair-voice').length===2")
+    press('同步笔顺')
+    wait("document.querySelector('.pair-control input').valueAsNumber < 980")
+    press('毛笔')
+    wait("document.querySelector('.type-specimen span')?.dataset.font==='brush'")
+    press('听词补字')
+    wait("!!document.querySelector('.fill-word')")
+    for n in range(2):
+        wait(f"document.querySelector('.pair-paper .shot-label span:last-child').innerText.startsWith('{n+1}')")
+        gap = js("document.querySelector('.fill-word').textContent")
+        pick = 'ツ' if 'バケ' in gap else 'シ'
+        js(f"[...document.querySelectorAll('.pair-options button')].find(el=>el.textContent==='{pick}').click()")
+        wait("!!document.querySelector('.pair-finish button')")
+        if not n:
+            press('听下一个词')
+    press('比较下一组')
+    wait("JSON.parse(localStorage.kotonoha_atelier_profile_v1).contrastSets.includes('シツ')")
     visit('#learn/19', "document.querySelector('.lesson-kicker')?.innerText.includes('19')")
     if js("!!document.querySelector('.course-done')"):
         press('重温本课')
