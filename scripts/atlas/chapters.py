@@ -2,6 +2,7 @@
 from coordinates import out,readcsv,save,json
 from collections import defaultdict
 from pathlib import Path
+from PIL import Image
 
 def parse(block):
     first,*lines=block.strip().splitlines()
@@ -30,6 +31,8 @@ def build():
     places=json.loads((out/'gazetteer.json').read_bytes())
     towns={p[0]:p for p in places['places']}
     pics={r[0]:r for path in (out/'pictures').glob('*.json') for r in json.loads(path.read_bytes())}
+    covers={k:out/'album'/v['name'] for path in (out/'plates').glob('*.json') for k,v in json.loads(path.read_bytes()).items()}
+    fronts=json.loads(Path('src/atlas/fronts.json').read_bytes())
     chapters={}
     shelf=defaultdict(list)
     for f in sorted(Path('content/fudoki').glob('*.txt')):
@@ -52,6 +55,10 @@ def build():
                 r=pics[c['photo']]
                 if r[4]!=k and not towns[r[4]][1].startswith(towns[k][1]+' '):
                     print('regional photo',k,towns[k][1],r[0],towns[r[4]][1])
+                covers[k]=out/'photo'/f'{r[0]}.{r[11]}'
+            if k in fronts:covers[k]=out/'fronts'/fronts[k]['name']
+            with Image.open(covers[k]) as im:
+                c['aspect']=round(im.width/im.height,5)
             chapters[k]=c
     for n in range(1,48):
         pid=f'{n:02d}'

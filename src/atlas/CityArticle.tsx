@@ -3,7 +3,7 @@ import { YearWheel } from './YearWheel';
 import { LocalDirectory, LocalList, LocalText, LocalYears, type Records } from './LocalArchive';
 import { Postcard } from './Postcard';
 import { Aerial } from './Aerial';
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, Volume2 } from 'lucide-react';
 import { bookById, fieldPage } from '../data/library';
 import { useStudy } from '../context/StudyContext';
@@ -131,7 +131,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
       {backlink?<a href={backlink}><ArrowLeft/>返回分布图</a>:<button onClick={search}><ArrowLeft/>人物风物检索</button>}
       {focused&&<a href={page==='history'?link(city.id,'period',era):town+'/'+page}>看全部条目 <ArrowRight/></a>}
     </nav>}
-    <div className="town-body" key={section}>
+    <div className="town-body" key={section} style={{'--plate-aspect':lead?.aspect} as CSSProperties}>
       {section===0&&<>
         {topic&&<div className="atlas-pad"><LocalPoints key={topic} city={city} db={db} topic={topic} active={spot} group={group}/></div>}
         {field||failed?<LocalPhotograph db={db} city={city} lead={lead?.photo}/>:<div className="blank-mount" aria-hidden/>}
@@ -150,7 +150,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
           {chapter&&<>
             <Scope entry={chapter} db={db} city={city}/>
             {!lead&&<ChapterText label={chapter.title} text={chapter.lead}/>}
-            <ChapterText label="今天的街头" text={chapter.now}/>
+            <ChapterText label="换个角度看今天" text={chapter.now}/>
             <Shelf chapter={chapter}/>
           </>}
           {wards.length>0&&<details className="atlas-references"><summary>市内的 {wards.length} 个区</summary><CityLinks db={db} list={wards.map(k=>db.byId.get(k)!)}/></details>}
@@ -189,7 +189,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
               <ChapterText label="手艺与文艺" text={chapter.art}/>
               <ChapterText label="风土的滋味" text={chapter.food}/>
               <ChapterText label="祭礼与庆典" text={chapter.festival}/>
-              <ChapterText label="年轻一代的现场" text={chapter.now}/>
+              <ChapterText label="换个角度看今天" text={chapter.now}/>
             </>}
             <div className="map-resource"><a href={town+'/products'}>看乡土料理与手工艺 <ArrowRight/></a><a href={town+'/arts'}>去动画巡礼 <ArrowRight/></a></div>
           </div>

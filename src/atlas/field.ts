@@ -8,7 +8,7 @@ export const fronts:Record<string,Plate>=photographs;
 export type Pair=[string,string];
 export type Term=[string,string,string];
 export type Chapter={
-  id:string; title:string; photo:string; lead:string; timeline:Pair[];
+  id:string; title:string; photo:string; aspect:number; lead:string; timeline:Pair[];
   people:Term[]; art:string;food:string;festival:string;now:string;
   words:Term[];sentence:Term;language:string;books:[string,string,number?][];sources:Pair[];
 };

@@ -180,5 +180,33 @@
     "w": 3264,
     "h": 2448,
     "source": "https://upload.wikimedia.org/wikipedia/commons/0/0d/2016_Kumamoto_earthquake_Kumamoto_Castle_4.JPG"
+  },
+  "43203": {
+    "bytes": 484396,
+    "credit": "STA3816",
+    "h": 1660,
+    "label": "人吉市街を流れる球磨川",
+    "license": "CC BY-SA 4.0",
+    "name": "35081272.jpg",
+    "page": "35081272",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Kuma_River_in_Hitoyoshi.jpg",
+    "subject": "",
+    "title": "Kuma River in Hitoyoshi.jpg",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "w": 2592
+  },
+  "47211": {
+    "bytes": 907823,
+    "credit": "Diarium Eisae de KI",
+    "h": 2640,
+    "label": "沖縄市・諸見里青年会のエイサー（2024 年 8 月）",
+    "license": "CC BY-SA 4.0",
+    "name": "197996424.jpg",
+    "page": "197996424",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/d/dc/%E8%AB%B8%E8%A6%8B%E9%87%8C%E9%9D%92%E5%B9%B4%E4%BC%9A240816.2.jpg",
+    "subject": "",
+    "title": "諸見里青年会240816.2.jpg",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "w": 3338
   }
 }
