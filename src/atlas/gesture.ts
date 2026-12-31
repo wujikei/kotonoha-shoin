@@ -20,6 +20,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   const left=xy(121.5,46.6)[0],right=xy(154.4,46.6)[0],north=xy(145,46.6)[1],south=xy(136,20.1)[1];
   const pointers=new Map<number,Point>();
   let view:Viewport;
+  let active=false;
   let frame=0;
   let animation:{start:number;from:Camera;to:Camera;duration:number}|undefined;
   let pressed:Point|undefined,dragged=false,overview=!stored;
@@ -52,18 +53,31 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
     if(view)events.paint(view);
   }
   function redraw() {
-    if(!frame&&!signal.aborted) frame=requestAnimationFrame(render);
+    if(active&&!frame&&!signal.aborted) frame=requestAnimationFrame(render);
   }
   function resize() {
-    const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(window.devicePixelRatio||1,3);
-    if(w<2||h<2||w===view?.w&&h===view.h&&ratio===view.ratio)return;
+    const ratio=Math.min(window.devicePixelRatio||1,3);
+    const visible=canvas.clientWidth>=2&&canvas.clientHeight>=2&&getComputedStyle(canvas).visibility!=='hidden';
+    if(!visible){
+      active=false;
+      cancelAnimationFrame(frame);
+      frame=0;
+      if(animation) Object.assign(view,animation.to);
+      animation=undefined;
+      if(view)return;
+    }
+    // A theme change can recreate the camera while the reading pane covers the map.
+    const w=visible?canvas.clientWidth:canvas.width/ratio;
+    const h=visible?canvas.clientHeight:canvas.height/ratio;
+    if(active&&w===view?.w&&h===view.h&&ratio===view.ratio)return;
+    active=visible;
     const home=initial(w,h);
     min=Math.min(home.scale,Math.max(.06,Math.min(w,h)/5500));
     const camera=view||stored||home;
     view={...trim(overview?home:camera),w,h,ratio};
     if (fitted) follow(fitted,true);
     else if (overview) animation=undefined;
-    events.resize(view);
+    if(active)events.resize(view);
     redraw();
   }
   function move(camera:Camera,transition=0) {
@@ -71,7 +85,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
     overview=false;
     fitted=undefined;
     const to=trim(camera);
-    if(transition>0&&!motionLimit.matches&&events.motion()) {
+    if(active&&transition>0&&!motionLimit.matches&&events.motion()) {
       animation={from:{...view},to,start:performance.now(),duration:transition};
     } else Object.assign(view,to);
     redraw();

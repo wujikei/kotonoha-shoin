@@ -1,7 +1,7 @@
 import { installed } from '../lib/pocket';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
-import { clamp, lift, project, type Viewport } from './space';
+import { clamp, lift, project, unproject, type Viewport } from './space';
 
 import { program } from './gl';
 import { detailAt } from './streetGrid';
@@ -23,11 +23,12 @@ precision highp float;
 uniform vec4 camera;
 uniform vec4 screen;
 uniform vec4 tile;
+uniform ivec3 crop;
 uniform sampler2D relief;
 out vec2 uv;
 void main() {
-  int count=int(tile.w);
-  vec2 grid=vec2(gl_VertexID%count,gl_VertexID/count)/float(count-1);
+  ivec2 location=crop.xy+ivec2(gl_VertexID%crop.z,gl_VertexID/crop.z);
+  vec2 grid=vec2(location)/(tile.w-1.);
   float edge=float(textureSize(relief,0).x);
   uv=(grid*(edge-2.)+1.)/edge;
   vec2 offset=tile.xy+grid*tile.z;
@@ -50,26 +51,42 @@ function renderer(gl: WebGL2RenderingContext) {
   const p=program(gl,vertex,fragment);
   const camera=gl.getUniformLocation(p,'camera');
   const tile=gl.getUniformLocation(p,'tile');
+  const crop=gl.getUniformLocation(p,'crop');
   const screen=gl.getUniformLocation(p,'screen');
   const street=gl.getUniformLocation(p,'street');
   const grids=new Map<number,WebGLBuffer>();
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
-  function grid(n:number) {
-    if (!grids.has(n)) {
-      const idx=new Uint32Array(n*n*6);
-      for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
-        const a=y*(n+1)+x, b=a+n+1;
-        idx.set([a,a+1,b,b,a+1,b+1],(y*n+x)*6);
+  function grid(w:number,h:number) {
+    const id=w*512+h;
+    if (!grids.has(id)) {
+      const idx=new Uint32Array(w*h*6);
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+        const a=y*(w+1)+x, b=a+w+1;
+        const i=(y*w+x)*6;
+        idx[i]=a;idx[i+1]=idx[i+4]=a+1;
+        idx[i+2]=idx[i+3]=b;idx[i+5]=b+1;
       }
       const buffer=gl.createBuffer()!;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
-      grids.set(n,buffer);
+      grids.set(id,buffer);
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,grids.get(n)!);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,grids.get(id)!);
   }
-  function draw(view:Viewport,shown:Tile[],datum:number,night:boolean,amount:number) {
+  let previous='';
+  function draw(view:Viewport,shown:Tile[],datum:number,night:boolean,amount:number,streets:boolean) {
+    // Clip in the ground plane, allowing for the entire range of elevation in the vertex shader.
+    const top=-1-datum*lift(view);
+    const bottom=view.h+1+(4096-datum)*lift(view);
+    const corners=[unproject(view,-1,top),unproject(view,-1,bottom),unproject(view,view.w+1,top),unproject(view,view.w+1,bottom)];
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+    const left=Math.min(...xs),right=Math.max(...xs),north=Math.min(...ys),south=Math.max(...ys);
+    const visible=shown.filter(t=>t.x<right&&t.y<south&&t.x+t.span>left&&t.y+t.span>north);
+    const signature=streets?'':[view.x,view.y,view.w,view.h,view.ratio,view.scale,view.rotation,view.tilt,datum,amount,...visible.map(t=>t.id)].join();
+    if(signature&&signature===previous)return;
+    previous=signature;
+
     gl.useProgram(p);
     gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -77,8 +94,14 @@ function renderer(gl: WebGL2RenderingContext) {
     gl.uniform4f(screen,view.w,view.h,lift(view),datum);
     if(night)gl.uniform4f(street,.048,.092,.18,amount*.79);
     else gl.uniform4f(street,.87,.83,.75,amount*.36);
-    let level=0, n=0;
-    for(const t of shown) {
+    let level=0;
+    for(const t of visible) {
+      const density=t.span*view.scale;
+      const n=view.tilt===0 ? 1 : density<320 ? 64 : density<700 ? 128 : 256;
+      const step=n/t.span;
+      const x=Math.max(0,Math.floor((left-t.x)*step)),y=Math.max(0,Math.floor((north-t.y)*step));
+      const w=2**Math.ceil(Math.log2(Math.min(n,Math.ceil((right-t.x)*step))-x));
+      const h=2**Math.ceil(Math.log2(Math.min(n,Math.ceil((south-t.y)*step))-y));
       if(!t.texture) {
         t.texture=gl.createTexture()!;
         gl.bindTexture(gl.TEXTURE_2D,t.texture);
@@ -94,12 +117,11 @@ function renderer(gl: WebGL2RenderingContext) {
       if (t.level!==level) {
         gl.clear(gl.DEPTH_BUFFER_BIT);
         level=t.level;
-        const density=t.span*view.scale;
-        n=view.tilt===0 ? 1 : density<320 ? 64 : density<700 ? 128 : 256;
-        grid(n);
       }
+      grid(w,h);
+      gl.uniform3i(crop,Math.min(x,n-w),Math.min(y,n-h),w+1);
       gl.uniform4f(tile,t.x-view.x,t.y-view.y,t.span,n+1);
-      gl.drawElements(gl.TRIANGLES,6*n*n,gl.UNSIGNED_INT,0);
+      gl.drawElements(gl.TRIANGLES,6*w*h,gl.UNSIGNED_INT,0);
     }
   }
   function dispose() {
@@ -227,9 +249,9 @@ export function terrain(canvas:HTMLCanvasElement,overlay:CanvasRenderingContext2
     }
     datum=relief&&view.scale>14?elevation(view.x,view.y)*(1-14/view.scale):0;
     const wash=roads?Math.min(1,Math.max(0,(view.scale-65)/115)):0;
-    if (relief) relief.draw(view,shown,datum,theme==='yozakura',wash);
-    else flat(overlay,view,shown);
     const enabled=roads&&view.scale>=detailAt[0];
+    if (relief) relief.draw(view,shown,datum,theme==='yozakura',wash,enabled);
+    else flat(overlay,view,shown);
     if(enabled)city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
     city?.draw(enabled?view:undefined,surface,datum);
     return shown.length>0;

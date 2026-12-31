@@ -134,7 +134,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
     <div className="town-body" key={section} style={{'--plate-aspect':lead?.aspect} as CSSProperties}>
       {section===0&&<>
         {topic&&<div className="atlas-pad"><LocalPoints key={topic} city={city} db={db} topic={topic} active={spot} group={group}/></div>}
-        {field||failed?<LocalPhotograph db={db} city={city} lead={lead?.photo}/>:<div className="blank-mount" aria-hidden/>}
+        <LocalPhotograph db={db} city={city} lead={lead?.photo} pending={!field&&!failed}/>
         <div className="atlas-pad">
           {lead&&<ChapterText label={lead.title} text={lead.lead}/>}
           {!lead&&office?.[1]&&<section><h2>地方用语</h2><p className="local-quote" lang="ja">{office[1]}</p><small className="source-note">市町村名录所录的地方宣传语</small></section>}
@@ -182,7 +182,7 @@ export function CityArticle({group,db,city,spot,layer,era,page='',detail,cover,c
           {shelves.map(([id,text])=><a key={id} href={town+'/'+id} aria-current={shelf===id?'page':undefined}>{text}</a>)}
         </nav>
         {shelf==='culture'&&<>
-        {field||failed?<LocalPhotograph db={db} city={city} lead={lead?.photo}/>:<div className="blank-mount" aria-hidden/>}
+        <LocalPhotograph db={db} city={city} lead={lead?.photo} pending={!field&&!failed}/>
           <div className="atlas-pad">
             {source&&<LocalDirectory data={source} city={city}/>}
             {chapter&&<><Scope entry={chapter} db={db} city={city}/>

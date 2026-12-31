@@ -62,7 +62,7 @@ export function Photograph({db,photo,images,caption}:{db:Gazetteer;photo:Spot;im
     {open&&<Viewer db={db} images={lot} index={Math.max(0,lot.findIndex(s=>s.id===photo.id))} close={()=>show(false)}/>}
   </figure>;
 }
-export function LocalPhotograph({db,city,lead}:{db:Gazetteer;city:City;lead?:string}) {
+export function LocalPhotograph({db,city,lead,pending}:{db:Gazetteer;city:City;lead?:string;pending?:boolean}) {
   const {data:images,failed}=useData<Row[]>('pictures/'+city.pref);
   const {data:plates,failed:noPlate}=useData<Record<string,Plate>>('plates/'+city.pref);
   const album=useMemo(()=>images?regional(images,'pictures',city,db):undefined,[images,city,db]);
@@ -74,7 +74,7 @@ export function LocalPhotograph({db,city,lead}:{db:Gazetteer;city:City;lead?:str
     if(entry&&entry.page!==front.page)roll.push(plateSpot(entry,city));
     return <Photograph db={db} photo={photo} images={roll}/>;
   }
-  if((!album&&!failed)||(!entry&&!album?.local.length&&!plates&&!noPlate))return <div className="blank-mount" aria-hidden/>;
+  if(pending||(!album&&!failed)||(!entry&&!album?.local.length&&!plates&&!noPlate))return <div className="blank-mount" aria-hidden/>;
   const photo=album?.all.find(p=>p.id===lead)||album?.local[0]||(entry?plateSpot(entry,city):album?.all[0]);
   if(!photo)return null;
   const local=includesTown(db,city,photo.cid);

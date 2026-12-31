@@ -52,8 +52,23 @@ with sync_playwright() as p:
     expect(grip).to_have_attribute('aria-valuenow','50')
     grip.press('Home')
     expect(chart).not_to_be_visible()
+    page.wait_for_function("document.querySelector('.atlas-ink').clientHeight===0")
+    page.evaluate("""()=>{
+        const ctx=document.querySelector('.atlas-ink').getContext('2d');
+        window.mapPaints=0;
+        const clear=ctx.clearRect.bind(ctx);
+        ctx.clearRect=(...args)=>{mapPaints++;clear(...args)};
+        location.hash='atlas/47211';
+    }""")
+    expect(body.locator('h1')).to_have_text('沖縄市')
+    page.wait_for_function("document.querySelector('.town-body>.field-photo img')?.naturalWidth===3338")
+    page.evaluate("location.hash='atlas/13104'")
+    expect(body.locator('h1')).to_have_text('新宿区')
+    page.wait_for_function("document.querySelector('.town-body>.field-photo img')?.naturalWidth>0")
+    assert page.evaluate("mapPaints") == 0, "Collapsed map continued rendering during reading"
     page.set_viewport_size({'width':667,'height':375})
     expect(chart).to_be_visible()
+    page.wait_for_function("mapPaints>0")
     expect(body).to_be_visible()
     page.set_viewport_size({'width':390,'height':844})
     grip.press('End')
