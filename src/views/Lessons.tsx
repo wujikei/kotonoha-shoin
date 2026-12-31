@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useLayoutEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Headphones, BookOpen } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
@@ -28,7 +28,12 @@ const goals = [
 
 export function Lessons({ route }: { route: string[] }) {
   const { profile } = useStudy();
-  const id = Number(route[0]);
+  const [resume]=useState(profile.currentLesson);
+  const fromHome=route[0]==='continue';
+  const id = fromHome?resume:Number(route[0]);
+  useLayoutEffect(()=>{
+    if(fromHome)history.replaceState(null,'','#learn/'+id);
+  },[fromHome,id]);
   if (syllabus[id - 1]) return <LessonDesk number={id} />;
   const requested = Number(route[1]);
   if (route[0] === 'listen' && modules[requested - 1]) return <ListeningDesk chapter={requested} />;

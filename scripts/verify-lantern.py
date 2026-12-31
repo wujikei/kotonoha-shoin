@@ -90,6 +90,8 @@ with sync_playwright() as p:
     page.locator('.lantern-bar a').first.click()
     page.locator('a.resume-book').click()
     expect(page).to_have_url(route)
+    page.goto(base+'#reading/continue')
+    expect(page).to_have_url(route)
     page.goto(base+'#home')
     page.locator('.late-shelf').scroll_into_view_if_needed()
     page.locator('.featured-book').click()

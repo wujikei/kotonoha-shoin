@@ -31,7 +31,10 @@ with sync_playwright() as p:
         page.get_by_text(s,exact=True).first.click()
     def playing(s):
         page.wait_for_function('() => {const a=heard.at(-1);return a&&!a.paused&&('+s+');}')
-    page.goto(base+'#learn',wait_until='domcontentloaded')
+    page.goto(base+'#learn/continue',wait_until='domcontentloaded')
+    expect(page.locator('.lesson-kicker')).to_contain_text('第 2 课')
+    expect(page).to_have_url(base+'#learn/2')
+    page.goto(base+'#learn')
     click('课外一句')
     expect(page.locator('.echo h1')).to_have_text('眼睛里的刺')
     click('慢速')

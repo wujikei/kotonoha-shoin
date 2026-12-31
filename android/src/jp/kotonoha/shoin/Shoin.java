@@ -12,6 +12,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -50,9 +51,11 @@ public final class Shoin extends Activity {
     private PermissionRequest pendingAudio;
     private String backup;
     private boolean copying;
+    private String route;
 
     @Override protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        route = savedState == null ? QuickLinks.destination(this, getIntent()) : savedState.getString("route", "");
         io.execute(() -> {
             try {
                 Library loaded = new Library(getApplicationContext());
@@ -62,9 +65,9 @@ public final class Shoin extends Activity {
                         return;
                     }
                     library = loaded;
-                    String last = savedState == null ? "" : savedState.getString("route", "");
-                    web.loadUrl(ENTRY + (last.startsWith("#") ? last : ""));
+                    web.loadUrl(ENTRY + (route.startsWith("#") ? route : ""));
                 });
+                QuickLinks.install(getApplicationContext());
             } catch (IOException | JSONException ex) {
                 runOnUiThread(() -> {
                     if (!isDestroyed()) new AlertDialog.Builder(this)
@@ -76,6 +79,8 @@ public final class Shoin extends Activity {
         boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         WebView.setWebContentsDebuggingEnabled(debug);
         web = new WebView(this);
+        web.setForegroundGravity(Gravity.CENTER);
+        web.setForeground(getApplicationInfo().loadIcon(getPackageManager()));
         setContentView(web);
         applyColor(getPreferences(MODE_PRIVATE).getString("paper", "#faf7ef"));
         WebSettings options = web.getSettings();
@@ -116,6 +121,13 @@ public final class Shoin extends Activity {
 
             @Override public void onPageFinished(WebView view, String url) {
                 if (bridge != null || !url.split("#", 2)[0].equals(ENTRY)) return;
+                if (view.getForeground() != null) {
+                    view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                        @Override public void onComplete(long request) {
+                            if (!isDestroyed()) view.setForeground(null);
+                        }
+                    });
+                }
                 WebMessagePort[] channel = web.createWebMessageChannel();
                 bridge = channel[0];
                 bridge.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
@@ -300,9 +312,18 @@ public final class Shoin extends Activity {
         });
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String next = QuickLinks.destination(this, intent);
+        if (next.isEmpty()) return;
+        route = next;
+        if (library != null) web.loadUrl(ENTRY + next);
+    }
+
     @Override protected void onSaveInstanceState(Bundle state) {
         String url = web.getUrl();
-        if (url != null && url.startsWith(ENTRY + "#")) state.putString("route", url.substring(ENTRY.length()));
+        state.putString("route", url == null ? route : url.startsWith(ENTRY + "#") ? url.substring(ENTRY.length()) : "");
         super.onSaveInstanceState(state);
     }
 

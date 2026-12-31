@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Volume2, BookOpen, Bookmark, Check, LayoutGrid, List, Search, Headphones, Trash2, Upload, X } from 'lucide-react';
 import { type Book, bookById, books, bookURL, alongId, alongURL } from '../data/library';
 import { matchesBook, titleKana } from '../lib/bookSearch';
@@ -194,9 +194,15 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
 }
 
 export function ReadingSalon({ route }: { route: string[] }) {
-  const [section, id] = route;
-  const active = categories.some(([key]) => key === section) ? section : 'all';
   const {profile} = useStudy();
+  const [resume]=useState(profile.lastBook);
+  const fromHome=route[0]==='continue';
+  const along=!resume||resume===alongId;
+  const [section,id]=fromHome?(along?['along','tebukuro']:['book',resume]):route;
+  useLayoutEffect(()=>{
+    if(fromHome)history.replaceState(null,'',along?alongURL:'#reading/book/'+encodeURIComponent(resume));
+  },[fromHome,along,resume]);
+  const active = categories.some(([key]) => key === section) ? section : 'all';
   const isLocal = section === 'book' && id?.startsWith('local-');
   const local = useLocalCatalog(isLocal || active==='local' || active==='saved' || profile.lastBook.startsWith('local-'));
   const book = bookById(id) ?? local.books.find(b=>b.id===id);

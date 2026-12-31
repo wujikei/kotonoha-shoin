@@ -1,6 +1,6 @@
 from collections import defaultdict
 from pathlib import Path
-from zipfile import ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 import hashlib
 import json
 import re
@@ -33,6 +33,9 @@ def add(archive, name, path, method=0):
     info.create_system = 0
     info.external_attr = 0x20
     info.compress_type = method
+    if method == ZIP_DEFLATED and path.suffix in ('.js', '.css', '.html', '.svg', '.json', '.txt'):
+        archive.writestr(info, path.read_bytes(), compresslevel=9)
+        return
     info.file_size = path.stat().st_size
     with path.open('rb') as stream, archive.open(info, 'w') as entry:
         shutil.copyfileobj(stream, entry, 512 * 1024)

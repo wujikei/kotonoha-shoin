@@ -86,7 +86,7 @@ def bundle(work):
         for name, file in sorted(assets.items()):
             method = ZIP_DEFLATED if file.suffix in ('.css','.js','.html','.svg','.txt','.json','.jpg') else ZIP_STORED
             add(apk, 'assets/site/' + name, file, method)
-    if (work / 'shell.apk').stat().st_size >= 2**31 - 8_000_000:
+    if (work / 'shell.apk').stat().st_size >= 2**31 - 2_500_000:
         raise ValueError('Move a volume to the optional shelf before signing this APK.')
 
 
@@ -94,12 +94,14 @@ def sign(work, debug):
     signer = ('java', '-jar', TOOLS / 'lib/apksigner.jar')
     run(TOOLS / 'zipalign.exe', '-f', '-p', '4', 'shell.apk', 'aligned.apk', cwd=work)
     run(*signer, 'sign', '--ks', STORE, '--ks-key-alias', 'shoin', '--ks-pass', 'env:KOTO_SIGN',
-        '--key-pass', 'env:KOTO_SIGN', '--v4-signing-enabled', 'false', '--out', 'signed.apk',
+        '--key-pass', 'env:KOTO_SIGN', '--v1-signing-enabled', 'false', '--v4-signing-enabled', 'false', '--out', 'signed.apk',
         'aligned.apk', env={**os.environ, 'KOTO_SIGN':SECRET}, cwd=work)
     run(TOOLS / 'zipalign.exe', '-c', '-p', '4', 'signed.apk', cwd=work)
     run(*signer, 'verify', '--verbose', '--print-certs', 'signed.apk', cwd=work)
     target = CACHE / ('Kotonoha-dev.apk' if debug else 'Kotonoha.apk')
     source = work / 'signed.apk'
+    if source.stat().st_size >= 2**31:
+        raise ValueError('Signed APK exceeds the single-file size budget.')
     expected = sha(source)
     temp = target.with_suffix('.pending')
     shutil.copyfile(source, temp)
