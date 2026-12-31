@@ -58,7 +58,7 @@ def press(label):
 
 
 def checks():
-    wait('window.shoinEdition?.packs.length === 9')
+    wait("window.shoinEdition?.packs.some(p=>p.key==='field')")
     streets = js("fetch('/atlas/streets/index.json').then(r=>r.json())")
     expanded = js("shoinEdition.packs.find(p=>p.key==='streets').ready")
     assert expanded == ('radius' not in streets)
@@ -132,7 +132,12 @@ def checks():
             return [Math.round((r.left+r.width/2)*d),Math.round((r.top+r.height/2)*d),
                     Math.round(55*d),grip.ariaValueNow];
         })()""")
-        adb('shell','uiautomator','dump','/sdcard/shoin-ui.xml')
+        for _ in range(3):
+            if 'shoin-ui.xml' in adb('shell','uiautomator','dump','/sdcard/shoin-ui.xml'):
+                break
+            time.sleep(1)
+        else:
+            raise AssertionError('Android UI is busy; no touch coordinates available.')
         ui = adb('shell','cat','/sdcard/shoin-ui.xml')
         adb('shell','rm','/sdcard/shoin-ui.xml')
         bounds = re.search(r'class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]', ui)
@@ -142,7 +147,22 @@ def checks():
         adb('shell','input','swipe',str(x),str(y),str(x),str(y-dy),'520')
         wait("Number(document.querySelector('[role=separator]').ariaValueNow)<" + ratio)
         print('Touch resizing OK',flush=True)
-    visit('#vault/settings',"document.querySelectorAll('.pocket-shelf li').length===9")
+    visit('#atlas/47211', "document.querySelector('.town-heading h1')?.innerText==='沖縄市'")
+    wait("document.querySelector('.town-body>.field-photo img')?.naturalWidth===3338")
+    assert js("""(()=>{
+        const im=document.querySelector('.town-body>.field-photo img');
+        return Math.abs(im.clientWidth/im.clientHeight-im.naturalWidth/im.naturalHeight)<.01;
+    })()""")
+    visit('#atlas/46218', "document.querySelector('.town-heading h1')?.innerText==='霧島市'")
+    wait("document.querySelector('.town-body>.field-photo img')?.currentSrc.endsWith('/photo/240.jpg')")
+    wait("document.querySelector('.town-body>.field-photo img')?.naturalWidth>0")
+    visit('#atlas/41401', "document.querySelector('.town-heading h1')?.innerText==='有田町'")
+    if js("shoinEdition.packs.some(v=>v.ready&&['field','south'].includes(v.key))"):
+        wait("document.querySelector('.town-body>.field-photo img')?.naturalWidth>0")
+        assert js("document.querySelector('.town-body>.field-photo img').currentSrc.endsWith('/album/12224556.jpg')")
+    else:
+        wait("document.querySelector('.town-body>.field-photo .missing-plate')?.innerText.includes('风土选集')")
+    visit('#vault/settings',"document.querySelectorAll('.pocket-shelf li').length===shoinEdition.packs.length")
 
 
 counter = itertools.count(1)

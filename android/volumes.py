@@ -11,6 +11,7 @@ PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.work/android'
 OUTPUT = CACHE / 'volumes'
 PACKS = {
+    'field': ('风土选集', '补齐 365 篇特写的原片。已装六个地域卷可跳过'),
     'ground': ('近观山海', '精细地形、植被与夜光'),
     'streets': ('走进街巷', '建筑轮廓与街区细节'),
     'scenery': ('四季风景', 'FIND/47 各地摄影'),
@@ -53,12 +54,12 @@ def selections():
         covers.update(re.findall(r"\['\d\d','(\d+)'\]", code))
     plates = json.loads((ROOT / 'src/data/lessonPlates.json').read_bytes())
     covers.update(Path(p['picture']).stem for p in plates if p['picture'].startswith('/atlas/photo/'))
-    calls = json.loads((ROOT / 'src/data/calls.json').read_bytes())
-    for pid, (cid, _, _) in calls.items():
-        photo = json.loads((PUBLIC / 'atlas/field' / (pid + '.json')).read_bytes())[cid]['photo']
-        if photo:
-            covers.add(photo)
-    return sorted(photo_partition() | covers)
+    chapters = json.loads((PUBLIC / 'atlas/field/index.json').read_bytes())
+    fronts = json.loads((ROOT / 'src/atlas/fronts.json').read_bytes())
+    covers.update(photo for cid, _, photo in chapters if photo and cid not in fronts)
+    plates = {k: v for table in (PUBLIC / 'atlas/plates').glob('*.json') for k, v in json.loads(table.read_bytes()).items()}
+    field = {plates[cid]['name'] for cid, _, photo in chapters if not photo and cid not in fronts}
+    return sorted(photo_partition() | covers), sorted(field)
 
 
 def partition(covers):
@@ -92,9 +93,10 @@ def prepare():
     prior = json.loads(cache.read_bytes()) if cache.is_file() else {}
     signatures = {}
     packs = []
-    photos = selections()
+    photos, field = selections()
     # A new lesson or route can reuse a photograph without invalidating installed volumes.
     parts = partition(photo_partition())
+    parts['field'] = [PUBLIC / 'atlas/album' / name for name in field]
     for key, (title, detail) in PACKS.items():
         name = key + '.zip'
         target = OUTPUT / name
@@ -124,7 +126,7 @@ def prepare():
         size = target.stat().st_size
         print(name, count, size, digest[:12], flush=True)
         packs.append(dict(key=key, title=title, detail=detail, count=count, bytes=size, sha256=digest, file=name))
-    (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos), ensure_ascii=False), 'utf-8')
+    (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos, field=field), ensure_ascii=False), 'utf-8')
     cache.write_text(json.dumps(signatures), 'utf-8')
 
 

@@ -1,7 +1,7 @@
 export type Volume = {
   key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean;
 };
-type Pocket = { packs:Volume[]; photos:string[] };
+type Pocket = { packs:Volume[]; photos:string[]; field?:string[] };
 type Speech = { id:number; start:()=>void; done:()=>void; error:()=>void };
 
 declare global {
@@ -14,6 +14,7 @@ declare global {
 const edition = typeof window !== 'undefined' ? window.shoinEdition : undefined;
 export const pocket = !!edition;
 const photos = new Set(edition?.photos);
+const anthology = new Set(edition?.field?.map(name=>'c'+name.split('.')[0]));
 let channel:MessagePort|undefined;
 let speech:Speech|undefined;
 let state = { packs:edition?.packs ?? [], busy:false, message:'' };
@@ -33,7 +34,8 @@ export function photographPack(id:string, region:string, local:boolean) {
   if (!pocket) return undefined;
   if (!local) return photos.has(id) ? undefined : 'scenery';
   const code = Number(region.slice(0,2));
-  return code<=7?'north':code<=14?'east':code<=23?'central':code<=30?'kinki':code<=39?'west':'south';
+  const pack = code<=7?'north':code<=14?'east':code<=23?'central':code<=30?'kinki':code<=39?'west':'south';
+  return anthology.has(id)&&!installed(pack)?'field':pack;
 }
 
 export function native(type:string, data:object = {}) {

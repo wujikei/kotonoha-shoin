@@ -8,23 +8,24 @@ Android 8.0 及以上，使用较新的 Android System WebView（编译目标 Ch
 2. 在「入门」每章末尾试「课外一句」。在「阅读 → 手袋を買いに → 全本伴读」听完整童话，点日文可查词。原书页码和伴读句子分别保留。
 3. 进入「风土 → 一城一答」，选一座城，点听对方的开场白，再选出符合情境的回答。正确后可「录下回答 → 把我放进对话」。47 段对话和各自的头图均可离线使用。录自己的读法时才申请麦克风；跳过不影响学习。录音只在跟读窗口内保留，不进入备份。
 4. 若要从电脑接续进度，在网页右上角「显示与声音 → 学习目标与记录备份 → 导出记录」。把 JSON 文件传到手机，在「显示与声音 → 离线馆藏与记录备份 → 导入备份」核对再替换。不会合并两台设备上的记录。个人导入书籍在「阅读 → 本地藏书」重新选择同一份 TXT / EPUB。
-5. 各市区町村地名点附近（东西、南北各约 420 米以内）的街巷和已收录的楼宇随包内置，原始数据未覆盖的地方不补画。想继续走到更远的街区或查看各地摄影时，在同一页按「装入馆藏包」，用系统文件选择器选一份或多份对应版本的 ZIP，无须解压。显示「已装入」后可删掉手机「下载」中的那份 ZIP，保留云端原件。移除只删除应用内的这一卷。
+5. 各市区町村地名点附近（东西、南北各约 420 米以内）的街巷和已收录的楼宇随包内置，原始数据未覆盖的地方不补画。主包还内置 251 篇风土特写的原片。只为补齐 365 篇特写，选一份 `field.zip` 即可。想继续走到更远的街区或查看各地摄影时，在同一页按「装入馆藏包」，用系统文件选择器选一份或多份对应版本的 ZIP，无须解压。显示「已装入」后可删掉手机「下载」中的那份 ZIP，保留云端原件。移除只删除应用内的这一卷。
 
 首次启动一次后，在支持[应用快捷方式](https://developer.android.com/develop/ui/compose/system/shortcuts/creating-shortcuts)的桌面长按图标，可直接选「继续上课」「接着读」「单词复习」「日本风土志」。桌面可能只显示一部分。前两项在手机本地查找上次位置，桌面不显示书名或课号。没有记录时分别进入第一课和《手袋を買いに》全本伴读。快捷方式与正常打开使用同一份记录。
 
 | 文件 | 补充内容 |
 | --- | --- |
+| field.zip | 365 篇风土特写中的另 114 张原图（已装下方全部六个地域卷就无需本卷） |
 | ground.zip | 更精细的高程、地表、夜光 |
 | streets.zip | 将市町村地名点附近的街巷与建筑扩至全收录区，沿用同一套几何数据 |
 | scenery.zip | 主安装包精选以外的 FIND/47 风景 |
 | north.zip / east.zip / central.zip | 北海道和东北 / 关东 / 中部的地方图版 |
 | kinki.zip / west.zip / south.zip | 近畿（含三重） / 中国地方和四国 / 九州和冲绳的地方图版 |
 
-这些卷与 GitHub Release 中用来还原开发目录的分包**不可混用**。每一卷完整校验 SHA-256 后才写入，失败不替换先前可用的卷。安装所有卷约另需 6.7 GB。主包和各卷使用与网页完全相同的图像文件；WAV 逐采样核对后无损封装为 FLAC。
+这些卷与 GitHub Release 中用来还原开发目录的分包**不可混用**。每一卷完整校验 SHA-256 后才写入，失败不替换先前可用的卷。完整覆盖另需约 6.7 GB（九卷，不重复装选集）。选集约 393 MB，可替代六个地域卷中的特写图，不包含这些地区的全部图版。摄影原件不变；主包中的影印本、版画和浮世绘只用 [jpegtran](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/doc/usage.txt) 重排 JPEG 扫描、优化熵编码，保留图幅、颜色信息及量化系数，并在构建时转成同一顺序后逐字节核对。WAV 逐采样核对后无损封装为 FLAC。
 
 ## 在 Windows 上构建
 
-先按[根目录说明](../README.md)还原仓库与媒体。另需 JDK 17、Android SDK Platform 34、Build Tools 34.0.0、Python 3.11+，设置 `JAVA_HOME` 和 `ANDROID_HOME`。本机工具链若放在 `%LOCALAPPDATA%\KotonohaShoin\toolchain\jdk` 与其同级的 `sdk` 则优先使用。建议使用 PowerShell 7。
+先按[根目录说明](../README.md)还原仓库与媒体。另需 JDK 17、Android SDK Platform 34、Build Tools 34.0.0、Python 3.11+，设置 `JAVA_HOME` 和 `ANDROID_HOME`。本机工具链若放在 `%LOCALAPPDATA%\KotonohaShoin\toolchain\jdk` 与其同级的 `sdk` 则优先使用。构建完整 APK 还要安装 [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.2) 的 `jpegtran.exe` 与配套 DLL。可将其所在目录加入 PATH，或放在工具链的 `jpeg` 子目录。建议使用 PowerShell 7。
 
 ```powershell
 python -m pip install numpy "soundfile>=0.13"
@@ -44,10 +45,11 @@ npm run verify:media
 
 ```powershell
 ./android/build.ps1 -DebugBuild
+python scripts/verify-android-media.py --debug
 adb -s emulator-5556 install --no-incremental -r .work/android/Kotonoha-dev.apk
 adb -s emulator-5556 shell am start -W -n jp.kotonoha.shoin.dev/jp.kotonoha.shoin.Shoin
 python -m pip install "websockets>=15"
 python scripts/verify-android.py emulator-5556
 ```
 
-脚本验证分段取书和街区、FLAC 播放、跟读浮层返回、长书末页、版画、街道与馆藏菜单。录音权限、文件选择器、同签名升级保留记录和飞行模式冷启动另在系统界面检查。
+本地媒体检查逐张比对 365 张特写题图和 513 张影印与版画；正式包检查时省略 `--debug`。模拟器脚本验证分段取书和街区、FLAC 播放、跟读浮层返回、长书末页、版画、街道与馆藏菜单。录音权限、文件选择器、同签名升级保留记录和飞行模式冷启动另在系统界面检查。

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 
+from entropy import prepare_prints
 from neighborhoods import DEST as CENTRES, RADIUS, prepare_centres
 from volumes import ROOT, CACHE, PUBLIC, internal, add, prepare, selections, sha
 
@@ -53,8 +54,9 @@ def bundle(work):
     assert '<head>' in page
     index.write_text(page.replace('<head>', '<head><script>window.shoinEdition=__POCKET_EDITION__;</script>'), 'utf-8')
     volumes = json.loads((CACHE / 'shelf.json').read_bytes())
-    assert selections() == volumes['photos'], 'Rebuild the offline packs for changed frontispieces'
+    assert selections() == (volumes['photos'], volumes.get('field')), 'Rebuild the offline packs for changed frontispieces'
     covers = set(volumes['photos'])
+    prints = prepare_prints()
     assets = {p.relative_to(web).as_posix():p for p in web.rglob('*') if p.is_file()}
     for path in PUBLIC.rglob('*'):
         if not path.is_file():
@@ -67,7 +69,7 @@ def bundle(work):
             path = CACHE / name
         if name in assets:
             raise ValueError(f'Duplicate content: {name}')
-        assets[name] = path
+        assets[name] = prints.get(name, path)
     index = json.loads((CENTRES / 'index.json').read_bytes())
     if index['radius'] != RADIUS:
         raise ValueError('Rebuild the street excerpts before reusing the packs')
