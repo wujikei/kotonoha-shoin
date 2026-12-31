@@ -47,7 +47,16 @@ for (let n=0;n<32;n++){
 const {existsSync}=require('node:fs');
 const audioFiles=new Set(readdirSync('public/voices'));
 for(const stem of recordings)assert(audioFiles.has(stem+'.wav'),stem);
-const towns=new Set(json('atlas/gazetteer').places.map(p=>p[0]));
+const {places,prefs}=json('atlas/gazetteer');
+const towns=new Set(places.map(p=>p[0]));
+assert.equal(prefs.length,47);
+for(const [name,,,,id] of prefs) assert(fields[id],name+' needs a capital feature');
+for(const [id,chapter] of Object.entries(fields)){
+  assert(towns.has(id)&&chapter.id===id,id);
+  assert(labels.has(chapter.sentence[0]),id+' sentence');
+  for(const [,reading] of chapter.words)assert(labels.has(reading),id+' '+reading);
+}
+console.log('OK',prefs.length,'capitals, field audio and glossary');
 assert.equal(plates.length,lessonData.length);
 for(const [index,{model,reading}] of lessonData.entries()){
   const n=index+1;
