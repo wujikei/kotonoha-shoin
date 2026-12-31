@@ -10,6 +10,7 @@ with ZipFile(cache/'aozora.zip') as z:
     people=[r for r in csv.reader(TextIOWrapper(z.open(z.namelist()[0]),encoding='utf-8-sig')) if r[0].isdigit()]
 index={int(r[0]):r for r in people if r[23]=='著者'}
 more={
+    'jiguchi':'じぐち',
     'e-momotaro':'ももたろうばなし','e-kintaro':'きんたろういちだいき','e-hanasaki':'むかしばなしはなさかじじい',
     'e-kitsune':'きつねのよめいり','e-suzume':'したきりすずめ','e-neko':'ねこのしばい','e-urashima':'うらしまたろう',
     'bunsho':'ぶんしょうどくほん','makura':'まくらのそうし','heike':'へいけものがたり',

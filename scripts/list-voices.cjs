@@ -205,6 +205,10 @@ for(const [part,chapter] of chapters.entries()){
     tracks[key].part=part;
   }
 }
+// The same kana may already refer to a different word or place (e.g. 蟹 and 可児).
+for (const {print,echo,word} of require('../src/data/riddles.ts').riddles) {
+  for (const [text,kana] of [print,echo,word]) add(text,text,kana);
+}
 mkdirSync('.work/vox',{recursive:true});
 for(const {reading} of lessonData) tracks[reading].recording=true;
 for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;

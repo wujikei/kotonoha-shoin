@@ -70,6 +70,7 @@
 .jacket.band img {height:64%}
 .jacket.block-print {display:block;background:var(--bg-subtle);overflow:hidden}
 .jacket.block-print img {height:115%;width:auto;max-width:none;position:absolute;left:50%;top:-7%;transform:translateX(-28.5%)}
+.jacket[data-cover=jiguchi] img {height:139%;top:-19%;transform:translateX(-32.3%)}
 .woodcut-note {font-size:15px;margin:16px 0;line-height:1.8;color:var(--ink-secondary)}
 .editorial-notes {font-size:14px;color:var(--ink-secondary);padding:14px 0;line-height:1.8;border-block:1px solid var(--border-hairline);margin-block:24px}
 .editorial-notes p {margin-top:10px}

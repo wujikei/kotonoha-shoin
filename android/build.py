@@ -56,7 +56,7 @@ def bundle(work):
     volumes = json.loads((CACHE / 'shelf.json').read_bytes())
     assert selections() == (volumes['photos'], volumes.get('field')), 'Rebuild the offline packs for changed frontispieces'
     covers = set(volumes['photos'])
-    prints = prepare_prints()
+    prints = prepare_prints(covers)
     assets = {p.relative_to(web).as_posix():p for p in web.rglob('*') if p.is_file()}
     for path in PUBLIC.rglob('*'):
         if not path.is_file():

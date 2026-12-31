@@ -13,6 +13,7 @@ import destinations from '../data/literaryPlaces.json';
 import { annotation, plain, voiced, probe, useBoundaries, type Picked } from '../lib/reading';
 
 const Facsimile = lazy(()=>import('../components/japanese/Facsimile').then(m=>({default:m.Facsimile})));
+const Jiguchi = lazy(()=>import('../components/japanese/Jiguchi'));
 
 type Origin = {city:string;trail?:string};
 type ReaderProps = {book:Book;targetPage:number;fromAlong?:number;origin?:Origin;back?:string};
@@ -184,6 +185,9 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   const [playing, play] = useState<number | null>(null);
   const [rate, speed] = useState(1);
   const [quiet, focus] = useState(false);
+  const puzzle = book.id==='jiguchi' && !quiet;
+  const original = scan && <Facsimile book={book} n={page+1} includeText={ocr} quiet={quiet}
+    toggle={()=>{showOCR(!ocr);highlight('');}}/>;
   const textRef = useRef<HTMLDivElement>(null);
   const {pages,pending,needsText,failed,reload}=useBookPages(book,edition,page,sheet==='search');
   const current = pages[page];
@@ -321,8 +325,9 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         </div>
         {twin>=0 && !quiet && <button className="text-link twin-cut" onClick={()=>go(twin)}>
           {current.title.startsWith('校注')?'读同篇现代日语译文':'对读本篇校注原文'}<ArrowRight/></button>}
-        {scan && <Suspense fallback={<p>正在展开影印本…</p>}><Facsimile book={book} n={page+1} includeText={ocr} quiet={quiet}
-          toggle={()=>{showOCR(!ocr);highlight('');}}/></Suspense>}
+        {scan && <Suspense fallback={<p>正在展开影印本…</p>}>
+          {puzzle ? <Jiguchi frame={page+1} go={n=>go(n-1)} sources={()=>open('source')}>{original}</Jiguchi> : original}
+        </Suspense>}
         {match && <button className="text-link" onClick={() => highlight('')}>清除「{match}」的高亮 ×</button>}
         {pending && status}
         {(!scan || ocr) && <div className={'original-lines' + (vertical ? ' tategaki-book' : '')+(book.genre==='诗歌'?' verse-leaf':'')} lang="ja" ref={textRef}
@@ -356,7 +361,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
             <Check />{done ? '全本已读' : '标为读完全本'}</button>
           <button onClick={() => open('source')}>核对底本</button>
         </div>}
-        <div className="page-hint">{scan ? '双击放大或还原，放大后拖动查看 · ← 翻到下一幅' :
+        <div className="page-hint">{puzzle ? '← 翻到下一幅' : scan ? '双击放大或还原，放大后拖动查看 · ← 翻到下一幅' :
           <>点字或选中短语查词 · {vertical ? '按从右至左的顺序阅读，← 翻到下一页' : '← → 翻页'}</>} · {visiting?'临时翻阅':'进度自动保存'}</div>
       </article>
       {!scan && <aside className="reader-side">
@@ -421,7 +426,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
           {book.local && <p>图案为书院配图。电子书只保存在本机，导出学习记录不会包含正文。</p>}
           {book.guide && <a className="text-link" href={'#reading/guide/' + book.guide}>查看精读选段<ArrowRight /></a>}
           {edition.sources.map(([name,by,url]) => <div key={url} className="source-record">
-            <a href={url} target="_blank" rel="noreferrer">{scan ? 'NDL' : url.includes('aozora') ? '青空文庫' : 'UVA JTI'} · {name} ↗</a>
+            <a href={url} target="_blank" rel="noreferrer">{book.id==='jiguchi' ? '' : (scan ? 'NDL' : url.includes('aozora') ? '青空文庫' : 'UVA JTI')+' · '}{name} ↗</a>
             <p>{by}</p></div>)}
           {['hosomichi','hokuetsu','ugetsu','yoake','nayami'].includes(book.id) && <p>个别外字依录入说明重组字形，不作原书摹本。可在相应页末查看底本注记。</p>}
         </>}

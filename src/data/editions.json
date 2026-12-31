@@ -944,5 +944,11 @@
     "pages": 160,
     "sections": 21,
     "revision": "a02344ba554d"
+  },
+  "jiguchi": {
+    "chars": 0,
+    "pages": 8,
+    "sections": 8,
+    "revision": "8fe40a073113"
   }
 }

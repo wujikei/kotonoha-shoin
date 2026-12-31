@@ -60,6 +60,7 @@ type View = 'spread' | 'right' | 'left' | 'detail';
 const positions = { spread:'对开', right:'右页', left:'左页' };
 export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; n:number; includeText:boolean; toggle:()=>void; quiet:boolean }) {
   const scan = book.scan!;
+  const edition = scan.year ? '日本国立国会图书馆　'+scan.year+' 年版' : '国文学研究資料館 · CODH　CC BY-SA 4.0';
   const story = !quiet && pictureStories.find(s=>s.original===book.id);
   const {width:imageWidth,height:imageHeight} = scan;
   const hasOCR = book.id === 'bunsho';
@@ -124,13 +125,13 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
         e.currentTarget.scrollTo(left+x-e.clientX,top+y-e.clientY);
       }} onLostPointerCapture={()=>{drag.current=null;}}
       onDoubleClick={e=>view==='spread'?scale(2.35,e.clientX,e.clientY):select('spread')}>
-      <img src={src} key={n} alt={'《'+book.title+'》'+scan.year+' 年版，第 '+n+' 幅'} draggable={false}
+      <img src={src} key={n} alt={'《'+book.title+'》'+edition+'，第 '+n+' 幅'} draggable={false}
         style={{width:width+'px'}} width={imageWidth} height={imageHeight} decoding="async"
         onLoad={()=>{ready(n);fail(false);}} onError={()=>fail(true)}/>
       {loaded!==n && <span role="status">{failed?'影印图未能载入。':'正在展开第 '+n+' 幅…'}</span>}
     </div>
     <div className="scan-footer">
-      <span>{numbers.length?'原书 '+numbers.join(' – ')+' 页　·　':''}日本国立国会图书馆　{scan.year} 年版</span>
+      <span>{numbers.length?'原书 '+numbers.join(' – ')+' 页　·　':''}{edition}</span>
       <a href={src} target="_blank" rel="noreferrer" className="text-link">看原图<ExternalLink/></a>
     </div>
     {includeText && <p className="ocr-note">以下为馆方 OCR 自动识别，可能有错字、漏字或栏序错误，查词前请以影印为准。</p>}

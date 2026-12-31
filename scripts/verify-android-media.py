@@ -3,12 +3,20 @@ from zipfile import ZipFile
 import argparse
 import hashlib
 import json
+import subprocess
+import sys
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / 'android'))
+from entropy import jpegtran
+from volumes import internal
+
 cache = root / '.work/android'
 parser = argparse.ArgumentParser()
 parser.add_argument('--debug', action='store_true')
-app = cache / ('Kotonoha-dev.apk' if parser.parse_args().debug else 'Kotonoha.apk')
+parser.add_argument('--full', action='store_true', help='Independently compare JPEG coefficients and markers')
+options = parser.parse_args()
+app = cache / ('Kotonoha-dev.apk' if options.debug else 'Kotonoha.apk')
 fronts = json.loads((root / 'src/atlas/fronts.json').read_bytes())
 originals = root / 'public/atlas'
 
@@ -36,17 +44,37 @@ with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
             extra.add(name)
             assert supplement.read('atlas/album/' + name)==(originals / 'album' / name).read_bytes(), title
             continue
-        assert apk.read('assets/site/atlas/' + path)==(originals / path).read_bytes(), title
+        assert 'assets/site/atlas/' + path in apk.NameToInfo, title
+        if not path.endswith('.jpg'):
+            assert apk.read('assets/site/atlas/' + path)==(originals / path).read_bytes(), title
         inside += 1
     assert sorted(extra) == index['field']
     assert sorted(supplement.namelist()) == ['atlas/album/'+name for name in index['field']]
     print(f'{len(chapters)} original frontispieces: {inside} in APK, {field["count"]} in field.zip')
     scans = json.loads((cache / 'scans/verified.json').read_bytes())
-    seen = 0
-    for folder in ('facsimile','prints','atlas/prints'):
-        for source in (root / 'public' / folder).rglob('*.jpg'):
-            path = source.relative_to(root / 'public').as_posix()
-            assert digest(apk.read('assets/site/'+path))==scans[digest(source.read_bytes())], path
-            seen += 1
-    assert seen and seen==len(scans)
-    print(f'{seen} original JPEG coefficient checks linked to {app.name}')
+    photos = set(index['photos'])
+    seen = set()
+    names = set()
+    changed = 0
+    if options.full:
+        tool = jpegtran()
+        def normalize(data):
+            return subprocess.run([tool,'-copy','all'],input=data,stdout=subprocess.PIPE,check=True).stdout
+    for source in (root/'public').rglob('*.jpg'):
+        path = source.relative_to(root / 'public').as_posix()
+        if not internal(path,photos):
+            continue
+        name = 'assets/site/'+path
+        before, after = source.read_bytes(), apk.read(name)
+        key = digest(before)
+        assert digest(after)==scans[key], path
+        if before!=after:
+            assert b'MPF\0' not in before, path
+            changed += 1
+            if options.full:
+                assert normalize(before)==normalize(after), path
+        names.add(name)
+        seen.add(key)
+    assert seen and seen==set(scans)
+    assert names=={name for name in apk.namelist() if name.startswith('assets/site/') and name.endswith('.jpg')}
+    print(f'{len(names)} JPEGs matched: {changed} repacked, {len(names)-changed} byte-identical in {app.name}')

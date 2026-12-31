@@ -8,9 +8,8 @@ import shutil
 import subprocess
 import tempfile
 
-from volumes import CACHE, PUBLIC, sha
+from volumes import CACHE, PUBLIC, internal, selections, sha
 
-PRINTS = ('facsimile', 'atlas/prints', 'prints')
 DEST = CACHE / 'scans'
 
 
@@ -22,7 +21,7 @@ def jpegtran():
     raise FileNotFoundError('Install libjpeg-turbo jpegtran in PATH. See android/README.md.')
 
 
-def prepare_prints():
+def prepare_prints(covers):
     tool = jpegtran()
     DEST.mkdir(exist_ok=True, parents=True)
     manifest = DEST / 'verified.json'
@@ -36,9 +35,14 @@ def prepare_prints():
         original = path.read_bytes()
         key = hashlib.sha256(original).hexdigest()
         target = DEST / (key + '.jpg')
+        # MPF offsets can point into a second image, which a single-frame repack would discard.
+        if previous.get(key) == key or b'MPF\0' in original or not original.endswith(b'\xff\xd9'):
+            return name, path, key, key
         if previous.get(key) and target.is_file() and sha(target) == previous[key]:
             return name, target, key, previous[key]
         packed = transform(original, '-progressive', '-optimize')
+        if len(packed) >= len(original):
+            return name, path, key, key
         # Returning both streams to the same scan order compares more than RGB, including the quantized DCT.
         if transform(original) != transform(packed):
             raise ValueError(f'JPEG coefficients or markers changed: {name}')
@@ -47,7 +51,7 @@ def prepare_prints():
         Path(f.name).replace(target)
         return name, target, key, hashlib.sha256(packed).hexdigest()
 
-    originals = sorted(p for folder in PRINTS for p in (PUBLIC / folder).rglob('*.jpg'))
+    originals = sorted(p for p in PUBLIC.rglob('*.jpg') if internal(p.relative_to(PUBLIC).as_posix(), covers))
     scans, verified = {}, {}
     with ThreadPoolExecutor(max_workers=3) as pool:
         for name, path, key, digest in pool.map(repack, originals):
@@ -63,4 +67,4 @@ def prepare_prints():
 
 
 if __name__ == '__main__':
-    prepare_prints()
+    prepare_prints(set(selections()[0]))

@@ -55,6 +55,28 @@ const audioFiles=new Set(readdirSync('public/voices'));
 for(const stem of recordings)assert(audioFiles.has(stem+'.wav'),stem);
 const {places,prefs}=json('atlas/gazetteer');
 const towns=new Set(places.map(p=>p[0]));
+{
+  const panels=require('../src/data/jiguchi.json');
+  const {riddles}=require('../src/data/riddles.ts');
+  const letters=panels.flatMap(p=>p.letters);
+  const book=json('books/jiguchi');
+  assert.equal(book.pages.length,8);
+  assert.equal(panels.length,20);
+  assert.equal(riddles.length,panels.length);
+  assert.equal(letters.length,121);
+  assert.equal(new Set(letters.map(l=>l[0])).size,78);
+  for (let n=1;n<=8;n++) assert(existsSync('public/facsimile/jiguchi/00'+n+'.jpg'));
+  for (const [i,panel] of panels.entries()) {
+    const [x,y,w,h]=panel.box;
+    const {print,echo,word,walk}=riddles[i];
+    assert.equal(panel.page,2+Math.floor((i+2)/4));
+    assert(x>=0&&y>=0&&x+w<=6048&&y+h<=4032);
+    for (const [c,u,v,a,b] of panel.letters) assert(u>=x&&v>=y&&u+a<=x+w&&v+b<=y+h,c);
+    for (const [label] of [print,echo,word]) assert(labels.has(label),'Missing reading: '+label);
+    if (walk) assert(towns.has(walk[0]),walk[1]);
+  }
+  console.log('OK 8 full facsimiles, 20 illustrated puns, 121 aligned characters');
+}
 assert.equal(prefs.length,47);
 const {exchanges,topics}=require('../src/atlas/exchanges.ts');
 const waveforms=require('../src/data/sampleWaves.json');

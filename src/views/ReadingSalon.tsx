@@ -39,7 +39,7 @@ function BookJacket({ book, remove, suffix='' }: { book: Book; remove?: () => vo
       <div className="book-details">
         <h2 lang="ja">{book.title}</h2>
         <p lang="ja">{book.author}</p>
-        <span>{book.genre}　{entry.chars ? entry.chars.toLocaleString() + ' 字' : book.scan?.year + ' 年 · ' + entry.pages + ' 幅'}</span>
+        <span>{book.genre}　{entry.chars ? entry.chars.toLocaleString() + ' 字' : (book.scan?.year ? book.scan.year + ' 年' : '江户') + ' · ' + entry.pages + ' 幅'}</span>
         <p className="book-focus">{book.focus}</p>
       </div>
     </a>
@@ -167,7 +167,7 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
         <button className="icon-button" aria-label="列表视图" aria-pressed={list} onClick={() => setList(true)}><List /></button>
       </div>
     </div>
-    {genre==='绘本' && <p className="woodcut-note">明治时期的日文绘本，按原册装帧顺序阅读。纸面上的印章、色卡和藏书号都来自日本国立国会图书馆。<br/>街道版画另见 <a className="text-link" href="#atlas/road/R001">东海道五十三次</a> 和 <a className="text-link" href="#atlas/road/R002">木曾街道六十九次</a>。</p>}
+    {genre==='绘本' && <p className="woodcut-note">从江户的 <a className="text-link" href={'#reading/book/jiguchi'+suffix}>《ぢぐち》</a> 认草字，或选一本明治绘本看图读句。原册从右向左翻。<br/>街道版画另见 <a className="text-link" href="#atlas/road/R001">东海道五十三次</a> 和 <a className="text-link" href="#atlas/road/R002">木曾街道六十九次</a>。</p>}
     {!!selected.length && <div className="stock-count">
       <span role="status">{total>1 ? (first+1)+'–'+(first+visible.length)+' / ' : ''}{selected.length} 册</span>
       {total>1 && <div>

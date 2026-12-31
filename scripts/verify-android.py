@@ -159,6 +159,32 @@ def checks():
     wait("document.querySelector('.day-feedback').innerText.includes('答对了')")
     js("document.querySelector('.day-feedback a').click()")
     wait("document.querySelector('.day-where b')?.textContent==='銚子市'")
+    visit('#reading/book/jiguchi/6', "document.querySelector('.ji-frame img')?.naturalWidth===6048")
+    js("document.querySelectorAll('.ji-locator>div button')[1].click()")
+    wait("document.querySelector('.ji-letters')?.textContent==='鬼に花棒'")
+    js("document.querySelectorAll('.ji-letters button')[2].click()")
+    wait("document.querySelector('.ji-detail b')?.textContent==='花'")
+    press('认一字')
+    wait("document.querySelectorAll('dialog .ji-letters button').length===3")
+    adb('shell','input','keyevent','4')
+    wait("!document.querySelector('dialog')")
+    press('听谐音典故')
+    wait("document.querySelectorAll('.ji-hear button').length===2")
+    assert js("""(async()=>{
+        const play=HTMLMediaElement.prototype.play;
+        try {
+            return await new Promise(resolve=>{
+                HTMLMediaElement.prototype.play=function(...args){
+                    this.addEventListener('ended',()=>resolve(this.currentSrc.endsWith('.flac')),{once:true});
+                    return play.apply(this,args);
+                };
+                document.querySelector('.ji-hear button').click();
+                setTimeout(()=>resolve(false),12000);
+            });
+        } finally { HTMLMediaElement.prototype.play=play; }
+    })()""")
+    press('原幅')
+    wait("document.querySelector('.scan-stage img')?.naturalWidth===6048")
     visit('#reading/book/sangoku/1900',"document.querySelector('.original-lines')?.innerText.includes('司馬懿')")
     visit('#reading/book/yoake',"document.body.innerText.includes('夜明け前') && !!document.querySelector('.original-lines')")
     press('目录与跳页')

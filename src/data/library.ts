@@ -6,7 +6,7 @@ export interface Book {
   id: string;
   meta: typeof editions.tebukuro & {parts?:boolean};
   local?: boolean;
-  scan?: {width:number; height:number; year:number};
+  scan?: {width:number; height:number; year:number|null};
   title: string;
   zh: string;
   author: string;
@@ -173,6 +173,7 @@ const titles: [BookId, string, string, string, string, number, string, string?][
   ['okami','狼森と笊森、盗森','狼森、笊森和盗森','宮沢賢治','童话',154169,'把森林的名字逐个念出来。每一次人们喊话，山里的回答有什么变化？'],
   ['okunikko','日光山の奥','日光山深处','田山花袋','纪行',125885,'从日光走向栗山。先认出旧字形里的地名，再用声音判断哪一段离人群最远。'],
   ['yoshino','吉野葛','吉野葛','谷崎潤一郎','中篇',154177,'沿吉野川上溯。寻找旧王朝的痕迹和寻找一个人的来历，何时走上同一条路？'],
+  ['jiguchi','ぢぐち','地口 · 江户谐音画','富川房信 画','绘本',154175,'把铁棒换成花束，鬼还威风吗？在二十格江户笑画里，点草字辨字形，听两句话差在哪个音。'],
 ];
 
 export const books: Book[] = titles.map(([id,title,zh,author,genre,print,focus,guide]) =>

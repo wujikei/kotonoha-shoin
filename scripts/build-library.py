@@ -11,6 +11,7 @@ import re
 
 from lxml import html
 from facsimiles import volumes, manifest
+import jiguchi
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -475,5 +476,6 @@ if __name__ == '__main__':
         (DEST/(name+'.json')).write_bytes(data)
         catalogue[name]=dict(chars=0,pages=count,sections=sum(p['start'] for p in scan['pages']),
                               revision=hashlib.sha256(data).hexdigest()[:12])
+    jiguchi.register(catalogue, scans)
     (ROOT / 'src/data/facsimiles.json').write_text(json.dumps(scans,indent=2)+'\n',encoding='utf8')
     (ROOT / 'src/data/editions.json').write_text(json.dumps(catalogue, indent=2)+'\n', encoding='utf8')
