@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -24,7 +24,7 @@ const groups={
 const [mode,...selected]=process.argv.slice(2);
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const index=existsSync(catalog)?JSON.parse(readFileSync(catalog,'utf8')):{};
-const ids=selected.length?selected:Object.keys(groups);
+const ids=selected.length?[...new Set(selected)]:Object.keys(groups);
 if(!['pack','verify','restore'].includes(mode)||ids.some(id=>!Object.hasOwn(groups,id)))throw Error('Usage: node scripts/media.mjs pack|restore|verify [group ...]');
 mkdirSync(cache,{recursive:true});
 
@@ -79,33 +79,45 @@ function download(name,dir){
   return new Promise((ok,fail)=>{
     const child=spawn(gh,['release','download',tag,'--repo',origin,'--pattern',name,'--dir',dir,'--clobber'],
       {stdio:'inherit',windowsHide:true});
-    child.on('error',fail);
-    child.on('exit',code=>code===0?ok():fail(Error('请用 gh auth login 登录可访问此仓库的 GitHub 账号，然后重试：'+name)));
+    child.on('error',err=>fail(err.code==='ENOENT'?Object.assign(Error('未找到 GitHub CLI。请先安装 gh，或设置 GH_PATH。'),{code:err.code}):err));
+    child.on('exit',code=>code===0?ok():fail(Error('下载失败，请检查网络和 gh auth status 显示的仓库权限，重跑 npm run restore：'+name)));
   });
 }
-async function restore(group,item,missing){
+async function readPack(group,item,number){
   if(!new RegExp('^'+group+'-[0-9a-f]{20}\\.zip$').test(item.name))throw Error(item.name);
   const path=join(cache,item.name);
-  const local=()=>valid(path,item.size,item.sha256);
-  if(!local()){
-    console.log('↓',item.name,(item.size/1048576).toFixed(1)+' MiB');
-    const dir=join(cache,randomUUID());
-    mkdirSync(dir);
-    const temp=join(dir,item.name);
-    for(let n=0;n<4;n++){
+  const checked=p=>{
+    if(statSync(p,{throwIfNoEntry:false})?.size!==item.size)return;
+    const data=readFileSync(p);
+    if(sha(data)===item.sha256)return data;
+  };
+  const bytes=checked(path);
+  if(bytes)return bytes;
+  console.log('↓',group,number+'/'+index[group].length,item.name,(item.size/1048576).toFixed(1)+' MiB');
+  const dir=join(cache,randomUUID());
+  mkdirSync(dir);
+  const temp=join(dir,item.name);
+  try{
+    for(let n=1;;n++){
       try{
         await download(item.name,dir);
-        if(!valid(temp,item.size,item.sha256))throw Error(item.name+' 文件校验不符');
+        const data=checked(temp);
+        if(!data)throw Error(item.name+' 文件校验不符');
         renameSync(temp,path);
-        break;
+        return data;
       }catch(err){
-        if(n===3||err.code==='ENOENT')throw err;
-        await delay((n+1)*3500);
+        if(n===4||err.code==='ENOENT')throw err;
+        console.log(item.name,'等待重试',n+'/3');
+        await delay(n*3500);
       }
     }
+  }finally{
+    if(existsSync(temp))unlinkSync(temp);
+    rmdirSync(dir);
   }
-  const bytes=readFileSync(path);
-  if(sha(bytes)!==item.sha256)throw Error(item.name+' 校验失败');
+}
+async function restore(group,item,missing,number){
+  const bytes=await readPack(group,item,number);
   const wanted=new Set(missing.map(row=>row[0]));
   const contents=unzipSync(bytes,{filter:f=>wanted.has(f.name)});
   for(const [f,size,hash] of missing){
@@ -124,14 +136,23 @@ if(mode==='pack'){
   for(const group of ids){
     if(!index[group]?.length)throw Error('未找到媒体清单：'+group);
     let count=0;
-    for(const item of index[group]){
-      const missing=item.files.filter(([path,size,hash])=>!valid('public/'+path,size,hash));
-      if(missing.length){
-        if(mode==='verify')throw Error(item.name+': '+missing[0][0]+' 缺失或有改动');
-        await restore(group,item,missing);
+    let next=0;
+    let failure;
+    async function worker(){
+      while(next<index[group].length&&!failure){
+        const number=++next;
+        const item=index[group][number-1];
+        const missing=item.files.filter(([path,size,hash])=>!valid('public/'+path,size,hash));
+        if(missing.length){
+          if(mode==='verify')throw Error(item.name+': '+missing[0][0]+' 缺失或有改动');
+          await restore(group,item,missing,number);
+        }
+        count+=item.files.length;
       }
-      count+=item.files.length;
     }
+    const run=()=>worker().catch(err=>{failure??=err;});
+    await Promise.all([run(),run()]);
+    if(failure)throw failure;
     console.log(group,count,'OK');
     total+=count;
   }
