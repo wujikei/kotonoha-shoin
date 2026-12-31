@@ -3,6 +3,7 @@ import argparse
 import itertools
 import json
 import re
+import statistics
 import subprocess
 import time
 from urllib.request import urlopen
@@ -10,7 +11,9 @@ from websockets.sync.client import connect
 
 serial = argparse.ArgumentParser()
 serial.add_argument('emulator', help='adb serial, e.g. emulator-5556')
-target = serial.parse_args().emulator
+serial.add_argument('--cross-city', action='store_true', help='Measure a two-lap atlas flight instead of the lesson checks')
+args = serial.parse_args()
+target = args.emulator
 if not target.startswith('emulator-'):
     raise SystemExit('Use a test emulator for these reading and lesson checks.')
 
@@ -75,6 +78,35 @@ def listen_pair(selector):
             });
         } finally { HTMLMediaElement.prototype.play=play; }
     })()""".replace('SELECTOR', json.dumps(selector)))
+
+
+def cross_city():
+    results = []
+    for _ in range(2):
+        visit('#atlas/voice', "document.querySelector('.voice-feature') && document.querySelector('.field-photo img')?.naturalWidth>0")
+        time.sleep(1)
+        for city in ('01100','01203','26100','13113','13104','27100','47211','13104','01100'):
+            result = js("""(async id=>{
+              const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
+              const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+              location.hash='#atlas/voice/'+id;
+              const article=()=>document.querySelector('.voice-open[data-city="'+id+'"]');
+              while(!article()&&elapsed()<10000)await frame();
+              const text=elapsed();
+              while(!article().querySelector('.photo-mount img')&&elapsed()<17000)await frame();
+              const image=article().querySelector('.photo-mount img');
+              const mount=elapsed();
+              await image.decode();
+              await frame();
+              return {text, mount, ready:elapsed(), path:new URL(image.currentSrc).pathname};
+            })(%s)""" % json.dumps(city))
+            assert result['path'].startswith(('/atlas/photo/', '/atlas/fronts/')), result
+            print(city, result, flush=True)
+            results.append(result)
+            time.sleep(.8)
+    for key in ('text','mount','ready'):
+        times = [r[key] for r in results]
+        print(key, 'median', statistics.median(times), 'max', max(times), 'ms')
 
 
 def checks():
@@ -279,6 +311,9 @@ try:
         info = next(p for p in json.load(data) if p['type']=='page')
     assert info['url'].startswith('https://appassets.androidplatform.net/')
     with connect(info['webSocketDebuggerUrl'], proxy=None) as page:
-        checks()
+        if args.cross_city:
+            cross_city()
+        else:
+            checks()
 finally:
     adb('forward','--remove','tcp:'+port)

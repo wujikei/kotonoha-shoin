@@ -153,8 +153,13 @@ function flat(ctx: CanvasRenderingContext2D, view:Viewport, tiles:Tile[]) {
   }
 }
 
-export function terrain(canvas:HTMLCanvasElement,overlay:CanvasRenderingContext2D,theme:ThemeId,mode:BaseMap,refresh:()=>void,onFailure:()=>void) {
+export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:ThemeId,mode:BaseMap,refresh:()=>void,onFailure:()=>void) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,depth:true});
+  // Dense boundary strokes can block the compositor for seconds on software GL. Keep the full mesh on WebGL.
+  const info=gl?.getExtension('WEBGL_debug_renderer_info');
+  const software=gl&&info&&/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const inkOptions:CanvasRenderingContext2DSettings|undefined=software?{willReadFrequently:true}:undefined;
+  const overlay=labels.getContext('2d',inkOptions)!;
   let relief=gl&&!gl.isContextLost()?renderer(gl):null;
   const worker = new Worker(new URL('./paint.worker.ts',import.meta.url),{type:'module'});
   const tiles: Tile[]=[];
@@ -283,5 +288,5 @@ export function terrain(canvas:HTMLCanvasElement,overlay:CanvasRenderingContext2
   const elevation=(x:number,y:number)=>lookup(x,y,false);
   const landClass=(x:number,y:number)=>lookup(x,y,true);
   const altitude=(x:number,y:number)=>relief?elevation(x,y)-datum:0;
-  return {draw,altitude,elevation,landClass,dispose};
+  return {draw,altitude,elevation,landClass,overlay,inkOptions,dispose};
 }

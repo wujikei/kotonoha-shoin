@@ -92,7 +92,7 @@ export function Walk({db,trail,city,state}:{state:ReturnType<typeof useRoad>;db:
         <button className="place-call" onClick={()=>speakJapanese(currentRead(city))} lang="ja">{city.kana}<Volume2/></button>
       </>:<><p className="walk-kicker">{trail.theme} · {trail.stops.length} 站</p><h1>{trail.title}</h1></>}
     </div>
-    {city?data?<LocalPhotograph db={db} city={city} lead={entry?.photo}/>:!failed&&<div className="blank-mount"/>:<TrailCover db={db} trail={trail}/>}
+    {city?!failed&&<LocalPhotograph db={db} city={city} lead={entry?.photo} pending={!data}/>:<TrailCover db={db} trail={trail}/>}
     <div className="atlas-pad">
       {city&&stop?<div className="walk-reading">
         <h2>{stop[1]}</h2>

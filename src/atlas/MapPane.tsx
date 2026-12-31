@@ -14,10 +14,10 @@ import { EraCurtain } from './EraCurtain';
 import { isPost } from './postRoads';
 import { detailAt } from './streetGrid';
 
-function sheet(canvas:HTMLCanvasElement,base:HTMLCanvasElement,ratio:number){
+function sheet(canvas:HTMLCanvasElement,base:HTMLCanvasElement,ratio:number,options?:CanvasRenderingContext2DSettings){
   if(canvas.width!==base.width)canvas.width=base.width;
   if(canvas.height!==base.height)canvas.height=base.height;
-  const ctx=canvas.getContext('2d')!;
+  const ctx=canvas.getContext('2d',options)!;
   ctx.resetTransform();
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -88,7 +88,6 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
 
   useEffect(()=>{
     const surface=ground.current!,overlay=labels.current!,land=map.current!;
-    const ctx=overlay.getContext('2d')!;
     const tip=probe.current!;
     let hits:Hit[]=[];
     let hover='',drawn=false,painted='';
@@ -101,7 +100,8 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         return [b.left-rect.left-1,b.top-rect.top-1,b.right-rect.left+1,b.bottom-rect.top+1];
       });
     };
-    const actual=terrain(surface,ctx,theme,mode,()=>orbit.redraw(),()=>warn(true));
+    const actual=terrain(surface,overlay,theme,mode,()=>orbit.redraw(),()=>warn(true));
+    const ctx=actual.overlay;
     const features=collection(()=>orbit.redraw(),()=>warn(true));
     const orbit=navigate(overlay,{
       motion:()=>motion(),
@@ -121,8 +121,8 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         if(actual.draw(view,roads)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
         scene.split=!!old.current;
-        const ink=old.current?sheet(old.current,overlay,view.ratio):ctx;
-        const today=now.current?sheet(now.current,overlay,view.ratio):undefined;
+        const ink=old.current?sheet(old.current,overlay,view.ratio,actual.inkOptions):ctx;
+        const today=now.current?sheet(now.current,overlay,view.ratio,actual.inkOptions):undefined;
         const {spots,history,periodTarget,modern,modernTarget}=features.render(ink,view,theme,scene,actual.altitude,today);
         hits=paintLabels(ink,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
         if(today){

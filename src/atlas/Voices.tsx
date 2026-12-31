@@ -219,7 +219,7 @@ export default function Voices({db,city,cities,intent}:Props) {
   const item=encounters[current.id];
   const source=typeof item.source==='number'?entry?.sources[item.source]:item.source;
   const plate=failed?<button className="atlas-switch" onClick={retry}>重试载入地方图版</button>:
-    entry?<LocalPhotograph key={current.id} db={db} city={current} lead={entry.photo}/>:<div className="blank-mount"/>;
+    <LocalPhotograph key={current.id} db={db} city={current} lead={entry?.photo} pending={!data}/>;
   const progress=<span>{n} / {cities.length*2} 句已拼</span>;
   useEffect(()=>stopJapaneseSpeech,[]);
   if(!city)return <div className="voices voice-home" data-city={current.id}>

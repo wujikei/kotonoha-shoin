@@ -50,6 +50,9 @@ adb -s emulator-5556 install --no-incremental -r .work/android/Kotonoha-dev.apk
 adb -s emulator-5556 shell am start -W -n jp.kotonoha.shoin.dev/jp.kotonoha.shoin.Shoin
 python -m pip install "websockets>=15"
 python scripts/verify-android.py emulator-5556
+python scripts/verify-android.py emulator-5556 --cross-city
 ```
 
 本地媒体检查逐张比对 365 张特写题图和 513 张影印与版画；正式包检查时省略 `--debug`。模拟器脚本验证分段取书和街区、FLAC 播放、跟读浮层返回、长书末页、版画、街道与馆藏菜单。录音权限、文件选择器、同签名升级保留记录和飞行模式冷启动另在系统界面检查。
+
+`--cross-city` 单独跑「同一句话」跨城路线，两轮共 18 次。报告切换后正文节点出现、原图挂载、图像解码后下一帧三个时刻（毫秒），包含地图飞行。要比较两个版本，用相同模拟器、屏幕、主题、动效和已装馆藏；软件模拟显卡与实机不能直接类比。

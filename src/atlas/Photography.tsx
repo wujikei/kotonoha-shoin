@@ -54,7 +54,7 @@ export function Photograph({db,photo,images,caption}:{db:Gazetteer;photo:Spot;im
   return <figure className="field-photo">
     <button className="photo-mount" onClick={()=>show(true)} aria-label={(missing?'联网看原片：':'放大图版：')+photo.name}>
       {missing?<Landmark photo={photo} city={town?.name??photo.name}/>:
-        <img src={imagePath(photo)} alt={photo.name} loading="lazy" decoding="async"/>}
+        <img src={imagePath(photo)} alt={photo.name} fetchPriority="high" decoding="async"/>}
       <span><Expand/>{missing&&'联网看原片'}{lot.length>1&&<small>{lot.length}</small>}</span>
     </button>
     {missing&&<a className="missing-plate" href="#vault/settings">当前显示地势 · 装入「{missing.title}」可离线看图</a>}

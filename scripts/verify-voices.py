@@ -59,10 +59,25 @@ with sync_playwright() as p:
     click('许可')
     expect(get('.voice-home li')).to_have_count(8)
     expect(get('.voice-home nav [aria-current]')).to_have_text('许可')
+    # A slow article must not block discovery of its album; the wrong lead must never flash up.
+    page.evaluate("""()=>{
+      const original=window.fetch;
+      window.fetch=async function(url,...args){
+        const path=String(url);
+        const result=original.call(this,url,...args);
+        if(path.endsWith('/atlas/field/27.json'))await new Promise(ready=>window.finishArticle=ready);
+        if(path.endsWith('/atlas/pictures/27.json')){await result;window.receivedAlbum=true}
+        return result;
+      };
+    }""")
     get('.voice-home li a[href$="/27100"]').click()
+    page.wait_for_function("window.finishArticle&&window.receivedAlbum",polling=80)
+    expect(get('.voice-open .field-photo img')).to_have_count(0)
+    page.evaluate("finishArticle()")
     expect(get('.voice-title h1')).to_have_text('快门以后的事')
     expect(get('.voice-parts [aria-pressed=true]')).to_contain_text('好友')
     expect(get('.voice-open .field-photo img')).to_be_visible()
+    expect(get('.voice-open .field-photo img')).to_have_attribute('src','/atlas/photo/754.jpg')
     expect(get('.voice-back .atlas-prose')).to_contain_text('日本桥')
     click('对听')
     a,b=tracks(2)[:2]

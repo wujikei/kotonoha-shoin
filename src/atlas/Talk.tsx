@@ -175,7 +175,7 @@ export function Talk({db,city,cities,topic}:Props) {
         </nav>
       </>}
     </div>
-    {entry?<LocalPhotograph key={current.id} db={db} city={current} lead={entry.photo}/>:!failed&&<div className="blank-mount"/>}
+    {!failed&&<LocalPhotograph key={current.id} db={db} city={current} lead={entry?.photo} pending={!data}/>}
     {failed&&<button className="atlas-switch" onClick={retry}>重试载入对话</button>}
     {city?entry&&<Dialogue city={city} prompt={entry.sentence} topic={topic} next={rest.length?next:queue[0]}/>:<div className="atlas-pad talk-list">
       <a className="talk-next" href={talkLink(topic,current.id)}>
