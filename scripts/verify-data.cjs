@@ -68,6 +68,23 @@ for(const text of repeatable){
 }
 const calls=require('../src/data/calls.json');
 const fronts=require('../src/atlas/fronts.json');
+const photographed=new Set();
+const localViews=new Set(Object.keys(fronts));
+for (const [id,front] of Object.entries(fronts)) {
+  assert(towns.has(id)&&front.credit&&front.license&&front.url&&front.page&&front.label,id);
+  assert.equal(readFileSync('public/atlas/fronts/'+front.name).length,front.bytes);
+}
+for (let n=1;n<=47;n++) {
+  const pid=String(n).padStart(2,'0');
+  for (const id of Object.keys(json('atlas/plates/'+pid))) localViews.add(id);
+  for (const row of json('atlas/pictures/'+pid)) photographed.add(row[4]);
+}
+for (const [id,name] of places) {
+  if (name.endsWith('市') && places.some(([ward,title])=>
+    ward.slice(0,2)===id.slice(0,2)&&title.startsWith(name+' ')&&photographed.has(ward))) photographed.add(id);
+  assert(localViews.has(id)||photographed.has(id),'No local photograph for '+name);
+}
+console.log('OK',places.length,'illustrated localities');
 assert.equal(Object.keys(exchanges).length,prefs.length);
 for(const [name,,,,id] of prefs){
   assert(fields[id],name+' needs a capital feature');
@@ -77,11 +94,7 @@ for(const [name,,,,id] of prefs){
   unique(lines.map(row=>row[0]),id+' exchange');
   for(const [jp,kana,zh] of lines)assert(labels.has(jp)&&kana&&zh,jp);
   assert.deepEqual(calls[id.slice(0,2)],[id,places.find(p=>p[0]===id)[1],lines[0][0]]);
-  const front=fronts[id];
-  if(front){
-    assert(front.credit&&front.license&&front.url&&front.page&&front.label,id);
-    assert.equal(readFileSync('public/atlas/fronts/'+front.name).length,front.bytes);
-  } else assert(json('atlas/pictures/'+id.slice(0,2)).some(p=>p[0]===fields[id].photo),id);
+  if(!fronts[id])assert(json('atlas/pictures/'+id.slice(0,2)).some(p=>p[0]===fields[id].photo),id);
 }
 for(const term of require('../src/data/saijiki.json')){
   for(const {photo} of term.leaves)assert(calls[photo.cid.slice(0,2)],photo.cid);

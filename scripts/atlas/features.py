@@ -158,8 +158,11 @@ def geo3x3(code):
 def photos(geo):
     records=[r for r in readcsv('find47.csv') if any((out/f"photo/{r['id']}.{suffix}").is_file() for suffix in ('jpg','png'))]
     assert records
-    # FIND/47 #196 is tagged at Fukushima prefectural headquarters. Mark the subject, not a guessed camera position.
-    subjects={'196':(139.90589,37.27369)}
+    # The source pins mark prefectural offices (#196) and an upstream reservoir (#4264), not the subjects.
+    subjects={
+        '196':(139.90589,37.27369),
+        '4264':(135.270000,34.876100),  # Sengari Dam: https://dambinran.damnet.or.jp/dams/japan/1467/
+    }
     coords=[subjects.get(r['id'],geo3x3(r['Geo3x3'])) for r in records]
     duplicates=Counter(coords)
     towns,off=geo.locate(coords)
