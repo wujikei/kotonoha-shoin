@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Download, Play, RotateCcw, Upload } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { readProfile, localDate } from '../lib/profile';
+import { mergeProfile } from '../lib/mergeProfile';
 import { BEZIER_PRESETS } from '../lib/easing';
 import { Dialog } from '../components/ui/Dialog';
 import type { StudyProfile } from '../types';
@@ -44,13 +45,58 @@ function Summary({ p }: { p:StudyProfile }) {
   return <p>{p.lessons.length} 课　·　{Object.keys(p.fsrsCards).length} 个词　·　{p.passagesRead.length} 篇读物　·　{p.stampedDates.length} 天打卡</p>;
 }
 
+function counts(p: StudyProfile) {
+  return [
+    ['完成课程', p.lessons.length],
+    ['掌握假名', p.kanaMastered.length],
+    ['复习卡', Object.keys(p.fsrsCards).length],
+    ['读完篇目', p.passagesRead.length],
+    ['收藏图书', p.favorites.length],
+    ['收藏地点', p.atlasPins.length],
+    ['书签', Object.values(p.bookmarks).reduce((n, pages) => n + pages.length, 0)],
+    ['风土听读', p.atlasLines.length],
+    ['城市接话', p.atlasReplies.length],
+    ['课外一句', p.echoes.length],
+    ['打卡天数', p.stampedDates.length],
+  ] as const;
+}
+
+function Comparison({ current, file, merged, merge }: {
+  current:StudyProfile; file:StudyProfile; merged:StudyProfile; merge:boolean;
+}) {
+  const a = counts(current), b = counts(file), c = counts(merged);
+  const losses = c.map(([,n],i)=>n-b[i][1]);
+  const result = merge ? merged : file;
+  return <>
+    <table aria-label="学习记录对照">
+      <thead><tr><th scope="col">项目</th><th scope="col">本机</th><th scope="col">备份</th>
+        <th scope="col">{merge?'合并后':'替换后'}</th></tr></thead>
+      <tbody>{(merge?c:b).map(([name,n], i) => (i<3 || a[i][1] || b[i][1]) ?
+        <tr key={name}>
+          <th scope="row">{name}</th><td>{a[i][1]}</td><td>{b[i][1]}</td>
+          <td data-loss={!merge && losses[i]>0}>{n}{!merge && losses[i]>0 && <small>失去 {losses[i]}</small>}</td>
+        </tr>:null)}</tbody>
+    </table>
+    <p aria-live="polite">接着学第 {result.currentLesson} 课 · {merge?
+      '保留本机的装帧与偏好。书签、收藏和学习记录合在一起，重复的只算一次。':
+      '备份将替换本机的记录和偏好。'}</p>
+    {!merge && losses.some(n=>n>0) && <p>表中另标了仅在本机、替换后会丢失的条目数。</p>}
+    {merge && <details><summary>同一条记录，保留哪份？</summary>
+      <p>同一课、同一本书取较后的步骤和页码，听辨取最高分。复习卡沿用最后一次复习的安排，错题按最近一次答错及之后的作答保留。积分、练习次数与今日时长取较大值，不相加。此前移除的收藏若仍在备份中，会重新出现。</p>
+    </details>}
+  </>;
+}
+
 function Backup() {
   const { profile, exportProfileJSON, importProfileJSON, resetProfile } = useStudy();
   const [raw,write] = useState('');
   const [preview,prepare] = useState<StudyProfile | 'clear' | null>(null);
   const [message,tell] = useState('');
   const [before,keep] = useState('');
+  const [merge, setMerge] = useState(true);
+  const [error, setError] = useState('');
   const picker = useRef<HTMLInputElement>(null);
+  const merged = preview && preview !== 'clear' ? mergeProfile(profile, preview) : null;
   function download() {
     const filename = '言の葉・学习记录-' + localDate() + '.json';
     if (pocket) return native('backup',{filename,json:exportProfileJSON()});
@@ -62,13 +108,20 @@ function Backup() {
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   function read(value: string) {
-    try { prepare(readProfile(value)); tell(''); }
+    try { prepare(readProfile(value)); setMerge(true); setError(''); tell(''); }
     catch { tell('这份记录的格式不完整，请选择从书院导出的 JSON 文件。当前记录没有改动。'); }
   }
   function apply() {
-    keep(exportProfileJSON());
+    const previous = exportProfileJSON();
     if (preview === 'clear') { resetProfile(); tell('已重置本机学习记录。'); }
-    else if (preview && importProfileJSON(JSON.stringify(preview))) { write(''); tell('已恢复备份。'); }
+    else if (merged && importProfileJSON(JSON.stringify(merge ? merged : preview))) {
+      write('');
+      tell(merge ? '已合并学习记录。' : '已恢复备份。');
+    } else {
+      setError('无法保存这份记录。本机记录没有改动，请检查可用空间。');
+      return;
+    }
+    keep(previous);
     prepare(null);
   }
   return <section className="backup">
@@ -93,15 +146,22 @@ function Backup() {
     <button className="text-link clear-record" onClick={()=>prepare('clear')}>重置本机记录</button>
     <div role="status">{message}{before && <button className="text-link" onClick={()=>{
       if (importProfileJSON(before)) {tell('已恢复操作前的记录。');keep('');}
+      else tell('本机无法保存，未能撤销。');
     }}><RotateCcw/>撤销</button>}</div>
-    {preview && <Dialog title={preview==='clear'?'重置学习记录？':'用这份备份替换记录？'} close={()=>prepare(null)}>
+    {preview && <Dialog title={preview==='clear'?'重置学习记录？':'导入学习记录'} close={()=>prepare(null)}>
       <div className="backup-check">
-        <strong>当前记录</strong><Summary p={profile}/>
-        {preview==='clear'?<p>学习进度、词本、收藏、书签与偏好都将清空，导入的电子书保留。可以先导出备份。</p>:
-          <><strong>导入后</strong><Summary p={preview}/><p>导入会替换当前记录，不会把两份进度相加。</p></>}
+        {preview==='clear'?<><strong>当前记录</strong><Summary p={profile}/>
+          <p>学习进度、词本、收藏、书签与偏好都将清空，导入的电子书保留。可以先导出备份。</p></>:merged && <>
+          <div className="choices">
+            <button aria-pressed={merge} onClick={()=>setMerge(true)}>合并进度</button>
+            <button aria-pressed={!merge} onClick={()=>setMerge(false)}>整份替换</button>
+          </div>
+          <Comparison current={profile} file={preview} merged={merged} merge={merge}/>
+          {error && <p role="alert">{error}</p>}
+        </>}
         <div className="button-row"><button className="text-link" onClick={download}>先导出当前记录</button>
           <button className="button-outline" onClick={()=>prepare(null)}>取消</button>
-          <button className="primary-action" onClick={apply}>{preview==='clear'?'确认重置':'确认替换'}</button></div>
+          <button className="primary-action" onClick={apply}>{preview==='clear'?'确认重置':merge?'确认合并':'确认替换'}</button></div>
       </div>
     </Dialog>}
   </section>;

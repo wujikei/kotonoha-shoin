@@ -8,7 +8,7 @@ export function localDate(d = new Date()) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
-function streak(dates: string[]) {
+export function streak(dates: string[]) {
   const date = new Date();
   const seen = new Set(dates);
   if (!seen.has(localDate(date))) date.setDate(date.getDate() - 1);

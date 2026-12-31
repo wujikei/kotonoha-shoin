@@ -14,6 +14,8 @@
 
 ## 手机上用
 
+电脑和手机各自保存进度。设置 → 记录备份 → 导出记录，在另一端「导入备份」。先预览两边的数量，默认合并去重；保留本机偏好，同一本书和同一课取较后位置，复习卡取最近一次复习。想原样搬到新设备，可选「整份替换」。确认后可在当前设置页撤销。导入的电子书需要单独传原文件。
+
 [Android 随身本 · 安装、迁移与构建](android/README.md)。一份签名 APK 可离线学完入门课、查词、读书、看地图。每个市区町村自带中心街区；各地大图、更细的山体和中心以外的街巷可按需装入原件 ZIP。开发用媒体包和手机馆藏 ZIP 不是同一种格式。
 
 ## 从仓库恢复
@@ -40,7 +42,7 @@ npm start
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
 - `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对《手袋を買いに》伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-catalog.py`、`verify-lantern.py`、`verify-imports.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-catalog.py`、`verify-lantern.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

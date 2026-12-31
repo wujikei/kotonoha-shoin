@@ -237,7 +237,14 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
     setReaderPrefs: patch,
     exportProfileJSON: () => JSON.stringify(profile, null, 2),
     importProfileJSON: raw => {
-      try { setProfile(readProfile(raw)); sound('chime'); return true; } catch { return false; }
+      try {
+        const next = readProfile(raw);
+        if (blocked.current && localStorage.getItem(STORAGE_KEY)) return false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        setProfile(next);
+      } catch { return false; }
+      sound('chime');
+      return true;
     },
     resetProfile: () => setProfile(emptyProfile()),
   };

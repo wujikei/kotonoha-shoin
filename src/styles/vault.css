@@ -44,7 +44,20 @@
 .backup details {margin:18px 0 8px}
 .backup summary,.timing summary {font:500 15px/2 var(--font-body);color:var(--ink-secondary)}
 .backup textarea {font:14px var(--font-mono);width:100%;min-height:100px;resize:vertical;border:1px solid var(--border-strong);padding:12px}
-.backup-check {padding:24px}
+.backup-check {padding:clamp(14px,4vw,24px)}
+.backup-check .choices button {flex:1;min-height:44px}
+.backup-check table {width:100%;margin-top:18px;font-size:14px;font-variant-numeric:tabular-nums}
+.backup-check :is(th,td) {padding:7px 4px;text-align:right;border-bottom:1px solid var(--border-hairline);font-weight:400}
+.backup-check th:first-child {text-align:left;color:var(--ink-secondary)}
+.backup-check :is(th,td):last-child {font-weight:600;background:var(--bg-subtle);padding-inline:9px}
+.backup-check td small {display:block;font:12px/1.5 var(--font-body)}
+.backup-check [data-loss=true] small,.backup-check [role=alert] {color:var(--accent-primary)}
+.backup-check .button-row {justify-content:flex-end}
+.backup-check .button-row .text-link {margin-right:auto}
+@media(max-width:510px) {
+  .backup-check .button-row {display:grid;grid-template-columns:auto 1fr}
+  .backup-check .button-row .text-link {grid-column:1/-1}
+}
 .backup-check strong {font:600 20px var(--font-display)}
 .backup [role=status],.clear-record {font-size:14px;color:var(--accent-primary)}
 .backup [role=status] button {margin-left:12px}
