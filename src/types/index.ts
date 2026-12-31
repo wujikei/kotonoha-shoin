@@ -2,7 +2,8 @@ export type ThemeId = 'washi' | 'glass' | 'ukiyo' | 'yozakura';
 
 export type FuriganaMode = 'all' | 'unknown' | 'hover' | 'none';
 
-export type JLPTLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+export const levels = ['N5','N4','N3','N2','N1'] as const;
+export type JLPTLevel = (typeof levels)[number];
 
 export type NavSection =
   | 'home'

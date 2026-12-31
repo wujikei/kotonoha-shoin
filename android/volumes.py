@@ -38,17 +38,19 @@ def add(archive, name, path, method=0):
         shutil.copyfileobj(stream, entry, 512 * 1024)
 
 
+def photo_partition():
+    return set(json.loads((ROOT / 'android/photos.json').read_bytes()))
+
+
 def selections():
     data = (ROOT / 'src/data/saijiki.json').read_text('utf-8')
     covers = set(re.findall(r'/atlas/photo/(\d+)\.', data))
     for name in ['AtlasIndex.tsx', 'trails.ts']:
         code = (ROOT / 'src/atlas' / name).read_text('utf-8')
         covers.update(re.findall(r"\['\d\d','(\d+)'\]", code))
-    # Keep the partition stable so a new walking route never invalidates the installed photo volume.
-    fixed = json.loads((ROOT / 'android/photos.json').read_bytes())
-    if not covers.issubset(fixed):
-        raise ValueError(f'Add the new frontispiece to android/photos.json: {covers - set(fixed)}')
-    return fixed
+    plates = json.loads((ROOT / 'src/data/lessonPlates.json').read_bytes())
+    covers.update(Path(p['picture']).stem for p in plates if p['picture'].startswith('/atlas/photo/'))
+    return sorted(photo_partition() | covers)
 
 
 def partition(covers):
@@ -83,7 +85,8 @@ def prepare():
     signatures = {}
     packs = []
     photos = selections()
-    parts = partition(photos)
+    # A new lesson or route can reuse a photograph without invalidating installed volumes.
+    parts = partition(photo_partition())
     for key, (title, detail) in PACKS.items():
         name = key + '.zip'
         target = OUTPUT / name

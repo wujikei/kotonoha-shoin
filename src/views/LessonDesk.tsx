@@ -1,20 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, Headphones, Mic, RotateCcw, Square, Volume2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { VoiceNotebook, type Phase } from '../components/japanese/VoiceNotebook';
 import { Dialog } from '../components/ui/Dialog';
 import { StrokeFigure } from '../components/japanese/StrokeFigure';
 import { speakJapanese, stopJapaneseSpeech, playTactileSound } from '../lib/audio';
+import clips from '../data/lessonClips.json';
 import cues from '../data/lessonsCues.json';
 import { segments } from '../data/sentenceParts';
 import { shuffle } from '../lib/quiz';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { lessonData, type Lesson } from '../data/lessonData';
+import { LessonPlate } from './LessonPlate';
 import { SEION_KANA } from '../data/kanaData';
 
 const names = ['认一认', '跟着读', '辨一辨', '选一选', '排一排'];
-const prints = [111654,97307,103244,111652,154142,143753,111643,152495,106962,680123,154138,161326,154129,106961,103266,123177,154158,680123,152477,150167,154180,120224,152502,159750,103269,
-  154162,154132,97307,126087,154190,154151,154149,154147,154155,111652,154172,154160,154159,54518,154189];
 
 function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
   const [active, select] = useState(0);
@@ -34,7 +34,7 @@ function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
       </button>)}
     </div>
     <div className="tile-notes" key={char}>
-      {kana ? <StrokeFigure char={char} paths={kana.strokesHira} /> : <img src={'/prints/' + prints[number - 1] + '.jpg'} alt="" />}
+      {kana ? <StrokeFigure char={char} paths={kana.strokesHira} /> : <LessonPlate number={number} />}
       <div>
         <button className="say-word" onClick={() => say(active)}><span lang="ja">{char}</span><Volume2 /></button>
         <p>{note}</p>
@@ -71,13 +71,30 @@ function Model({ lesson, number }: { lesson: Lesson; number: number }) {
   const [record,open] = useState(false);
   const [playing, play] = useState(0);
   const parts = segments(number,lesson.reading);
+  const starts = cues[lesson.reading as keyof typeof cues];
+  const beats = number <= 15;
+  const [solo,setSolo] = useState(-1);
+  const joined = (i:number) => ['停顿','延长'].includes(parts[i].meaning);
+  function isolate(i:number) {
+    stopJapaneseSpeech();
+    if (solo===i) return;
+    if (beats && joined(i)) {
+      listen(.72);
+      return;
+    }
+    const finish=()=>{setSolo(-1);highlight(-1);};
+    setSolo(i);
+    highlight(i);
+    const excerpt = beats ? undefined : clips[lesson.reading as keyof typeof clips][i];
+    speakJapanese(parts[i].reading === 'を' ? 'お' : parts[i].reading,{excerpt,onEnd:finish,onCancel:finish});
+  }
   function listen(rate: number) {
     stopJapaneseSpeech();
     if (playing===rate) return;
     play(rate);
     speakJapanese(lesson.reading, {
       rate, onCancel:()=>play(0), onEnd:()=>play(0),
-      cues:{starts:cues[lesson.reading as keyof typeof cues], mark:highlight},
+      cues:{starts, mark:highlight},
     });
   }
   const [reveal, setReveal] = useState(false);
@@ -85,11 +102,14 @@ function Model({ lesson, number }: { lesson: Lesson; number: number }) {
   const id = 'lesson-' + number;
   const saved = Boolean(profile.savedWords[id]);
   return <div className="model-layout">
-    <div className="model-sheet">
-      <img alt="" src={'/prints/' + prints[number - 1] + '.jpg'} />
+    <div className="model-sheet" data-long={lesson.model.length > 20}>
+      <LessonPlate number={number} />
       <div>
-        <p lang="ja" className={lesson.model.length > 14 ? 'sentence' : ''}>{lesson.model}</p>
-        <span lang="ja">{lesson.reading}</span>
+        <p lang="ja" className={lesson.model.length >= 10 ? 'sentence' : ''}>
+          {beats ? lesson.model : parts.map(({surface}, i) =>
+            <span key={i} data-now={mark === i}>{surface}</span>)}
+        </p>
+        {lesson.reading!==lesson.model&&<span lang="ja">{lesson.reading}</span>}
         <div className="flex gap-3 flex-wrap">
           {[1, 0.72].map(rate => <button key={rate} className="text-link" onClick={() => listen(rate)}>
             {playing===rate ? <><Square />停止</> : <><Volume2 />{rate === 1 ? '听示范' : '慢速'}</>}
@@ -97,14 +117,21 @@ function Model({ lesson, number }: { lesson: Lesson; number: number }) {
         </div>
       </div>
     </div>
-    <div className="hear-parts" data-beats={number<=15} role="list" aria-label={number<=15?'音拍':'句子结构'}>
-      {parts.map((part,i) => <div key={i} role="listitem" data-now={mark===i} style={{animationDelay:i*40+'ms'}}>
-        <span lang="ja">{part.surface}</span><small>{part.meaning}</small>
-      </div>)}
+    <div className="hear-tools">
+      <span>{beats ? parts.some((_,i)=>joined(i)) ? '点听单拍，停顿和长音随词听' : '点假名听单拍' : '点词组，重听这一段'}</span>
+      <button className="text-link" onClick={()=>{stopJapaneseSpeech();open(true);}}><Mic/>录下自己的读法</button>
     </div>
-    <button className="text-link" onClick={()=>{stopJapaneseSpeech();open(true);}}><Mic/>录下自己的读法</button>
+    <div className="hear-parts" data-beats={beats} role="group" aria-label={beats?'音拍':'句子结构'}>
+      {parts.map((part,i) => <button key={i} type="button" aria-pressed={solo===i} data-now={mark===i}
+        aria-label={(beats&&joined(i)?'慢听整词：':'听：')+part.surface+'，'+part.meaning}
+        onClick={()=>isolate(i)} style={{animationDelay:i*40+'ms'}}>
+        <span lang="ja">{part.surface}</span><small>{part.meaning}</small>
+      </button>)}
+    </div>
     {record&&<RepeatLesson lesson={lesson} close={()=>open(false)}/>}
-    <button className="model-gloss" onClick={() => setReveal(!reveal)} aria-expanded={reveal}>{reveal ? lesson.meaning : '想一想，再点开中文意思'}</button>
+    <button className="model-gloss" onClick={() => setReveal(!reveal)} aria-expanded={reveal}>
+      {reveal ? lesson.meaning : '想一想，再点开中文意思'}<ChevronLeft/>
+    </button>
     <p className="lesson-tip">{lesson.explain}</p>
     <button className="text-link" disabled={saved} onClick={() => enqueueCardToFSRS(id, {
       word: lesson.model, reading: lesson.reading, meaning: lesson.meaning, example: lesson.model, translation: lesson.explain,
@@ -177,8 +204,9 @@ export function LessonDesk({ number }: { number: number }) {
   const chapterDone = !modules[chapter] || modules[chapter].start === number + 1;
   const next = syllabus[number] ? number + 1 : 1;
   const needsAnswer = step >= 2;
+  const remember = useEffectEvent(setLesson);
   useEffect(() => {
-    if (step < 5) setLesson(number, step);
+    if (step < 5) remember(number, step);
     window.scrollTo({ top: 0, behavior: 'instant' });
     return stopJapaneseSpeech;
   }, [step, number]);
@@ -219,7 +247,7 @@ export function LessonDesk({ number }: { number: number }) {
             <button className="text-link" onClick={() => update(0)}><RotateCcw />重温本课</button>
           </div>}
         </div>
-        {step < 5 && <div className="lesson-actions">
+        {step < 5 && <div className="lesson-actions" role="group" aria-label="课内导航">
           {step ? <button className="text-link" onClick={() => update(step - 1)}><ArrowLeft />上一步</button>
             : <span>第 {step + 1} / 5 步</span>}
           <button className="primary-action" disabled={needsAnswer && !passed}

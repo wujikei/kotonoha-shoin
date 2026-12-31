@@ -3,7 +3,8 @@ import { ArrowRight, Check, Plus, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { speakJapanese } from '../lib/audio';
 import { currentRead, type Chapter, type Term } from './field';
-import { AskMonth, Bearings, sampleScene, type CompassSheet } from './Orientation';
+import { travelLines } from './phrases';
+import { AskMonth, Bearings, type CompassSheet } from './Orientation';
 import type { Normals } from './Weather';
 import { type City, type Gazetteer, useData } from './gazetteer';
 
@@ -36,6 +37,19 @@ function Test({sample,options,label,reading,solved,match}:{sample:string;options
       aria-pressed={pick===key} data-correct={done&&key===sample}>{text}{done&&key===sample&&<Check/>}</button>)}</div>
     <p aria-live="polite">{done?(pick===sample?'答对了。':'读作 ')+reading:pick?'再听一次，比较这几个词的发音。':''}</p>
   </div>;
+}
+
+function sampleScene(city:City,sheet:CompassSheet,climate:Normals){
+  const candidates=[1,2,6,10];
+  if(city.name.endsWith('町')||city.name.endsWith('市'))candidates.push(7);
+  if(sheet.paths.stations&&sheet.paths.stations[5]<2.5)candidates.push(0);
+  if(climate.snow!==null&&climate.snow>=40)candidates.push(4,4);
+  if(sheet.paths.nature?.[0].startsWith('m'))candidates.push(3);
+  if(Math.max(...climate.rain)>=2500)candidates.push(5);
+  if(city.name.includes('市'))candidates.push(9);
+  if(sheet.paths.sites?.[1].endsWith('寺'))candidates.push(11);
+  if(['47381','13421','46304','46303','13401','13402','13403','13404','13405','13406','13407','13408','13409','42383','42391','42382','42393','47382'].includes(city.id))return travelLines[8];
+  return travelLines[candidates[Number(city.id)%candidates.length]];
 }
 
 export function StudyPlace({db,city,entry,sheet}:{db:Gazetteer;city:City;entry?:Chapter;sheet?:CompassSheet}) {

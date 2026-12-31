@@ -9,8 +9,8 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { WritingPad } from '../components/japanese/WritingPad';
 import { License } from '../components/japanese/WordNotes';
-import { ListPager, SearchField, StudioHeading, levels } from '../components/ui/StudyTools';
-import type { KanjiEntry } from '../types';
+import { ListPager, SearchField, StudioHeading } from '../components/ui/StudyTools';
+import { levels, type KanjiEntry } from '../types';
 import '../styles/kanji.css';
 
 const tabs = { learn:'查字与书写', quiz:'熟语测验' };

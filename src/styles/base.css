@@ -1,7 +1,9 @@
 @font-face{font-family:Kotonoha;src:url(/fonts/kotonoha.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:Instrument Serif;src:url(/fonts/instrument.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Imprint;src:url(/fonts/imprint.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Titles;src:url(/fonts/titles.woff2) format("woff2");font-weight:400 800;font-display:swap}
 :root {
-  --font-serif-jp: Kotonoha, "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif SC", "Songti SC", SimSun, serif;
+  --font-serif-jp: Kotonoha, Titles, "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif SC", "Songti SC", SimSun, serif;
   --font-sans-jp: "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans SC","Microsoft YaHei",sans-serif;
   --font-editorial: "Instrument Serif", Georgia, serif;
   --font-mono: "SFMono-Regular",Consolas,monospace;
@@ -105,6 +107,12 @@ input::-webkit-search-cancel-button {cursor:pointer}
 .skip-nav:focus {transform:none}
 .content-rail {width:min(100% - var(--gutter)*2,1460px);margin-inline:auto}
 .app-shell {display:flex;flex-direction:column;min-height:100dvh}
+.masthead,.site-foot,.mobile-nav,.home>.feature,.practice-teaser {
+  --font-body:Imprint,system-ui,sans-serif;
+  --font-serif-jp:Kotonoha,Titles,serif;
+  --font-display:var(--font-serif-jp);
+  font-family:var(--font-body);
+}
 .app-shell main {flex:1}
 .masthead {position:sticky;top:0;z-index:40;background:var(--bg-canvas);border-bottom:1px solid var(--border-hairline)}
 .top-row,.wordmark,.main-nav,.top-actions,.mobile-nav,.site-foot,.section-title,.block-title,.studio-nav {display:flex;align-items:center}

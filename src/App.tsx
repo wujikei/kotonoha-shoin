@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { BookOpen, Bookmark, Map as AtlasIcon, CheckCheck, House, Layers3, Search, SlidersHorizontal } from 'lucide-react';
-import { StudyProvider, useStudy } from './context/StudyContext';
+import { StudyProvider } from './context/StudyProvider';
+import { useStudy } from './context/StudyContext';
 import { VOCAB_DECK } from './data/vocabData';
 import { getRoute, sections, studios, plate } from './data/navigation';
 import { stopJapaneseSpeech } from './lib/audio';
@@ -116,12 +117,15 @@ function Shell() {
     };
   }, [panel]);
 
+  const navigated = route.visit > 0;
   const page = section === 'atlas' || section === 'season' ? section : path+':'+route.visit;
   useLayoutEffect(() => {
     document.title = sections[section] + ' · 言の葉書院';
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    document.querySelector('main')?.focus({ preventScroll: true });
-  }, [page, section]);
+    if (navigated) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.querySelector('main')?.focus({ preventScroll: true });
+    }
+  }, [page, section, navigated]);
   useLayoutEffect(() => stopJapaneseSpeech, [route]);
 
   return <div className={'app-shell page-' + section}>

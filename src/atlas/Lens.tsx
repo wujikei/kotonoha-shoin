@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Maximize, Minus, Plus } from 'lucide-react';
 import './lens.css';
 
@@ -58,9 +58,10 @@ export function Lens({src,alt,turn,detail}:{
     const rect=box.current!.getBoundingClientRect();
     return [x-rect.left-rect.width/2,y-rect.top-rect.height/2];
   }
+  const updateBounds=useEffectEvent(measure);
   useLayoutEffect(()=>{
     const el=box.current!;
-    const observer=new ResizeObserver(measure);
+    const observer=new ResizeObserver(updateBounds);
     observer.observe(el);
     const wheel=(e:WheelEvent)=>{
       if(!frame.current)return;
@@ -69,7 +70,7 @@ export function Lens({src,alt,turn,detail}:{
     };
     el.addEventListener('wheel',wheel,{passive:false});
     return ()=>{observer.disconnect();el.removeEventListener('wheel',wheel);};
-  },[detail]);
+  },[]);
   useEffect(()=>{
     const navigate=(e:globalThis.KeyboardEvent)=>{
       if(!turn||!level.fit||e.defaultPrevented)return;

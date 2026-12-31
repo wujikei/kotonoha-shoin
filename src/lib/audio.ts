@@ -114,6 +114,15 @@ function trackURL(index: Record<string, string>, text: string) {
   return Object.hasOwn(index, text) ? '/voices/' + index[text] + (pocket ? '.flac' : '.wav') : undefined;
 }
 
+const extra = import.meta.glob<Record<string, string>>('../data/extraSpeech/*.json', { import:'default' });
+
+function extraSpeech(text:string) {
+  // Keep buckets in sync with scripts/sync-voices.py; only open one when a place or sentence is played.
+  let bucket=0;
+  for (const ch of text) bucket=(bucket*31+ch.codePointAt(0)!)&31;
+  return extra['../data/extraSpeech/'+bucket+'.json']();
+}
+
 let current: HTMLAudioElement | undefined;
 let currentSpeech = 0;
 let onCancel: (() => void) | undefined;
@@ -132,6 +141,7 @@ export function speakJapanese(
   text: string,
   options: {
     rate?: number;
+    excerpt?: string;
     pitch?: number;
     voiceIndex?: number;
     onEnd?: () => void;
@@ -223,8 +233,8 @@ export function speakJapanese(
     audio.onended = complete;
     audio.play().catch(synthesize);
   };
-  const direct = localSpeech(text);
+  const direct = options.excerpt ? '/voices/' + options.excerpt + (pocket ? '.flac' : '.wav') : localSpeech(text);
   if (direct) return play(direct);
   if (text.length > 40) return synthesize();
-  import('../data/extraSpeech.json').then(({default: words}) => play(trackURL(words, text)), synthesize);
+  extraSpeech(text).then(words => play(trackURL(words, text)), synthesize);
 }

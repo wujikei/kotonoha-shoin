@@ -6,9 +6,9 @@ import { getRoute } from '../data/navigation';
 import { textOf } from '../data/lines';
 import { useStudy } from '../context/StudyContext';
 import { InteractiveText } from '../components/japanese/InteractiveText';
-import { StudioHeading, levels } from '../components/ui/StudyTools';
+import { StudioHeading } from '../components/ui/StudyTools';
 import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
-import type { JLPTLevel, JLPTQuestion, MorphemeToken } from '../types';
+import { levels, type JLPTLevel, type JLPTQuestion, type MorphemeToken } from '../types';
 import '../styles/exam.css';
 
 const StarOrder = lazy(()=>import('../components/japanese/StarOrder'));

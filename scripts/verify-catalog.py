@@ -3,6 +3,8 @@ from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 import json,os
 base=os.getenv('KOTO_URL','http://127.0.0.1:4173/')
+total=len(json.loads(Path('src/data/editions.json').read_bytes()))
+assert total>=156
 with sync_playwright() as p:
     engine = getattr(p,os.getenv('KOTO_ENGINE','chromium'))
     browser=engine.launch(executable_path=os.getenv('KOTO_BINARY',engine.executable_path))
@@ -92,12 +94,12 @@ with sync_playwright() as p:
         goto('all')
         for w in [320,390,820,1440]:
             page.set_viewport_size({'width':w,'height':870})
-            for n in range(1,8):
+            for n in range(1,(total+19)//20+1):
                 if n==1:
                     goto('all/全部/1/covers')
                 else:
                     page.get_by_label('下一排书架',exact=True).click()
-                expect(page.locator('.stock-count span')).to_have_text(f'{(n-1)*20+1}–{min(n*20,136)} / 136 册')
+                expect(page.locator('.stock-count span')).to_have_text(f'{(n-1)*20+1}–{min(n*20,total)} / {total} 册')
                 page.evaluate('document.fonts.ready')
                 assert page.evaluate('document.body.scrollWidth<=innerWidth'),(w,n)
                 clipped=page.locator('.jacket:not(.block-print)').evaluate_all("""list=>list.flatMap(el=>{
@@ -108,6 +110,6 @@ with sync_playwright() as p:
                    b.getBoundingClientRect().right>box.right+1)
                    return [t.innerText]
                 return []})""")
-                if clipped:print('cut-off',w,n,clipped)
+                assert not clipped,('cut-off',w,n,clipped)
     print(engine.name,'catalog, chapter, search, variants, plate, vertical, bookmarks OK. Part:',entries)
     browser.close()

@@ -1,19 +1,11 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Headphones, Volume2 } from 'lucide-react';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
-import { link, unpack, useData, type Gazetteer, type Spot } from './gazetteer';
+import { link, useData, firstStations as first, type StationStop as Stop, type StationNames as Names, type Gazetteer, type Spot } from './gazetteer';
 import './rail.css';
 
-type Stop = [id:string, cid:string, kana:string, operator:string, lng:number, lat:number];
-export type Names = Record<string,Stop[]>;
-const first = ['日本橋','木幡','神戸','青海','府中','八幡','神代','桂川','大山寺','柏原','小倉','別府','穴太'];
 const order = (groups:Names)=>[...first,...Object.keys(groups).filter(n=>!first.includes(n))];
 const location = (db:Gazetteer,cid:string) => db.prefs[cid.slice(0,2)].name+'　'+db.byId.get(cid)!.name;
-
-export function compareRoute(data:Names,code?:string) {
-  const name=(code&&Object.keys(data).find(n=>data[n].some(s=>s[0]===code)))||first[0];
-  return data[name].map(([id,cid,kana,op,x,y])=>unpack('stations',[id,name,x,y,cid,'',kana,op,0]));
-}
 
 export function SourceLink({spot}:{spot:Spot}) {
   const {data}=useData<Record<string,string>>('railnotes/'+spot.cid.slice(0,2));

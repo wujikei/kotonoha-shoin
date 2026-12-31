@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Info, List, MapPin, Maximize2, Minimize2, Search, Settings2, Square, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { bookURL, companions, type Edition, type Book, type BookPage } from '../data/library';
@@ -217,9 +217,10 @@ function OpenBook({ book, edition, targetPage, origin, back }: ReaderProps & {ed
     highlight(word);
     if (scan && word) showOCR(true);
   };
+  const savePage = useEffectEvent(setBookPage);
   useEffect(() => {
     if (pending) return;
-    if (!visiting) setBookPage(book.id,page);
+    if (!visiting) savePage(book.id,page);
     window.scrollTo({top:0,behavior:'instant'});
     if (textRef.current) textRef.current.scrollLeft = 0;
     if (match) requestAnimationFrame(() => textRef.current?.querySelector('mark')?.scrollIntoView({block:'center',inline:'center'}));
@@ -428,7 +429,6 @@ export default function BookReader({ book, targetPage, origin, back }: ReaderPro
   const [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setFailed(false);
     binding(book,controller.signal).then(data => {
         if (!controller.signal.aborted) setEdition(data);
       }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
@@ -436,7 +436,7 @@ export default function BookReader({ book, targetPage, origin, back }: ReaderPro
   }, [book,attempt]);
   if (failed) return <div className="empty-shelf">
     <p>未能打开《{book.title}》，之前的进度还在。</p>
-    <button className="button-outline" onClick={() => retry(attempt+1)}>重新载入</button>
+    <button className="button-outline" onClick={() => {setFailed(false);retry(attempt+1);}}>重新载入</button>
     <a href="#reading">返回书架</a>
   </div>;
   if (!edition) return <div className="loading-paper" role="status">正在打开《{book.title}》…</div>;

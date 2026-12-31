@@ -5,16 +5,20 @@ import { speakJapanese } from '../../lib/audio';
 import { License, WordNotes } from './WordNotes';
 import { type Definition, lookUp } from '../../lib/lookup';
 
-export function Dictionary({ query, scan = false, sentence = '', compact = false, quiet = false }: {
+type DictionaryProps = {
   query: string; scan?: boolean; sentence?: string; compact?: boolean; quiet?:boolean;
-}) {
+};
+
+export function Dictionary(props: DictionaryProps) {
+  return <Results key={[props.scan, props.quiet, props.query].join(':')} {...props} />;
+}
+
+function Results({ query, scan = false, sentence = '', compact = false, quiet = false }: DictionaryProps) {
   const { profile, enqueueCardToFSRS } = useStudy();
   const [items, update] = useState<Definition[]>([]);
   const [status, setStatus] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    update([]);
-    setStatus('');
     const timer = setTimeout(() => {
       if(!quiet)setStatus('正在查词…');
       lookUp(query,scan,controller.signal).then(matches => {

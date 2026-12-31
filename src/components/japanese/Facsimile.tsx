@@ -61,7 +61,7 @@ const positions = { spread:'对开', right:'右页', left:'左页' };
 export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; n:number; includeText:boolean; toggle:()=>void; quiet:boolean }) {
   const scan = book.scan!;
   const story = !quiet && pictureStories.find(s=>s.original===book.id);
-  const dimensions = [scan.width,scan.height];
+  const {width:imageWidth,height:imageHeight} = scan;
   const hasOCR = book.id === 'bunsho';
   const frame = useRef<HTMLDivElement>(null);
   const [width, resize] = useState(0);
@@ -72,28 +72,22 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
   const anchor = useRef({ x:.5,y:.5 });
   const src = '/facsimile/' + book.id + '/' + String(n).padStart(3,'0') + '.jpg';
   const numbers = hasOCR && n >= 11 && n <= 156 ? [n*2-22,n*2-21].filter(i=>i>0 && i<=290) : [];
-  const fit = (mode:View) => {
-    const el = frame.current;
-    if (!el) return;
-    if (mode==='spread') {
-      resize(Math.floor(Math.min(el.clientWidth,el.clientHeight*dimensions[0]/dimensions[1])));
-    } else if (mode!=='detail') {
-      resize(Math.round(el.clientWidth*2));
-    }
-  };
   useLayoutEffect(()=>{
     if (view==='detail') return;
     const el = frame.current!;
-    const observer = new ResizeObserver(()=>fit(view));
+    const fit = () => resize(view === 'spread'
+      ? Math.floor(Math.min(el.clientWidth, el.clientHeight * imageWidth / imageHeight))
+      : Math.round(el.clientWidth * 2));
+    const observer = new ResizeObserver(fit);
     observer.observe(el);
-    fit(view);
+    fit();
     return ()=>observer.disconnect();
-  },[view]);
+  },[view,imageWidth,imageHeight]);
   useLayoutEffect(()=>{
     const el=frame.current!;
     const p = view==='detail' ? anchor.current : {x:view==='left'?.25:view==='right'?.75:.5,y:0};
-    el.scrollTo(width*p.x-el.clientWidth/2, width*dimensions[1]/dimensions[0]*p.y-el.clientHeight/2);
-  },[view,width,n]);
+    el.scrollTo(width*p.x-el.clientWidth/2, width*imageHeight/imageWidth*p.y-el.clientHeight/2);
+  },[view,width,n,imageWidth,imageHeight]);
   const scale = (factor:number, x?:number, y?:number)=>{
     const el=frame.current!;
     const image=el.querySelector('img')!.getBoundingClientRect();
@@ -101,8 +95,8 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
     anchor.current={x:((x ?? box.left+el.clientWidth/2)-image.left)/image.width,
       y:((y ?? box.top+el.clientHeight/2)-image.top)/image.height};
     const next=Math.round(width*factor);
-    if (next<=Math.min(el.clientWidth,el.clientHeight*dimensions[0]/dimensions[1])) select('spread');
-    else {select('detail');resize(Math.min(next,dimensions[0]));}
+    if (next<=Math.min(el.clientWidth,el.clientHeight*imageWidth/imageHeight)) select('spread');
+    else {select('detail');resize(Math.min(next,imageWidth));}
   };
   const grab = (e:PointerEvent<HTMLDivElement>)=>{
     if (e.pointerType!=='mouse'||view==='spread'||e.button!==0) return;
@@ -118,12 +112,12 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
       </div>
       <div>
         <button className="icon-button" aria-label="缩小图版" disabled={view==='spread'} onClick={()=>scale(1/1.5)}><Minus/></button>
-        <output>{Math.round(width/dimensions[0]*100)}%</output>
-        <button className="icon-button" aria-label="放大图版" disabled={width>=dimensions[0]} onClick={()=>scale(1.5)}><Plus/></button>
+        <output>{Math.round(width/imageWidth*100)}%</output>
+        <button className="icon-button" aria-label="放大图版" disabled={width>=imageWidth} onClick={()=>scale(1.5)}><Plus/></button>
       </div>
       {hasOCR && <button className="text-link" aria-pressed={includeText} onClick={toggle}>{includeText?'隐藏识别文字':'显示识别文字'}</button>}
     </div>
-    <div className="scan-stage" ref={frame} data-view={view} onPointerDown={grab} style={{aspectRatio:dimensions.join('/')}}
+    <div className="scan-stage" ref={frame} data-view={view} onPointerDown={grab} style={{aspectRatio:imageWidth+'/'+imageHeight}}
       onPointerMove={e=>{
         if (!drag.current) return;
         const {left,top,x,y}=drag.current;
@@ -131,7 +125,7 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
       }} onLostPointerCapture={()=>{drag.current=null;}}
       onDoubleClick={e=>view==='spread'?scale(2.35,e.clientX,e.clientY):select('spread')}>
       <img src={src} key={n} alt={'《'+book.title+'》'+scan.year+' 年版，第 '+n+' 幅'} draggable={false}
-        style={{width:width+'px'}} width={dimensions[0]} height={dimensions[1]} decoding="async"
+        style={{width:width+'px'}} width={imageWidth} height={imageHeight} decoding="async"
         onLoad={()=>{ready(n);fail(false);}} onError={()=>fail(true)}/>
       {loaded!==n && <span role="status">{failed?'影印图未能载入。':'正在展开第 '+n+' 幅…'}</span>}
     </div>

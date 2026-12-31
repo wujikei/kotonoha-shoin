@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#faf7ef" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/imprint.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/kotonoha.woff2" as="font" type="font/woff2" crossorigin />
     <title>言の葉・書院 | 日语学习与原文阅读</title>
     <script>
       let customCover = false;
@@ -13,6 +15,11 @@
         customCover = !!covers?.[t];
         if (['washi','glass','ukiyo','yozakura'].includes(t)) document.documentElement.dataset.theme = t;
       } catch {}
+      const firstFont = document.createElement('link');
+      const faces = { washi:'shu', ukiyo:'kaisei', glass:'zen', yozakura:'nocturne' };
+      firstFont.rel = 'preload'; firstFont.as = 'font'; firstFont.crossOrigin = 'anonymous';
+      firstFont.href = '/fonts/' + faces[document.documentElement.dataset.theme] + '.woff2';
+      document.head.append(firstFont);
       if (!customCover && (!location.hash || location.hash === '#home')) {
         const l = document.createElement('link');
         l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';

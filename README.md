@@ -2,7 +2,7 @@
 
 给中文使用者的日语学习书院。从第一行假名，到一部有地图、图版和注释的日文小说。
 
-- **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。
+- **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。课文配有可放大的图版：点假名听单拍，点词组重听原句中的这一段。
 - **藏书阁**：156 部馆藏，含全本、绘本与影印本。另有分级导读。可在正文点词，横排或竖排阅读，书签留在本机。亦可自行导入 TXT 和 EPUB。
 - **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。
 - **四种装帧**：和纸、浮世绘、夜樱、硝子。换主题不换学习记录。
@@ -13,7 +13,7 @@
 
 ## 从仓库恢复
 
-原始扫描、照片、音频和地形等二进制资源在本仓库的 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1) 资源卷中。Git 保存源代码、编辑稿、文字、索引、来源和逐文件 SHA-256 清单。仅下载 GitHub 的 Source code.zip 不包含这些大文件。
+原始扫描、照片、音频和地形等二进制资源在本仓库的 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1) 资源卷中。Git 保存源代码、编辑稿、文字、索引、来源和逐文件 SHA-256 清单。恢复最新版请从 `main` 克隆；`media-v1` 是原件库，不是最新版源码。GitHub 的 Source code.zip 不包含这些大文件。
 
 用 Node.js 24、npm、GitHub CLI 和有权读取本仓库的 GitHub 账号，在终端依次运行：
 
@@ -34,8 +34,8 @@ npm start
 ## 验证
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
-- `node scripts/verify-data.cjs` 检查路线、城市与书籍引用；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-catalog.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-catalog.py`、`verify-imports.py`、`verify-calendar.py`、`verify-search.py`、`verify-trails.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

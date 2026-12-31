@@ -24,13 +24,12 @@ export function WordNotes({ id }: { id: string }) {
   useEffect(() => {
     if (!open || notes) return;
     const abort = new AbortController();
-    setError(false);
     loadIndex<Record<string,Notes>>('notes-' + Number(id)%256,abort.signal).then(data => {
       if (!abort.signal.aborted) update(data[id]);
     }).catch(() => { if (!abort.signal.aborted) setError(true); });
     return () => abort.abort();
   }, [id,open,notes]);
-  return <details className="word-notes" onToggle={e => toggle(e.currentTarget.open)}>
+  return <details className="word-notes" onToggle={e => { setError(false); toggle(e.currentTarget.open); }}>
     <summary>展开用法与辨析</summary>
     {!notes && <p role="status">{error ? '没有打开批注，请收起后重试。' : '读取中…'}</p>}
     {notes?.variant && <>
@@ -53,7 +52,7 @@ export function WordNotes({ id }: { id: string }) {
 export function ChineseIndex({ input, choose }: { input: string; choose: (s: string) => void }) {
   const { profile, enqueueCardToFSRS } = useStudy();
   const [keys,setKeys] = useState<string[]>([]);
-  const [result, setResult] = useState<Contrast>();
+  const [match, setMatch] = useState<{term:string; value?: Contrast}>();
   const [status, setStatus] = useState('');
   const term = input.trim();
   useEffect(() => {
@@ -66,19 +65,19 @@ export function ChineseIndex({ input, choose }: { input: string; choose: (s: str
   const options = term ? keys.filter(k => k !== term && k.includes(term)).slice(0,10) :
     ['我','喜欢','今天','看','借','知道','开','下雨','先生','没关系','方便','学习'];
   useEffect(() => {
-    setResult(undefined);
-    if (!keys.length) return;
-    setStatus(term && !keys.includes(term) ? '没有完全一致的词条，试试其他说法。' : '');
     if (!keys.includes(term)) return;
     const controller = new AbortController();
     loadIndex<Record<string,Contrast>>('cn-' + wordBucket(term)%128,controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult(data[term]);
-    }).catch(() => { if (!controller.signal.aborted) setStatus('辨析未能载入，请重试。'); });
+      if (!controller.signal.aborted) setMatch({term,value:data[term]});
+    }).catch(() => { if (!controller.signal.aborted) setMatch({term}); });
     return () => controller.abort();
   }, [keys,term]);
+  const result = term === match?.term ? match.value : undefined;
+  const notice = status || (keys.length && term && !keys.includes(term) ? '没有完全一致的词条，试试其他说法。' :
+    term === match?.term && !result ? '辨析未能载入，请重试。' : '');
   return <div className="definitions">
     {!term && <p>想说「方便」，是交通便利，还是时间合适？输入一个中文词，比较日语说法。</p>}
-    {status && <p role="status">{status}</p>}
+    {notice && <p role="status">{notice}</p>}
     {result && <>
       <p className="compare-lead">{result[0]}</p>
       {result[1].map(([word,reading,note,register,example],i) => {

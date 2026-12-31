@@ -27,7 +27,6 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'vendor-motion', test: /node_modules[\\/]motion/ },
-            { name: 'vendor-dnd', test: /node_modules[\\/]@dnd-kit/ },
             { name: 'vendor-ui', test: /node_modules[\\/](lucide-react|@number-flow|liquid-glass-react|bezier-easing)/ },
             { name: 'corpus-literature', test: /src[\\/]data[\\/](literatureCorpus|curatedBooklistData)/ },
           ],

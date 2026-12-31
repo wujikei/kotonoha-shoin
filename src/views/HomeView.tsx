@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { useReviewTime } from '../lib/useReviewTime';
 import { useStudy } from '../context/StudyContext';
 import { syllabus } from '../data/syllabus';
 import { practiceOrder, plate } from '../data/navigation';
@@ -12,13 +13,14 @@ export function HomeView() {
   const lesson = syllabus[profile.currentLesson - 1] ? profile.currentLesson : 1;
   const started = Boolean(profile.lessons.length || profile.lessonSteps[lesson] !== undefined);
   const done = profile.lessons.length === syllabus.length;
-  const due = Object.values(profile.fsrsCards).filter(c => c.due <= Date.now()).length;
+  const now = useReviewTime(profile.fsrsCards);
+  const due = Object.values(profile.fsrsCards).filter(c => c.due <= now).length;
   const shelf = useRef<HTMLDivElement>(null);
   const [visible, show] = useState(false);
   useEffect(() => {
     const obs = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { show(true); obs.disconnect(); }
-    }, { rootMargin: '180px' });
+    }, { rootMargin: '72px 0px' });
     obs.observe(shelf.current!);
     return () => obs.disconnect();
   }, []);

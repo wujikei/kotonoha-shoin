@@ -71,6 +71,15 @@ export function unpack(topic:Topic,[id,name,lng,lat,cid,kind,kana,detail,rank,da
   return {topic,id,name,lng,lat,cid,kind,kana,detail,rank,date,camera,format,x,y};
 }
 
+export type StationStop = [id:string, cid:string, kana:string, operator:string, lng:number, lat:number];
+export type StationNames = Record<string,StationStop[]>;
+export const firstStations = ['日本橋','木幡','神戸','青海','府中','八幡','神代','桂川','大山寺','柏原','小倉','別府','穴太'];
+
+export function compareRoute(data:StationNames,code?:string) {
+  const name=(code&&Object.keys(data).find(n=>data[n].some(s=>s[0]===code)))||firstStations[0];
+  return data[name].map(([id,cid,kana,op,x,y])=>unpack('stations',[id,name,x,y,cid,'',kana,op,0]));
+}
+
 export function link(city?:string,layer:Layer='places',detail?:string|number) {
   return '#atlas'+(city?'/'+city:layer!=='places'?'/all':'')+
     (layer==='places'?'':'/'+layer+(detail?'/'+detail:''));

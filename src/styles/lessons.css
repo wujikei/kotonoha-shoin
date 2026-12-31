@@ -64,29 +64,49 @@
 .sound-tiles button[aria-pressed=true] {background:var(--accent-primary-soft);color:var(--accent-primary);border-color:currentColor}
 .sound-tiles button:hover {border-color:var(--accent-primary)}
 .tile-notes {display:flex;align-items:center;gap:34px;animation:arrive .45s var(--ease-atelier)}
-.tile-notes img {width:35%;max-height:205px;object-fit:cover}
+.tile-notes>.lesson-picture {width:35%;height:clamp(148px,15vw,205px);flex-shrink:0}
+.lesson-picture {position:relative;overflow:hidden;display:grid;place-items:stretch;isolation:isolate;background:var(--bg-subtle)}
+.lesson-picture img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .75s var(--ease-atelier)}
+.lesson-picture svg {position:absolute;bottom:6px;right:6px;width:25px;height:25px;padding:5px;color:white;background:#13191ec4;border-radius:2px}
+@media(hover:hover){.lesson-picture:hover img {transform:scale(1.065)}}
+.lesson-case .reading-aloud {display:flex;gap:9px;align-items:center;min-height:40px;text-align:left;color:var(--accent-primary);font:600 clamp(17px,1.6vw,21px)/1.55 var(--font-display)}
+.lesson-case .reading-aloud svg {flex-shrink:0}
+.lesson-case .plate-label {max-height:34dvh;padding-top:8px}
+.lesson-case .plate-label p {font-size:15px;line-height:1.8;max-width:48em;color:var(--ink-primary)}
+.lesson-case .plate-label small {display:block;margin:6px 0;font-size:12px;line-height:1.6;color:var(--ink-secondary)}
+.lesson-case .plate-label small a {text-decoration:underline;text-underline-offset:.26em}
+.lesson-case .plate-label>a {min-height:40px;color:var(--accent-primary)}
 .say-word {display:flex;align-items:center;text-align:left;gap:16px;font:600 32px/1.55 var(--font-display)}
 .say-word svg {width:22px;color:var(--accent-primary)}
-.say-word:hover,.tile-notes a,.model-sheet button:hover,.mini-check p b {color:var(--accent-primary)}
-.tile-notes p {font-size:16px;line-height:1.8;margin-top:8px}
-.tile-notes a {margin-top:12px}
+.say-word:hover,.tile-notes>div a,.model-sheet button:hover,.mini-check p b {color:var(--accent-primary)}
+.tile-notes>div p {font-size:16px;line-height:1.8;margin-top:8px}
+.tile-notes>div a {margin-top:12px}
 .lesson-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:22px;border-top:1px solid var(--border-hairline)}
 .lesson-actions>span {font-size:14px;color:var(--ink-muted)}
 .lesson-actions .primary-action {min-width:146px;justify-content:space-between}
 .model-sheet {display:grid;grid-template-columns:39% 1fr;gap:32px;align-items:center}
-.model-sheet img {width:100%;aspect-ratio:1.22;object-fit:cover}
-.model-sheet p {font:600 clamp(34px,3.3vw,56px)/1.4 var(--font-display);text-wrap:balance}
-.model-sheet .sentence {font-size:26px}
-.model-sheet span {font:500 18px/1.8 var(--font-display);display:block;margin:8px 0 18px;color:var(--ink-secondary)}
-.hear-parts {display:flex;align-items:stretch;gap:14px 6px;flex-wrap:wrap;margin-top:24px}
-.hear-parts>div {display:grid;place-items:center;gap:4px;animation:phrase-in .5s var(--ease-atelier) both}
+.model-sheet>.lesson-picture {width:100%;aspect-ratio:1.22}
+.model-sheet>div p {font:600 clamp(34px,3.3vw,56px)/1.4 var(--font-display);text-wrap:balance}
+.model-sheet .sentence {font-size:clamp(24px,2.15vw,30px)}
+.model-sheet>div p span {display:inline-block;transition:color .14s}
+.model-sheet>div p [data-now=true] {color:var(--accent-primary)}
+.model-sheet>div>span {line-break:strict;text-wrap:pretty;font:500 18px/1.8 var(--font-display);display:block;margin:8px 0 18px;color:var(--ink-secondary)}
+.hear-tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:22px;border-top:1px solid var(--border-hairline);padding-top:9px}
+.hear-tools>span {font-size:13px;color:var(--ink-muted)}
+.hear-tools button {font-size:14px;color:var(--accent-primary);min-height:44px}
+.hear-parts {display:flex;align-items:stretch;gap:14px 6px;flex-wrap:wrap;margin-top:3px}
+.hear-parts>button {display:grid;min-width:42px;place-items:center;gap:4px;animation:phrase-in .5s var(--ease-atelier) both}
 .hear-parts span {border-bottom:2px solid var(--border-strong);padding:2px 10px;width:100%;text-align:center;font:600 clamp(18px,1.4vw,21px)/1.7 var(--font-display)}
+@media(hover:hover){.hear-parts button:hover span {border-color:var(--accent-primary);color:var(--accent-primary)}}
 .hear-parts small {letter-spacing:.045em;color:var(--ink-secondary);font-size:13px}
 .hear-parts[data-beats=true] span {font-size:24px;min-width:55px}
 .hear-parts [data-now=true] span {border-color:currentColor;background:var(--accent-primary-soft);color:var(--accent-primary)}
 .hear-parts [data-now=true] small {color:var(--accent-primary)}
 @keyframes phrase-in {from {opacity:0;transform:translateX(-8px)}}
-.model-gloss {width:100%;background:var(--bg-subtle);padding:14px 20px;text-align:left;margin:24px 0 14px}
+.model-gloss {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:var(--bg-subtle);padding:14px 20px;text-align:left;margin:24px 0 14px}
+.model-gloss svg {width:17px;transform:rotate(-90deg);transition:transform .3s var(--ease-atelier)}
+.model-gloss[aria-expanded=true] svg {transform:rotate(90deg)}
+.model-gloss[aria-expanded=true] {background:var(--accent-primary-soft);color:var(--accent-primary)}
 .model-gloss:hover {color:var(--accent-primary)}
 .model-layout>.text-link {margin-top:14px;color:var(--accent-primary)}
 .mini-check h2,.course-done h2 {font:600 clamp(22px,2.2vw,34px)/1.55 var(--font-display)}
@@ -127,6 +147,18 @@
   .tile-notes {gap:18px}
   .model-sheet {gap:22px}
 }
+@media (max-width:900px) {
+  .app-shell:has(.lesson-desk .lesson-actions) .mobile-nav {display:none}
+  .app-shell:has(.lesson-desk .lesson-actions) main {min-height:calc(100dvh - var(--bar) - 90px)}
+  .page-learn .route-body:has(.lesson-desk) {animation:none}
+  .lesson-desk .lesson-actions {
+    position:fixed;z-index:35;inset:auto 0 0;background:var(--bg-canvas);
+    padding:8px var(--gutter) calc(8px + env(safe-area-inset-bottom));
+  }
+  .lesson-desk .lesson-actions .text-link {min-height:44px}
+  .lesson-desk .lesson-stage :is(button,a):not(dialog *) {scroll-margin-block:76px}
+  .lesson-case .plate-label p {font-size:14px;line-height:1.65}
+}
 @media (max-width:760px){
   .chapter-index {grid-template-columns:repeat(4,minmax(0,1fr))}
   .chapter-index a {font-size:clamp(12px,3.08vw,14px);padding:9px 2px}
@@ -164,15 +196,18 @@
   .long-tiles button span {font-size:clamp(12px,3.25vw,15px)}
   .tile-notes {gap:15px}
   .stroke-figure>svg {width:clamp(94px,29vw,132px)}
-  .tile-notes p {font-size:14px}
-  .tile-notes a {font-size:12px;gap:3px;margin-top:3px}
-  .tile-notes img {width:30%;height:130px}
+  .tile-notes>div p {font-size:14px}
+  .tile-notes>div a {font-size:12px;gap:3px;margin-top:3px}
+  .tile-notes>.lesson-picture {width:31%;height:130px}
   .say-word {font-size:24px;gap:8px}
   .model-sheet {gap:16px;grid-template-columns:31% 1fr}
-  .model-sheet p,.model-sheet .sentence {font-size:22px}
-  .model-sheet img {height:100%;max-height:240px}
-  .model-sheet span {font-size:15px;margin:8px 0}
-  .hear-parts {margin-top:14px;gap:9px 4px}
+  .model-sheet>div p,.model-sheet .sentence {font-size:clamp(20px,5.6vw,25px)}
+  .model-sheet .sentence {line-height:1.52}
+  .model-sheet>.lesson-picture {height:100%;max-height:240px;min-height:112px;aspect-ratio:auto}
+  .model-sheet>div>span {font-size:15px;margin:8px 0}
+  .hear-tools {margin-top:14px;padding-top:3px}
+  .hear-tools button,.hear-tools>span {font-size:13px}
+  .hear-parts {margin-top:0;gap:9px 4px}
   .hear-parts span {font-size:15px;padding:2px 4px}
   .hear-parts[data-beats=true] span {font-size:19px;min-width:34px}
   .hear-parts small {font-size:12px}
@@ -180,8 +215,11 @@
   .check-options button,.puzzle-pieces button,.tile-tray button {font-size:19px;padding:12px 14px}
   .tile-tray {margin-top:10px}
   .tile-tray i {width:42px;height:50px}
-  .lesson-actions {padding-top:16px}
   .lesson-actions .primary-action {min-width:128px}
+}
+@media (max-width:520px) {
+  .model-sheet[data-long=true] {grid-template-columns:minmax(0,1fr);gap:13px}
+  .model-sheet[data-long=true]>.lesson-picture {height:clamp(115px,37vw,170px)}
 }
 @media (max-width:415px){
   .chapter-index {grid-template-columns:repeat(2,1fr)}

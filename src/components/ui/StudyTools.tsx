@@ -1,8 +1,5 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import type { JLPTLevel } from '../../types';
-
-export const levels: JLPTLevel[] = ['N5','N4','N3','N2','N1'];
 
 export function StudioHeading<T extends string>({ title, ja, tabs, current, choose }: {
   title: string; ja: string; tabs: Record<T, string>; current: T; choose: (key: T) => void;

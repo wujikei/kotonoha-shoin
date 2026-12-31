@@ -1,3 +1,18 @@
+.plate-label>div{min-width:0;overflow-wrap:anywhere}
+.plate-label{max-height:30dvh;overflow:auto}
+.fudoki-lightbox{width:min(96vw,1680px);max-height:96dvh}
+.fudoki-lightbox .dialog-head{padding:8px 15px 8px 24px}
+.fudoki-lightbox .dialog-head h2{font-size:19px}
+.plate-label{display:flex;gap:15px;align-items:center;padding:15px 22px;justify-content:space-between;font-size:14px}
+.plate-label p{color:var(--ink-secondary);font-size:13px}
+.plate-label>a{display:inline-flex;gap:7px;align-items:center;flex-shrink:0}
+.plate-label svg{width:17px}
+.plate-label a:hover{color:var(--accent-primary)}
+@media(max-width:740px),(max-width:900px) and (orientation:portrait){
+  .plate-label{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 16px}
+  .fudoki-lightbox .dialog-head{padding:8px}
+  .fudoki-lightbox .dialog-head h2{font-size:16px}
+}
 .paper-dialog.fudoki-lightbox>div{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:96dvh}
 .print-lens{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#10151b;color:#f9f4ec}
 .zoom-window{overflow:hidden;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;outline-offset:-3px}

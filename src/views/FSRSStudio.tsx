@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronRight, Plus, Volume2 } from 'lucide-react';
 import { VOCAB_DECK, PITCH_MINIMAL_PAIRS } from '../data/vocabData';
 import { getRoute } from '../data/navigation';
-import type { FSRSRating, JLPTLevel, MorphemeToken, SavedWord, VocabItem } from '../types';
+import { levels, type FSRSRating, type JLPTLevel, type MorphemeToken, type SavedWord, type VocabItem } from '../types';
+import { useReviewTime } from '../lib/useReviewTime';
 import { useStudy } from '../context/StudyContext';
 import { createNewFSRSCard, previewFSRSOptions, sampleForgettingCurve } from '../lib/fsrs';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { loadIndex, type Definition } from '../lib/lookup';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { InteractiveText } from '../components/japanese/InteractiveText';
-import { ListPager, SearchField, StudioHeading, levels } from '../components/ui/StudyTools';
+import { ListPager, SearchField, StudioHeading } from '../components/ui/StudyTools';
 import '../styles/review.css';
 
 type Item = SavedWord & { id: string; detail?: VocabItem };
@@ -194,7 +195,7 @@ function AccentLab() {
   </div>;
 }
 
-function ReviewSide({ item, after }: { item: Item; after: string }) {
+function ReviewSide({ item, after, now }: { item: Item; after: string; now: number }) {
   const { profile, setDesiredRetention } = useStudy();
   const goal = Math.round(profile.desiredRetention * 100);
   const card = profile.fsrsCards[item.id];
@@ -202,7 +203,7 @@ function ReviewSide({ item, after }: { item: Item; after: string }) {
     <h2>今日复习</h2>
     <div className="review-counts">
       <div><b>{profile.todayReviews}</b>已答</div>
-      <div><b>{Object.values(profile.fsrsCards).filter(c => c.due <= Date.now()).length}</b>待复习</div>
+      <div><b>{Object.values(profile.fsrsCards).filter(c => c.due <= now).length}</b>待复习</div>
     </div>
     {after && <p role="status">{after}</p>}
     {card?.lastReview ? <div>
@@ -226,10 +227,11 @@ function Review({ items, selected, start, changeTab }: {
   items: Item[]; selected: string; start: (id?: string) => void; changeTab: (t: Tab) => void;
 }) {
   const { profile, gradeFSRSCard, knownBases } = useStudy();
+  const now = useReviewTime(profile.fsrsCards);
   const [queue] = useState(() => {
     const cards = profile.fsrsCards;
     if (selected && items.some(i => i.id === selected)) return [selected];
-    const due = items.filter(i => cards[i.id]?.due <= Date.now()).sort((a,b) => cards[a.id].due - cards[b.id].due);
+    const due = items.filter(i => cards[i.id]?.due <= now).sort((a,b) => cards[a.id].due - cards[b.id].due);
     const list = due.length ? due : items.filter(i => !cards[i.id]);
     return list.slice(0,5).map(w => w.id);
   });
@@ -238,7 +240,7 @@ function Review({ items, selected, start, changeTab }: {
   const [token, inspect] = useState<MorphemeToken | null>(null);
   const [last, setLast] = useState('');
   const item = items.find(v => v.id === queue[step]);
-  const pending = items.filter(i => profile.fsrsCards[i.id]?.due <= Date.now()).length;
+  const pending = items.filter(i => profile.fsrsCards[i.id]?.due <= now).length;
   const hasNext = pending || items.some(i => !profile.fsrsCards[i.id]);
   const reveal = () => {
     show(true);
@@ -312,7 +314,7 @@ function Review({ items, selected, start, changeTab }: {
         </div>
       </div>}
     </div>
-    <ReviewSide item={item} after={last}/>
+    <ReviewSide item={item} after={last} now={now}/>
   </div>;
 }
 
@@ -322,31 +324,30 @@ function WordBrowser({ items, shelf, start }: { items: Item[]; shelf: boolean; s
   const [category, filter] = useState('all');
   const [query, search] = useState('');
   const [page, setPage] = useState(1);
-  const [deck, setDeck] = useState<Item[]>([]);
-  const [pending, setStatus] = useState('');
+  const now = useReviewTime(profile.fsrsCards);
+  const [batch, setBatch] = useState<{ level: JLPTLevel; rows?: Item[] }>();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (shelf || level === 'featured') return;
     const controller = new AbortController();
-    setStatus('打开词库…');
     loadIndex<Definition[]>('deck-'+level,controller.signal).then(list => {
       if (controller.signal.aborted) return;
-      setDeck(list.map(([id,word,reading,meaning]) => ({id:'dict-'+id, word, reading, meaning, level, example:'', translation:''})));
-      setStatus('');
-    }).catch(() => { if (!controller.signal.aborted) setStatus('词库加载失败，请切换等级重试。'); });
+      setBatch({level, rows:list.map(([id,word,reading,meaning]) => ({id:'dict-'+id, word, reading, meaning, level, example:'', translation:''}))});
+    }).catch(() => { if (!controller.signal.aborted) setBatch({level}); });
     return () => controller.abort();
   }, [shelf,level]);
   const results = useMemo(() => {
     const list = shelf ? items.filter(i => profile.fsrsCards[i.id]).sort((a,b) => profile.fsrsCards[a.id].due - profile.fsrsCards[b.id].due)
-      : level === 'featured' ? featured : deck;
+      : level === 'featured' ? featured : batch?.level === level ? batch.rows ?? [] : [];
     const q = query.trim().normalize('NFKC').toLowerCase();
-    return list.filter(item => (category === 'all' || (category === 'due' && profile.fsrsCards[item.id]?.due <= Date.now()) ||
+    return list.filter(item => (category === 'all' || (category === 'due' && profile.fsrsCards[item.id]?.due <= now) ||
       (category === 'saved' && !item.detail) || category === item.detail?.category) &&
       (!q || [item.word,item.reading,item.meaning,item.detail?.meaningEn,item.level].join(' ').toLowerCase().includes(q)));
-  },[items,shelf,profile.fsrsCards,level,category,query,deck]);
+  },[items,shelf,profile.fsrsCards,level,category,query,batch,now]);
   const total = Math.ceil(results.length / 16);
   const current = Math.min(page, Math.max(1,total));
-  const status = level !== 'featured' && !shelf ? pending : '';
+  const status = shelf || level === 'featured' ? '' :
+    batch?.level !== level ? '打开词库…' : batch.rows ? '' : '词库加载失败，请切换等级重试。';
   return <div ref={box}>
     <div className="study-filters">
       {!shelf && <div className="choices">{[...levels,'featured' as const].map(l =>
@@ -367,7 +368,7 @@ function WordBrowser({ items, shelf, start }: { items: Item[]; shelf: boolean; s
       {!status && results.slice((current-1)*16,current*16).map(item => {
         const { word, reading, meaning, id } = item;
         const card = profile.fsrsCards[id];
-        const date = !card ? '加入复习' : card.due <= Date.now() ? '待复习' : dayTime.format(card.due);
+        const date = !card ? '加入复习' : card.due <= now ? '待复习' : dayTime.format(card.due);
         return <div key={id}>
           <button className="icon-button" aria-label={'朗读' + word} onClick={() => pronunciation(item)}><Volume2 /></button>
           <button className="word-select" onClick={() => start(id)} disabled={!card && !item.detail}>

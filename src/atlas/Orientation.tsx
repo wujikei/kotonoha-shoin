@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Compass, Volume2 } from 'lucide-react';
 import { speakJapanese } from '../lib/audio';
 import { link, type Gazetteer, type City, type Topic } from './gazetteer';
-import { measures, months, questions, winds, travelLines } from './phrases';
+import { measures, months, questions, winds } from './phrases';
 import { currentRead } from './field';
 import type { Normals } from './Weather';
 
@@ -29,19 +29,6 @@ export function LocationLines({city,db,sheet}:{city:City;db:Gazetteer;sheet:Comp
     </div>)}
     <p className="source-note">按现今地名点量直线距离。各列显示当地已收录的数量及其中距离最近的一处。</p>
   </section>;
-}
-
-export function sampleScene(city:City,sheet:CompassSheet,climate:Normals){
-  const candidates=[1,2,6,10];
-  if(city.name.endsWith('町')||city.name.endsWith('市'))candidates.push(7);
-  if(sheet.paths.stations&&sheet.paths.stations[5]<2.5)candidates.push(0);
-  if(climate.snow!==null&&climate.snow>=40)candidates.push(4,4);
-  if(sheet.paths.nature?.[0].startsWith('m'))candidates.push(3);
-  if(Math.max(...climate.rain)>=2500)candidates.push(5);
-  if(city.name.includes('市'))candidates.push(9);
-  if(sheet.paths.sites?.[1].endsWith('寺'))candidates.push(11);
-  if(['47381','13421','46304','46303','13401','13402','13403','13404','13405','13406','13407','13408','13409','42383','42391','42382','42393','47382'].includes(city.id))return travelLines[8];
-  return travelLines[candidates[Number(city.id)%candidates.length]];
 }
 
 export function Bearings({db,sheet}:{db:Gazetteer;sheet:CompassSheet}) {

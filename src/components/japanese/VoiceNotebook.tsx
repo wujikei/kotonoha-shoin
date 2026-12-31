@@ -34,29 +34,37 @@ function Waveform({ wave, progress, speed = 1, label }: { wave: Wave; progress: 
   </div>;
 }
 
-export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhase }: {
+type NotebookProps = {
   line: { id:string; plainText:string }; progress: number; rate: number;
   play: () => void; stop: () => void; phase: Phase; setPhase: (v: Phase) => void;
+};
+
+export function VoiceNotebook(props: NotebookProps) {
+  const takes = useRef(new Map<string,Take>());
+  useEffect(() => {
+    const saved = takes.current;
+    return () => saved.forEach(t => URL.revokeObjectURL(t.url));
+  }, []);
+  return <LineRecorder key={props.line.id} {...props} takes={takes} />;
+}
+
+function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: NotebookProps & {
+  takes: React.RefObject<Map<string, Take>>;
 }) {
   const { recordShadowingTake } = useStudy();
   const [reference, setReference] = useState<Wave>();
   const [error, showError] = useState('');
   const [elapsed, setTime] = useState(0);
   const [position, setPosition] = useState(0);
-  const [takes, save] = useState<Record<string,Take>>({});
-  const takesRef = useRef<Record<string,Take>>({});
+  const [take, save] = useState(() => takes.current.get(line.id));
   const recorder = useRef<MediaRecorder | null>(null);
   const pending = useRef(0);
   const monitor = useRef<HTMLAudioElement>(null);
   const clock = useRef(0);
-  const take = takes[line.id];
 
   useEffect(() => {
     const source = localSpeech(line.plainText);
     const controller = new AbortController();
-    setReference(undefined);
-    showError('');
-    setPosition(0);
     if (source) {
       fetch(source,{signal:controller.signal}).then(r=>r.blob()).then(sample).then(data => {
         if (!controller.signal.aborted) setReference(data);
@@ -71,16 +79,13 @@ export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhas
     const r = recorder.current;
     if (r?.state === 'recording') r.stop();
     r?.stream.getTracks().forEach(t=>t.stop());
-    Object.values(takesRef.current).forEach(t => URL.revokeObjectURL(t.url));
   }, []);
 
   function store(recording?: Take) {
-    const current = { ...takesRef.current };
-    if (current[line.id]) URL.revokeObjectURL(current[line.id].url);
-    if (recording) current[line.id] = recording;
-    else delete current[line.id];
-    takesRef.current = current;
-    save(current);
+    if (take) URL.revokeObjectURL(take.url);
+    if (recording) takes.current.set(line.id,recording);
+    else takes.current.delete(line.id);
+    save(recording);
     setPosition(0);
   }
   function endCapture() {

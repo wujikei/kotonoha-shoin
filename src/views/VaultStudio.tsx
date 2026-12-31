@@ -14,7 +14,7 @@ const tabs = { record:'学习足迹', art:'纪念藏品', settings:'目标与备
 
 function Calendar() {
   const { profile, isStampedToday, stampToday } = useStudy();
-  const now = new Date();
+  const now = new Date(profile.activityDate + 'T12:00:00');
   const [offset, setOffset] = useState(0);
   const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const days = new Date(month.getFullYear(), month.getMonth()+1, 0).getDate();
@@ -30,7 +30,7 @@ function Calendar() {
       {Array.from({length:start},(_,i)=><i key={i} />)}
       {Array.from({length:days},(_,i)=>{
         const date = localDate(new Date(month.getFullYear(),month.getMonth(),i+1));
-        return <time key={date} dateTime={date} aria-current={date===localDate(now)?'date':undefined}
+        return <time key={date} dateTime={date} aria-current={date===profile.activityDate?'date':undefined}
           className={logged.has(date)?'logged':''}>{i+1}{logged.has(date) && <span className="sr-only">已打卡</span>}</time>;
       })}
     </div>
