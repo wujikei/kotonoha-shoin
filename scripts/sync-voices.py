@@ -27,7 +27,8 @@ for label,item in jobs.items():
             assert wav.getnchannels()==1 and wav.getframerate()>15000 and wav.getnframes()>2000, label
         files[stem]=source
     if 'part' in item:
-        parts_audio.setdefault(item['part'],[]).append(item)
+        book = item.get('story','tebukuro')
+        parts_audio.setdefault(book,{}).setdefault(item['part'],[]).append(item)
     else:
         keys[label]=stem
 print('usable', len(files), 'pending',len(missing),missing[:5])
@@ -111,33 +112,35 @@ if not preview:
         phrases[label]=clips
     write(Path('src/data/lessonClips.json'),phrases)
     print('lesson excerpts',len(stems))
-    tracks=[]
-    for part,readings in sorted(parts_audio.items()):
-        assert part==len(tracks)
-        pcm=bytearray()
-        starts=[]
-        for i,item in enumerate(readings):
-            with wave.open(str(files[item['id']]),'rb') as wav:
-                assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate())==(1,2,24000)
-                if i:
-                    tail=readings[i-1]['text'].rstrip()
-                    pause=220 if tail.endswith(('。','？','！')) else 90 if item['voice']!=readings[i-1]['voice'] else 35
-                    pcm.extend(bytes(pause*48))
-                starts.append(round(len(pcm)/48))
-                pcm.extend(wav.readframes(wav.getnframes()))
-        data=io.BytesIO()
-        with wave.open(data,'wb') as wav:
-            wav.setparams((1,2,24000,0,'NONE','not compressed'))
-            wav.writeframes(pcm)
-        body=data.getvalue()
-        stem=hashlib.sha256(body).hexdigest()[:14]
-        f=dest/(stem+'.wav')
-        if f.exists():assert f.read_bytes()==body
-        else:f.write_bytes(body)
-        stems.add(stem)
-        tracks.append({'voice':stem,'starts':starts,'length':round(len(pcm)/48)})
-    write(Path('src/data/lanternAudio.json'),tracks)
-    print('read-along',len(tracks),'tracks',sum(row['length']for row in tracks),'ms')
+    for book, chapters in parts_audio.items():
+        tracks=[]
+        for part,readings in sorted(chapters.items()):
+            assert part==len(tracks)
+            pcm=bytearray()
+            starts=[]
+            for i,item in enumerate(readings):
+                with wave.open(str(files[item['id']]),'rb') as wav:
+                    assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate())==(1,2,24000)
+                    if i:
+                        tail=readings[i-1]['text'].rstrip()
+                        pause=220 if tail.endswith(('。','？','！')) else 90 if item['voice']!=readings[i-1]['voice'] else 35
+                        pcm.extend(bytes(pause*48))
+                    starts.append(round(len(pcm)/48))
+                    pcm.extend(wav.readframes(wav.getnframes()))
+            data=io.BytesIO()
+            with wave.open(data,'wb') as wav:
+                wav.setparams((1,2,24000,0,'NONE','not compressed'))
+                wav.writeframes(pcm)
+            body=data.getvalue()
+            stem=hashlib.sha256(body).hexdigest()[:14]
+            f=dest/(stem+'.wav')
+            if f.exists():assert f.read_bytes()==body
+            else:f.write_bytes(body)
+            stems.add(stem)
+            tracks.append({'voice':stem,'starts':starts,'length':round(len(pcm)/48)})
+        index = 'lanternAudio.json' if book=='tebukuro' else book+'Audio.json'
+        write(Path('src/data') / index,tracks)
+        print('read-along',book,len(tracks),'tracks',sum(row['length']for row in tracks),'ms')
 if not preview:
     obsolete={p.stem for p in dest.glob('*.wav')}-set(keys.values())-stems
     for stem in obsolete:

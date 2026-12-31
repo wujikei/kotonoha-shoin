@@ -209,6 +209,24 @@ for(const [part,chapter] of chapters.entries()){
 for (const {print,echo,word} of require('../src/data/riddles.ts').riddles) {
   for (const [text,kana] of [print,echo,word]) add(text,text,kana);
 }
+const streamCast={叙:10005,兄:10003,弟:10004,父:10001,双:10004};
+const streamChapters=readChapters(readFileSync('content/yamanashi.txt','utf8'));
+for(const [part,chapter] of streamChapters.entries()){
+  for(const [word,kana] of chapter.words)add(word,word,kana);
+  for(const [n,{role,text,kana}] of chapter.parts.entries()){
+    const key='やまなし'+(part+1)+'-'+(n+1);
+    const speech=text.replace(/[＊『』]/g,'').replaceAll('上流','かみ').replaceAll('黄金','きん')
+      .replaceAll('二疋','二匹').replaceAll('一疋','一匹').replaceAll('三疋','三匹').replaceAll('云い','いい')
+      .replace('鋼の','はがねの').replace('そこら中','そこらじゅう').replace('又かみの方','また、かみのほう')
+      .replace('環の','輪の').replace('鉄砲弾','てっぽうだま').replace('魚かい','さかなかい').replace('いいいい、','いい、いい、')
+      .replace('柔かな円石','やわらかなまるいし').replace('透とおり','すきとおり').replace('自分等の','自分らの').replace('燃したり','もしたり')
+      .replace('五六粒','ごろくつぶ').replace('子供らもぽ','子供らも、ぽ').replace('それならなぜ','それなら、なぜ')
+      .replace('私の幻燈','わたくしの幻灯').replace('してるんだよとってる','してるんだよ、とってる');
+    add(key,speech,kana.replaceAll('うえへ','うええ'),streamCast[role],'',role==='弟' ? 1 : .96);
+    tracks[key].part=part;
+    tracks[key].story='yamanashi';
+  }
+}
 mkdirSync('.work/vox',{recursive:true});
 for(const {reading} of lessonData) tracks[reading].recording=true;
 for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;

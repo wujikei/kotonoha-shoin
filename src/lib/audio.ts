@@ -158,7 +158,11 @@ export function speakJapanese(
   const request = currentSpeech;
   const cues = options.cues;
   let frame = 0;
+  // Excerpt boundaries run on the paint clock. A hidden tab could play past the requested line.
+  const hide = () => { if (document.hidden) stopJapaneseSpeech(); };
+  if (options.interval) document.addEventListener('visibilitychange', hide);
   const clearCues = () => {
+    if (options.interval) document.removeEventListener('visibilitychange', hide);
     cancelAnimationFrame(frame);
     cues?.mark(-1);
   };

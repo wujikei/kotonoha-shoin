@@ -1,0 +1,37 @@
+.listening-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.8vw,80px)}
+.listening-front {position:relative;display:block;aspect-ratio:2.1;overflow:hidden;color:#202526;background:#ece6d9}
+.listening-front img {display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.1s var(--ease-atelier)}
+.listening-front div {
+  position:absolute;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:10px;top:0;right:8%;padding:4% 3.1%;
+  background:#fbf4e3;box-shadow:0 6px 18px #28170412;font:500 clamp(13px,1.1vw,19px) var(--font-serif-jp);letter-spacing:.16em;
+}
+.listening-front h2,.listening-front span {writing-mode:vertical-rl;white-space:nowrap}
+.listening-front h2 {font:600 clamp(19px,1.9vw,34px)/1.1 var(--font-display);letter-spacing:.13em}
+.listening-front span {display:flex;align-items:center;gap:12px}
+.listening-front span:after {content:"";width:.93em;height:.93em;border:3px double #a7412d;border-radius:1px;transform:rotate(-3deg)}
+.listening-caption {padding-block:clamp(18px,2.2vw,41px);display:flex;flex-direction:column;flex:1;border-bottom:1px solid var(--border-strong)}
+.listening-shelf article {display:flex;flex-direction:column}
+.listening-caption>div,.listening-caption footer,.listening-caption button {display:flex;align-items:center;gap:16px}
+.listening-caption>div {justify-content:space-between}
+.listening-caption h3 {font:600 clamp(23px,2vw,33px)/1.3 var(--font-display);letter-spacing:.06em}
+.listening-caption>div span {color:var(--ink-secondary);font-variant-numeric:tabular-nums;font-size:14px}
+.listening-caption button {text-align:left;min-height:48px;gap:13px;color:var(--accent-primary);margin-block:12px 6px;font:500 clamp(17px,1.5vw,23px)/1.6 var(--font-serif-jp)}
+.listening-caption button span span {display:inline-block;white-space:nowrap}
+.listening-caption button svg {width:37px;height:37px;flex-shrink:0;padding:10px;border-radius:50%;background:var(--accent-primary-soft);transition:color .4s,background .4s}
+.listening-caption button[aria-pressed=true] svg {background:var(--bg-inverse);color:var(--ink-inverse)}
+.listening-caption p {font-size:15px;line-height:1.88;color:var(--ink-secondary);max-width:35em;margin-bottom:24px}
+.listening-caption footer {margin-top:auto;gap:28px}
+@media (hover:hover){.listening-front:hover img {transform:scale(1.045)}}
+@media(max-width:930px){
+  .listening-front {aspect-ratio:1.68}
+  .listening-caption>div span {font-size:13px}
+}
+@media(max-width:720px){
+  .listening-shelf {grid-template-columns:1fr;gap:26px;margin-top:-6px}
+  .listening-front {aspect-ratio:1.96}
+  .listening-front h2 {font-size:clamp(17px,5.1vw,25px)}
+  .listening-front div {gap:6px}
+  .listening-caption button {font-size:clamp(16px,4.55vw,18px);margin-top:8px}
+  .listening-caption h3 {font-size:22px}
+  .listening-caption p {font-size:14px;margin-bottom:16px}
+}

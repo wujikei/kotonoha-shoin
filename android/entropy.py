@@ -7,10 +7,12 @@ import os
 import shutil
 import subprocess
 import tempfile
+import zlib
 
 from volumes import CACHE, PUBLIC, internal, selections, sha
 
-DEST = CACHE / 'scans'
+ORDER = Path(__file__).with_name('woodblock.scans')
+DEST = CACHE / ('scans-' + sha(ORDER)[:12])
 
 
 def jpegtran():
@@ -41,7 +43,18 @@ def prepare_prints(covers):
         if previous.get(key) and target.is_file() and sha(target) == previous[key]:
             return name, target, key, previous[key]
         packed = transform(original, '-progressive', '-optimize')
-        if len(packed) >= len(original):
+        if name.startswith(('atlas/prints/', 'facsimile/', 'prints/')) and len(original) > 300_000:
+            # The extra pass groups the line work separately from fine paper grain. One-channel prints
+            # cannot use this three-component order and keep the standard progressive candidate.
+            trial = subprocess.run([tool, '-copy', 'all', '-scans', ORDER.name, '-optimize'],
+                                   cwd=ORDER.parent, input=original, capture_output=True)
+            candidates = [original, packed]
+            if trial.returncode == 0:
+                candidates.append(trial.stdout)
+            packed = min(candidates, key=lambda data: len(zlib.compress(data, 6)))
+            if packed is original:
+                return name, path, key, key
+        elif len(packed) >= len(original):
             return name, path, key, key
         # Returning both streams to the same scan order compares more than RGB, including the quantized DCT.
         if transform(original) != transform(packed):

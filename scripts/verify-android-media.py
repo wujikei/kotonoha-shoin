@@ -2,19 +2,20 @@ from pathlib import Path
 from zipfile import ZipFile
 import argparse
 import hashlib
+import io
 import json
 import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'android'))
-from entropy import jpegtran
+from entropy import DEST, jpegtran
 from volumes import internal
 
 cache = root / '.work/android'
 parser = argparse.ArgumentParser()
 parser.add_argument('--debug', action='store_true')
-parser.add_argument('--full', action='store_true', help='Independently compare JPEG coefficients and markers')
+parser.add_argument('--full', action='store_true', help='Independently compare JPEG coefficients, markers and decoded audio')
 options = parser.parse_args()
 app = cache / ('Kotonoha-dev.apk' if options.debug else 'Kotonoha.apk')
 fronts = json.loads((root / 'src/atlas/fronts.json').read_bytes())
@@ -51,7 +52,7 @@ with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
     assert sorted(extra) == index['field']
     assert sorted(supplement.namelist()) == ['atlas/album/'+name for name in index['field']]
     print(f'{len(chapters)} original frontispieces: {inside} in APK, {field["count"]} in field.zip')
-    scans = json.loads((cache / 'scans/verified.json').read_bytes())
+    scans = json.loads((DEST / 'verified.json').read_bytes())
     photos = set(index['photos'])
     seen = set()
     names = set()
@@ -78,3 +79,21 @@ with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
     assert seen and seen==set(scans)
     assert names=={name for name in apk.namelist() if name.startswith('assets/site/') and name.endswith('.jpg')}
     print(f'{len(names)} JPEGs matched: {changed} repacked, {len(names)-changed} byte-identical in {app.name}')
+
+    if options.full:
+        sys.path.insert(0, str(root / '.work/mobile/tools'))
+        import numpy as np
+        import soundfile as sf
+        tracks = {name for name in apk.namelist() if name.startswith('assets/site/voices/')}
+        count = len(tracks)
+        assert count
+        duration = 0
+        for source in sorted((root / 'public/voices').glob('*.wav')):
+            path = 'assets/site/voices/' + source.stem + '.flac'
+            tracks.remove(path)
+            original, hz = sf.read(source, dtype='int16')
+            decoded, rate = sf.read(io.BytesIO(apk.read(path)), dtype='int16')
+            assert hz == rate and np.array_equal(original, decoded), path
+            duration += len(decoded) / rate
+        assert not tracks
+        print(f'{count} FLAC tracks matched every source sample ({duration:.1f} s)')

@@ -6,6 +6,11 @@
 @font-face {font-family:KotonohaCuts;src:url(/fonts/cuts.woff2) format('woff2');font-display:swap}
 .type-sort {font-family:KotonohaCuts,"Noto Serif JP","Yu Mincho",serif;text-orientation:upright}
 .library-tabs,.shelf-filter,.filter-controls,.resume-book,.book-tools,.read-bar,.reading-options,.read-actions,.reader-tools,.page-turn,.leaf-top,.leaf-top>div,.bookends,.page-jump {display:flex;align-items:center}
+.library-shortcuts {display:flex;align-items:center;gap:clamp(15px,2.7vw,48px);margin-left:auto}
+.library-shortcuts .text-link {display:inline-flex;align-items:center;gap:0;min-height:40px}
+.library-shortcuts .text-link span {margin-right:.35em;font:inherit;color:inherit;letter-spacing:inherit}
+.library-shortcuts svg {margin-left:8px}
+.library-shortcuts [aria-current] {color:var(--accent-primary)}
 .library-tabs {gap:clamp(20px,3.5vw,60px);border-bottom:1px solid var(--border-strong);margin:0 0 30px}
 .library-tabs a {color:var(--ink-secondary);font-size:16px;line-height:1;letter-spacing:.055em;padding:18px 0;white-space:nowrap;border-bottom:2px solid transparent}
 .library-tabs a[aria-current],.library-tabs a:hover {color:var(--accent-primary);border-color:currentColor}
@@ -294,7 +299,11 @@ body:has(.quiet) {padding-bottom:0}
 }
 @media(max-width:680px) {
   .library .section-title span {display:none}
-  .library .section-title {margin-bottom:12px}
+  .library .section-title {margin-bottom:10px}
+  .library-shortcuts .text-link {font-size:13px}
+  .library-shortcuts svg {display:none}
+  .library-shortcuts .text-link + .text-link:before {content:'';height:12px;width:1px;background:var(--border-strong);margin-right:14px}
+  .library .library-shortcuts {gap:14px}
   .import-book {gap:20px}
   .import-book p,.import-notice {font-size:14px}
   .library-tabs {display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;margin-bottom:18px}

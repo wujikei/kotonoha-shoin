@@ -1,13 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { stopJapaneseSpeech } from './audio';
 import { pocket } from './pocket';
-import tracks from '../data/lanternAudio.json';
+import type { Story } from '../data/lantern';
 
-export const cues=tracks.flatMap(({starts,length},scene)=>starts.map((start,line)=>({
-  start, end:starts[line+1]??length, scene, line,
-})));
-
-export function useStoryAudio(initial:number){
+export function useStoryAudio(initial:number,{cues,tracks}:Story){
   const audio=useRef<HTMLAudioElement>(null);
   const position=useRef(initial);
   const [index,setIndex]=useState(initial);

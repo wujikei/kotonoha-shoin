@@ -1,5 +1,19 @@
-export const pageStarts = [0,23,47,70,93,120];
-export const roles = {叙:'旁白',小:'小狐狸',母:'狐狸妈妈',店:'店主',妇:'窗内的妈妈',孩:'孩子'};
+export const pageStarts = {
+  tebukuro:[0,23,47,70,93,120],
+  yamanashi:[0,1,32,62,65,93],
+};
+export type StoryId = keyof typeof pageStarts;
+export function isNarrated(id:string):id is StoryId {
+  return Object.hasOwn(pageStarts,id);
+}
+export function listeningBook(lastBook:string){
+  const id=lastBook.startsWith('audio:')?lastBook.slice(6):'';
+  return isNarrated(id)?id:undefined;
+}
+export function alongURL(id:StoryId){
+  return '#reading/along/'+id;
+}
+export const roles = {叙:'旁白',小:'小狐狸',母:'狐狸妈妈',店:'店主',妇:'窗内的妈妈',孩:'孩子',兄:'哥哥',弟:'弟弟',父:'蟹爸爸',双:'小蟹'};
 
 export type Part = {
   role:keyof typeof roles;
@@ -35,6 +49,15 @@ export function readChapters(source:string):Chapter[]{
   });
 }
 
+export function bindStory(source:string,tracks:{voice:string;starts:number[];length:number}[]){
+  const scenes=readChapters(source);
+  const cues=tracks.flatMap(({starts,length},scene)=>starts.map((start,line)=>({
+    start, end:starts[line+1]??length, scene, line,
+  })));
+  const first=scenes.map((_,n)=>cues.findIndex(c=>c.scene===n));
+  return {scenes,tracks,cues,first};
+}
+export type Story = ReturnType<typeof bindStory>;
 
 const prints:Record<number,[string,string,boolean?]>={
   154138:['神坂雪佳','1988.23.1.17',true],
@@ -51,6 +74,18 @@ const prints:Record<number,[string,string,boolean?]>={
   154185:['神坂雪佳','1988.23.3.3'],
   120228:['歌川広重','1940.989',true],
   111652:['歌川広重','1930.187',true],
+  54345:['八島岳亭','Met'],
+  103243:['二代葛飾戴斗','1921.317',true],
+  154144:['神坂雪佳','1988.23.1.4',true],
+  154147:['神坂雪佳','1988.23.1.7',true],
+  101257:['歌川広重','1920.164'],
+  154190:['神坂雪佳','1988.23.3.8'],
+  154182:['神坂雪佳','1988.23.3.19',true],
+  161326:['中村芳中','1999.90',true],
+  106964:['歌川広重','1924.967.b'],
+  154140:['神坂雪佳','1988.23.1.19'],
+  154158:['神坂雪佳','1988.23.2.16',true],
+  154170:['神坂雪佳','1988.23.2.9',true],
 };
 
 export function pairing(id:number){

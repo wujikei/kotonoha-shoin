@@ -23,6 +23,8 @@ with sync_playwright() as p:
         expect(links.first).to_have_attribute('href',expected)
         assert finder.evaluate('(d)=>d.scrollWidth<=d.clientWidth+1')
     find('风土日历','#atlas/day')
+    find('听书室','#reading/listen')
+    find('クラムボン','#reading/along/yamanashi')
     find('动画片尾','#atlas/trail/frames')
     find('清明',re.compile('#season/[0-9]+/13'))
     find('ぎんがてつどうのよる','#reading/book/gingatetsudou')

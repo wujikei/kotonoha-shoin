@@ -8,7 +8,8 @@
 - **课外一句**：每章下方或每课完成页可以试一句来自童话或城市对话的日语。40 道题由辨认一个元音逐步走到辨别时间、方向、语气和人物。能只听、慢放、看原句，答完接回故事原声或去地图上接话。
 - **藏书阁**：157 部馆藏，含全本、绘本与影印本。另有分级导读。可在正文点词，横排或竖排阅读，书签留在本机。亦可自行导入 TXT 和 EPUB。
 - **江户谐音画**：从「藏书阁 → 绘本 → ぢぐち」读完整八幅。二十格可以点原书题字看释字，按「认一字」试认本页草字；听两句话差在哪个音，把今天还用的词加入复习。「原幅」切回整张影印。
-- **全本伴读**：从首页或「藏书阁 → 手袋を買いに → 全本伴读」进入。新美南吉的整篇童话分成 14 幕、127 段。点日文查词，点行侧三角从这里听，开启单句循环、注音或中译。伴读位置和原书页码分别记忆。每幕的出处、选图说明可点击配画查看。
+- **全本伴读**：「藏书阁 → 听书室」里有新美南吉《手袋を買いに》（14 幕、127 段）与宫泽贤治《やまなし》（12 幕、106 段）。试听不改书签。进入后点日文查词，点行侧三角从这里听，开启单句循环、注音或中译。伴读位置与原书页码分别记忆。点配画看完整图版、取景缘由和出处。
+- **两处对读**：伴读顶栏的「对读」为每本选了六组前后呼应的句子。可以连听两处原声、展开译注，也可以直接跳到那句继续。比如比较两只小蟹在五月和十二月看见的「天井」，或者听小狐狸说的「ちんちん」和店主碰出的一声「チンチン」。
 - **日本风土志**：从四十七都道府县落到市町村，沿山川、铁路、旧国和街道查风土、人物与作品。在东海道和木曾街道的 125 幅版画、江户驿站和今天的 1,912 个市区町村之间切换。中文地方特写覆盖全部 47 个都道府县的行政中心；跟随主题路线，听句子、认地名、回到小说的原页。手机可拖动分隔条调整地图与正文，双击平分。进城市的「沿革 → 今昔对照」可在同一地形上拖动分界线，对照旧国、1920、1950、1980 或 2000 年的区划与 2026 年。区划图无须联网，历史航拍照片单独在线打开。
 - **风土日历**：点「日本风土志 → 风土日历」进入。365 天各选一地，用当地场景练听辨；点日期听月日的说法。能任选日期，另有闰日加题。与主题行旅按地方共用听读记录。
 - **一城一答**：从风土志、城市日语页或首页节气进入 47 段双声对话。按情境接话、听区别，也可以在「录下回答」中试试把自己的声音放回对话。听力跟读同样支持。录音只在当前场景中保留，不上传。
@@ -43,8 +44,8 @@ npm start
 ## 验证
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
-- `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对《手袋を買いに》伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
-- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
+- `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对两部全本伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
+- 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-stream.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 
 ## 编校与资料
 

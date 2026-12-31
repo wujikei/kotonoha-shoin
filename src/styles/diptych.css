@@ -1,0 +1,47 @@
+.story-pairs {width:min(980px,94vw);--air:clamp(18px,3.3vw,38px)}
+.story-pairs .dialog-head {padding-left:var(--air)}
+.diptych-themes {display:grid;grid-template-columns:repeat(6,1fr);padding:8px calc(var(--air) - 8px)}
+.diptych-themes button {font-size:15px;min-height:44px;position:relative;color:var(--ink-secondary)}
+.diptych-themes [aria-pressed=true] {color:var(--accent-primary);font-weight:600}
+.diptych-themes [aria-pressed=true]::after {content:"";position:absolute;bottom:3px;left:44%;width:12%;height:2px;background:currentColor}
+.diptych-spread {display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border-hairline)}
+.diptych-spread section {display:flex;flex-direction:column;min-width:0;background:var(--bg-elevated)}
+.diptych-spread figure {position:relative;margin:0;overflow:hidden;height:clamp(127px,24dvh,244px);background:var(--bg-subtle)}
+.diptych-spread img {width:100%;height:100%;object-fit:cover;animation:lantern-enter .64s var(--ease-atelier)}
+.diptych-spread figcaption {transition:background .4s,color .4s}
+.diptych-spread figcaption {position:absolute;left:var(--air);top:0;padding:12px 6px 9px;background:var(--bg-elevated);font:600 16px var(--font-serif-jp);writing-mode:vertical-rl;letter-spacing:.21em}
+.diptych-spread section>div {padding:20px var(--air) 14px;flex:1;display:flex;flex-direction:column}
+.diptych-spread p:lang(ja) {font:500 clamp(17px,1.9vw,20px)/1.95 var(--font-serif-jp);margin-bottom:9px;line-break:strict}
+.diptych-spread mark {white-space:nowrap;background:linear-gradient(transparent 72%,var(--accent-primary-soft) 72%);color:var(--accent-primary);font-weight:700}
+.diptych-spread .sounding figcaption {color:var(--ink-inverse);background:var(--bg-inverse)}
+.diptych-spread .sounding footer button:first-child {color:var(--accent-primary)}
+.diptych-meaning,.diptych-answer {color:var(--ink-secondary);font-size:15px;line-height:1.85;animation:arrive .26s var(--ease-atelier)}
+.diptych-spread footer {display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:5px;gap:12px}
+.diptych-spread footer button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-size:14px}
+.diptych-spread footer svg {width:17px;height:17px}
+.diptych-thought {display:flex;align-items:center;gap:20px;padding:20px var(--air);border-top:1px solid var(--border-hairline)}
+.diptych-thought h3 {font:600 18px/1.6 var(--font-display)}
+.diptych-thought .primary-action {white-space:nowrap;flex-shrink:0;font-size:15px;padding-inline:18px}
+.diptych-thought .text-link {margin-left:auto;font-size:14px;white-space:nowrap;min-height:40px}
+.diptych-answer {padding:0 var(--air) 24px}
+@media (hover:hover) {.diptych-spread footer button:hover,.diptych-themes button:hover {color:var(--accent-primary)}}
+@media(max-width:700px) {
+  .story-pairs {max-height:94dvh;width:min(95vw,480px);--air:17px}
+  .story-pairs .dialog-head h2 {font-size:18px}
+  .diptych-themes {grid-template-columns:repeat(3,1fr);padding:3px 8px}
+  .diptych-themes button {font-size:14px;min-height:39px}
+  .diptych-spread {display:flex;flex-direction:column;gap:0;border-top:1px solid var(--border-hairline)}
+  .diptych-spread section {display:grid;grid-template-columns:21% minmax(0,1fr)}
+  .diptych-spread section+section {border-top:1px solid var(--border-hairline)}
+  .diptych-spread section>div {padding:12px var(--air) 3px}
+  .diptych-spread figure {height:auto}
+  .diptych-spread img {position:absolute;inset:0}
+  .diptych-spread figcaption {font-size:14px;left:50%;transform:translateX(-50%);padding:10px 5px 8px}
+  .diptych-spread p:lang(ja) {font-size:16px;line-height:1.75;margin-bottom:4px}
+  .diptych-spread footer {padding-top:0}
+  .diptych-spread footer button {gap:4px;font-size:13px}
+  .diptych-thought {display:grid;grid-template-columns:1fr 1fr;padding:14px var(--air);gap:10px}
+  .diptych-thought h3 {font-size:16px;grid-column:1/-1;grid-row:1}
+  .diptych-thought .primary-action {padding-inline:8px;min-height:41px;font-size:14px}
+  .diptych-meaning,.diptych-answer {font-size:14px}
+}

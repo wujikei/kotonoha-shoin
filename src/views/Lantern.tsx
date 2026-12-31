@@ -1,20 +1,22 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, Expand, List, Pause, Play, Plus, Repeat1, SkipBack, SkipForward, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, Columns2, Expand, List, Pause, Play, Plus, Repeat1, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { Dialog } from '../components/ui/Dialog';
 import { Dictionary } from '../components/japanese/Dictionary';
 import { Lens } from '../atlas/Lens';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
-import { cues, useStoryAudio } from '../lib/useStoryAudio';
+import { useStoryAudio } from '../lib/useStoryAudio';
 import { probe, type Picked } from '../lib/reading';
-import { alongId, alongURL } from '../data/library';
-import { pairing, pageStarts, readChapters, roles, ruby, type Chapter } from '../data/lantern';
-import tracks from '../data/lanternAudio.json';
-import source from '../../content/tebukuro.txt?raw';
+import { bookById } from '../data/library';
+import { alongURL, bindStory, pairing, pageStarts, roles, ruby, type Chapter, type StoryId } from '../data/lantern';
+import gloveTracks from '../data/lanternAudio.json';
+import waterTracks from '../data/yamanashiAudio.json';
+import gloves from '../../content/tebukuro.txt?raw';
+import water from '../../content/yamanashi.txt?raw';
+import StoryPairs from './StoryPairs';
 import '../styles/lantern.css';
 
-const scenes=readChapters(source);
-const first=scenes.map((_,n)=>cues.findIndex(c=>c.scene===n));
+const stories={tebukuro:bindStory(gloves,gloveTracks),yamanashi:bindStory(water,waterTracks)};
 const speedOptions=[.75,1,1.2];
 const time=(ms:number)=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -24,11 +26,12 @@ function gloss(text:string){
   return parts.map((s,n)=>n%3===0?s:n%3===1?<ruby key={n}>{s}<rt>{parts[n+1]}</rt></ruby>:null);
 }
 
-function Margins({scene,turn,stop}:{scene:number;turn:()=>void;stop:()=>void}){
+function Margins({id:book,scene,turn,stop}:{id:StoryId;scene:number;turn:()=>void;stop:()=>void}){
+  const {scenes}=stories[book];
   const {profile,enqueueCardToFSRS,markPassageRead}=useStudy();
   const [picked,pick]=useState('');
   const {words,quiz:[question,answer,wrong,reason],parts}=scenes[scene];
-  const done=profile.passagesRead.includes('book:tebukuro');
+  const done=profile.passagesRead.includes('book:'+book);
   const options=(scene+question.length)%2?[answer,wrong]:[wrong,answer];
   return <div className="lantern-notes">
     <h3>读到这里</h3>
@@ -39,12 +42,12 @@ function Margins({scene,turn,stop}:{scene:number;turn:()=>void;stop:()=>void}){
     </div>
     {picked&&<p className="lantern-reason" role="status"><strong>{picked===answer?'答对了。':'再想想。'}</strong>{reason}</p>}
     {words.map(([word,reading,meaning,note],i)=>{
-      const id='story-tebukuro-'+scene+'-'+i;
+      const id='story-'+book+'-'+scene+'-'+i;
       const saved=!!profile.fsrsCards[id];
       const line=parts.find(part=>part.text.includes(word))!;
       return <div className="lantern-word" key={word}>
         <div>
-          <button lang="ja" aria-label={'听读：'+word} onClick={()=>{stop();speakJapanese(reading);}}>
+          <button lang="ja" aria-label={'听读：'+word} onClick={()=>{stop();speakJapanese(book==='tebukuro'?reading:word);}}>
             <Volume2/>{word}{word!==reading&&<small>{reading}</small>}
           </button>
           <button disabled={saved} aria-label={word+(saved?'已加入复习':'加入复习')} onClick={()=>enqueueCardToFSRS(id,{
@@ -55,15 +58,16 @@ function Margins({scene,turn,stop}:{scene:number;turn:()=>void;stop:()=>void}){
       </div>;
     })}
     {scene<scenes.length-1?<button className="text-link" onClick={turn}>下一幕 · {scenes[scene+1].title}<ArrowRight/></button>
-      :<button className="button-outline" onClick={()=>markPassageRead('book:tebukuro')} disabled={done}>
+      :<button className="button-outline" onClick={()=>markPassageRead('book:'+book)} disabled={done}>
         {done?<><Check/>已读完全本</>:'标为已读完'}</button>}
+    {scene===scenes.length-1&&<a className="text-link" href="#reading/listen">去听书室选下一本<ArrowRight/></a>}
   </div>;
 }
 
 function SidePrint({chapter,open}:{chapter:Chapter;open:()=>void}){
   const {picture,art,focus,caption}=chapter;
   const {artist,preview,full}=pairing(picture);
-  return <figure className="lantern-art">
+  return <figure className="lantern-art" data-plate={picture}>
     <button onClick={open} aria-label={'看完整图版：'+art}>
       <img key={picture} alt={art} src={preview} srcSet={preview===full?undefined:preview+' 1x, '+full+' 2x'}
         style={{objectPosition:'50% '+focus+'%'}}/>
@@ -73,25 +77,29 @@ function SidePrint({chapter,open}:{chapter:Chapter;open:()=>void}){
   </figure>;
 }
 
-export default function Lantern({target}:{target:number}){
+export default function Lantern({id,target}:{id:StoryId;target:number}){
+  const story=stories[id];
+  const {scenes,tracks,cues,first}=story;
+  const {title,author}=bookById(id)!;
+  const alongId='audio:'+id;
   const {profile,setBookPage}=useStudy();
   const initial=cues[target-1]?target-1:Math.min(profile.bookPages[alongId]??0,cues.length-1);
-  const {audio,index,current:{scene,line},playing,go,pause,speed,rate,loop,repeat,error,ended,toggle}=useStoryAudio(initial);
+  const {audio,index,current:{scene,line},playing,go,pause,speed,rate,loop,repeat,error,ended,toggle}=useStoryAudio(initial,story);
   const [showKana,kana]=useState(true);
   const [bilingual,translate]=useState(false);
-  const [panel,show]=useState<'index'|'picture'|Picked>();
+  const [panel,show]=useState<'index'|'picture'|'pairs'|Picked>();
   const [detached,detach]=useState(false);
   const scroll=useRef<HTMLDivElement>(null);
   const selected=useRef<HTMLDivElement>(null);
   const chapter=scenes[scene];
   const {artist,full,credit,href}=pairing(chapter.picture);
-  const page=pageStarts.findLastIndex(n=>n<=index)+1;
-  const printed='#reading/book/tebukuro/'+page+'/along/'+(index+1);
+  const page=pageStarts[id].findLastIndex(n=>n<=index)+1;
+  const printed='#reading/book/'+id+'/'+page+'/along/'+(index+1);
   const save=useEffectEvent(setBookPage);
   useEffect(()=>{
     save(alongId,index);
-    history.replaceState(null,'',alongURL+'/'+(index+1));
-  },[index]);
+    history.replaceState(null,'',alongURL(id)+'/'+(index+1));
+  },[index,id,alongId]);
   useLayoutEffect(()=>{
     scroll.current!.scrollTop=0;
   },[scene]);
@@ -119,19 +127,20 @@ export default function Lantern({target}:{target:number}){
   function free(){
     if(playing)detach(true);
   }
-  return <div className="reader lantern">
+  return <div className="reader lantern" data-book={id}>
     <header className="lantern-bar">
       <a href="#reading" aria-label="返回书架"><ArrowLeft/><span>书架</span></a>
-      <h1 lang="ja">手袋を買いに</h1>
-      <span lang="ja">新美南吉</span>
+      <h1 lang="ja">{title}</h1>
+      <span lang="ja">{author}</span>
       <a href={printed}><BookOpen/>原页</a>
+      <button onClick={()=>open('pairs')}><Columns2/>对读</button>
       <button onClick={()=>open('index')}><List/>目录</button>
     </header>
     <div className="lantern-stage" onWheel={free} onTouchMove={free} ref={scroll}>
       <SidePrint chapter={chapter} open={()=>open('picture')}/>
       <article className="lantern-leaf">
         <header><div>
-          <span className="lantern-seal">{pad(scene+1)}</span><h2>{chapter.title}</h2>
+          <span className="lantern-seal">{pad(scene+1)}</span><h2>{id==='yamanashi'&&<span className="lantern-month">{scene<6?'五月':'十二月'}</span>}{chapter.title}</h2>
         </div>
         <div className="lantern-hints">
           <button aria-pressed={showKana} onClick={()=>kana(!showKana)}>注音</button>
@@ -157,7 +166,7 @@ export default function Lantern({target}:{target:number}){
             </div>;
           })}
         </div>
-        <Margins key={'notes-'+scene} scene={scene} turn={()=>move(first[scene+1],false)} stop={pause}/>
+        <Margins id={id} key={'notes-'+scene} scene={scene} turn={()=>move(first[scene+1],false)} stop={pause}/>
       </article>
     </div>
     <div className="lantern-player">
@@ -183,10 +192,13 @@ export default function Lantern({target}:{target:number}){
         <button aria-label={'语速 '+speed+' 倍，点击切换'} onClick={()=>rate(speedOptions[(speedOptions.indexOf(speed)+1)%speedOptions.length])}>{speed}×</button>
       </div>
     </div>
-    {panel==='index'&&<Dialog title="手袋を買いに · 全本伴读" close={close} className="lantern-index">
+    {panel==='pairs'&&<StoryPairs id={id} scene={scene} story={story} speed={speed}
+      close={close} jump={n=>move(n,false)}/>}
+    {panel==='index'&&<Dialog title={title+' · 全本伴读'} close={close} className="lantern-index">
       <div>
-        <p>新美南吉　·　全 {scenes.length} 幕　·　{time(tracks.reduce((sum,t)=>sum+t.length,0))}</p>
+        <p>{author}　·　全 {scenes.length} 幕　·　{time(tracks.reduce((sum,t)=>sum+t.length,0))}</p>
         <p>点日文查词，点行侧三角从这里听。分幕、中译和配画为伴读编排，原文未删节。</p>
+        {id==='yamanashi'&&<p>前六幕为五月，后六幕为十二月。原作没有为每句对白标出说话人，兄弟的分声是这次朗读的处理。</p>}
         {scenes.map(({title,picture},i)=><button key={title} aria-current={scene===i?'step':undefined}
           onClick={()=>move(first[i],false)}><img src={pairing(picture).preview} alt="" loading="lazy"/>
           <small>{pad(i+1)}</small><b>{title}</b><span>{time(tracks[i].length)}</span></button>)}

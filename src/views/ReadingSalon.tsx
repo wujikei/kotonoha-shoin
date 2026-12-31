@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Volume2, BookOpen, Bookmark, Check, LayoutGrid, List, Search, Headphones, Trash2, Upload, X } from 'lucide-react';
-import { type Book, bookById, books, bookURL, alongId, alongURL } from '../data/library';
+import { type Book, bookById, books, bookURL } from '../data/library';
+import { alongURL, listeningBook, isNarrated } from '../data/lantern';
 import { matchesBook, titleKana } from '../lib/bookSearch';
 import { speakJapanese } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
@@ -8,13 +9,14 @@ import { Dialog } from '../components/ui/Dialog';
 import { useLocalCatalog, writeLocalBook } from '../lib/localBooks';
 import '../styles/reading.css';
 
+const ListeningShelf = lazy(() => import('./ListeningShelf'));
 const Lantern = lazy(() => import('./Lantern'));
 const Reader = lazy(() => import('./BookReader'));
 const StudyText = lazy(() => import('./StudyText'));
 const Sources = lazy(() => import('./Sources'));
 
 const categories = [
-  ['all', '全本书架'], ['stories','分级短文'], ['guide','精读选段'], ['saved','我的收藏'], ['local','本地藏书'], ['sources','书单与资源'],
+  ['all', '全本书架'], ['listen','听书室'], ['stories','分级短文'], ['guide','精读选段'], ['saved','我的收藏'], ['local','本地藏书'],
 ];
 const tones = ['#ebe4d1','#273c47','#d7bc76','#f4efe4','#963d2b','#bcc6b7'];
 
@@ -51,7 +53,7 @@ function BookJacket({ book, remove, suffix='' }: { book: Book; remove?: () => vo
       {reading && <button className="title-sound" aria-label={'读书名：'+book.title+'，'+reading} onClick={()=>speakJapanese(reading)}>
         <Volume2/><span lang="ja">{reading}</span></button>}
       {remove && <button className="remove-local text-link" aria-label={'移除《'+book.title+'》'} onClick={remove}><Trash2 />移除</button>}
-      {book.id==='tebukuro' && <a href={alongURL}><Headphones/>全本伴读</a>}
+      {isNarrated(book.id) && <a href={alongURL(book.id)}><Headphones/>全本伴读</a>}
       {book.guide && <a href={'#reading/guide/' + book.guide}>精读选段</a>}
       {(page !== undefined || read) && <a href={bookURL(book)+suffix}>{read ? <><Check />已读完</> : '第 ' + (page + 1) + ' 页'}</a>}
     </div>
@@ -129,8 +131,8 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
   const [list, setList] = useState(route[3]==='list');
   const [shelf,turn]=useState(Number(route[2])||1);
   const filters=useRef<HTMLDivElement>(null);
-  const listening = profile.lastBook===alongId;
-  const resume = bookById(listening?'tebukuro':profile.lastBook) ?? local.find(b=>b.id===profile.lastBook);
+  const listening = listeningBook(profile.lastBook);
+  const resume = bookById(listening??profile.lastBook) ?? local.find(b=>b.id===profile.lastBook);
   const catalog = saved ? [...books,...local] : books;
   const selected = catalog.filter(b => (!saved || profile.favorites.includes(b.id)) &&
     (genre === '全部' || b.genre === genre) && matchesBook(b,query));
@@ -152,9 +154,9 @@ function Shelf({ saved, local, route }: { saved:boolean; local:Book[]; route:str
     filters.current?.focus({preventScroll:true});
   };
   return <>
-    {!saved && resume && <a className="resume-book" href={listening?alongURL:bookURL(resume)+suffix}>
+    {!saved && resume && <a className="resume-book" href={listening?alongURL(listening):bookURL(resume)+suffix}>
       <BookOpen /><span>上次读到</span><strong lang="ja">{resume.title}</strong>
-      <span>{listening?'伴读 · 第 '+((profile.bookPages[alongId]??0)+1)+' 句':'第 '+((profile.bookPages[resume.id]??0)+1)+' / '+resume.meta.pages+' 页'}</span>
+      <span>{listening?'伴读 · 第 '+((profile.bookPages[profile.lastBook]??0)+1)+' 句':'第 '+((profile.bookPages[resume.id]??0)+1)+' / '+resume.meta.pages+' 页'}</span>
       <b>继续阅读<ArrowRight /></b>
     </a>}
     <div className="shelf-filter" ref={filters} tabIndex={-1}>
@@ -197,19 +199,19 @@ export function ReadingSalon({ route }: { route: string[] }) {
   const {profile} = useStudy();
   const [resume]=useState(profile.lastBook);
   const fromHome=route[0]==='continue';
-  const along=!resume||resume===alongId;
-  const [section,id]=fromHome?(along?['along','tebukuro']:['book',resume]):route;
+  const along=resume?listeningBook(resume):'tebukuro';
+  const [section,id]=fromHome?(along?['along',along]:['book',resume]):route;
   useLayoutEffect(()=>{
-    if(fromHome)history.replaceState(null,'',along?alongURL:'#reading/book/'+encodeURIComponent(resume));
+    if(fromHome)history.replaceState(null,'',along?alongURL(along):'#reading/book/'+encodeURIComponent(resume));
   },[fromHome,along,resume]);
-  const active = categories.some(([key]) => key === section) ? section : 'all';
+  const active = section==='sources'||categories.some(([key]) => key === section) ? section : 'all';
   const isLocal = section === 'book' && id?.startsWith('local-');
   const local = useLocalCatalog(isLocal || active==='local' || active==='saved' || profile.lastBook.startsWith('local-'));
   const book = bookById(id) ?? local.books.find(b=>b.id===id);
   if (isLocal && !book) return local.status==='loading' ? <p className="loading-paper">正在打开本地书籍…</p> :
     <div className="empty-shelf"><p>本机书架没有这本书。可重新导入原文件来接续进度。</p>
       <a className="button-outline" href="#reading/local">打开本地藏书</a></div>;
-  if (section==='along' && id==='tebukuro') return <Lantern target={Number(route[2])}/>;
+  if (section==='along' && isNarrated(id)) return <Lantern key={id} id={id} target={Number(route[2])}/>;
   if (section === 'book' && book) return <Reader key={book.id} book={book} targetPage={Number(route[2])}
     back={route[2]==='shelf'?'#reading/'+route.slice(3).map(encodeURIComponent).join('/'):undefined}
     fromAlong={route[3]==='along'?Number(route[4]):undefined}
@@ -217,7 +219,10 @@ export function ReadingSalon({ route }: { route: string[] }) {
   if (id && (active === 'guide' || active === 'stories')) return <StudyText section={active} id={id} />;
   return <div className="content-rail section-pad library">
     <header className="section-title"><h1>藏书阁</h1><span lang="ja">文庫</span>
-      <a className="text-link" href="#reading/stories/window">初次阅读 · 从三句开始<ArrowRight /></a>
+      <div className="library-shortcuts">
+        <a className="text-link" href="#reading/stories/window"><span>初次阅读 · </span>从三句开始<ArrowRight /></a>
+        <a className="text-link" aria-current={active==='sources'?'page':undefined} href="#reading/sources">书单与资源<ArrowRight /></a>
+      </div>
     </header>
     <nav className="library-tabs" aria-label="阅读栏目">
       {categories.map(([key,title]) => <a key={key} aria-current={active === key ? 'page' : undefined}
@@ -226,6 +231,7 @@ export function ReadingSalon({ route }: { route: string[] }) {
     {(active === 'all' || active === 'saved') && <Shelf saved={active === 'saved'} local={local.books} route={route} />}
     {active==='local' && <LocalShelf catalog={local}/>}
     <Suspense fallback={<div className="loading-paper">正在取书…</div>}>
+      {active === 'listen' && <ListeningShelf />}
       {active === 'sources' && <Sources />}
       {['guide','stories','saved'].includes(active) && <StudyText section={active} />}
     </Suspense>

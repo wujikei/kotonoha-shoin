@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Headphones, Info, List, MapPin, Maximize2, Minimize2, Search, Settings2, Square, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { bookURL, alongURL, companions, type Edition, type Book, type BookPage } from '../data/library';
+import { bookURL, companions, type Edition, type Book, type BookPage } from '../data/library';
 import { Dialog } from '../components/ui/Dialog';
-import { pageStarts } from '../data/lantern';
+import { alongURL, isNarrated, pageStarts } from '../data/lantern';
 import { RubyPicker } from '../components/ui/Preferences';
 import { Dictionary } from '../components/japanese/Dictionary';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
@@ -301,8 +301,8 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         </div>
       </div>}
       <article className="leaf">
-        {book.id==='tebukuro'&&!quiet&&<div className="return-place">
-          <a className="text-link" href={alongURL+'/'+(visiting&&fromAlong?fromAlong:pageStarts[page]+1)}>
+        {isNarrated(book.id)&&!quiet&&<div className="return-place">
+          <a className="text-link" href={alongURL(book.id)+'/'+(visiting&&fromAlong?fromAlong:pageStarts[book.id][page]+1)}>
             <Headphones/>{visiting?'回到伴读':'从本页听读'}</a>
           {visiting?<span>翻页后开始记进度</span>:<span>逐句注音与中译</span>}
           {visiting&&previous!=null&&page!==previous&&<button className="text-link" onClick={()=>go(previous)}>续读第 {previous+1} 页</button>}

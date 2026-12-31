@@ -4,7 +4,6 @@ import { useStudy } from '../context/StudyContext';
 import { Dialog } from '../components/ui/Dialog';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { shuffle } from '../lib/quiz';
-import { cues } from '../lib/useStoryAudio';
 import { Lens } from '../atlas/Lens';
 import { PhotoCredit, PlateCredit } from '../atlas/Photography';
 import { fronts, imagePath, type Chapter as Field, type Term } from '../atlas/field';
@@ -12,14 +11,13 @@ import { unpack, useData, type Row } from '../atlas/gazetteer';
 import { exchanges, talkLink } from '../atlas/exchanges';
 import { echoes } from '../data/echoes';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
-import { pairing, readChapters } from '../data/lantern';
-import { alongURL } from '../data/library';
+import { alongURL, bindStory, pairing } from '../data/lantern';
 import calls from '../data/calls.json';
 import tracks from '../data/lanternAudio.json';
 import source from '../../content/tebukuro.txt?raw';
 import '../styles/echo.css';
 
-const chapters=readChapters(source);
+const {scenes:chapters,cues}=bindStory(source,tracks);
 type Example={
   number:number; title:string; line:Term; href:string; label:string;
   preview:string; full:string; alt:string; focus?:number; by:ReactNode;
@@ -140,7 +138,7 @@ export default function Echo({number}:{number:number}){
   const {title,picture,parts,art,focus}=chapters[scene];
   const {text,kana,translation}=parts[line];
   const {artist,preview,full,href,credit}=pairing(picture);
-  return <Sample number={number} title={title} label="去《手袋を買いに》听上下文" href={alongURL+'/'+origin}
+  return <Sample number={number} title={title} label="去《手袋を買いに》听上下文" href={alongURL('tebukuro')+'/'+origin}
     line={[text,kana,translation]} audio={{excerpt:tracks[scene].voice,interval:[start,end]}}
     alt={art} preview={preview} full={full} focus={focus}
     by={<a href={href} target="_blank" rel="noreferrer"><span lang="ja">{artist} · {art}</span>　{credit}</a>}/>;
