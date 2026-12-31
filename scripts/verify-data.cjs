@@ -26,6 +26,12 @@ for(const {key,stops,cover:[pid,id],shelf,book} of trails){
 }
 console.log('OK',trails.length,'trails,',trails.flatMap(t=>t.stops).length,'stations,',Object.keys(fields).length,'features');
 
+const {SEION_KANA}=require('../src/data/kanaData.ts');
+const {writingHints}=require('../src/data/writingHints.ts');
+const glyphs=SEION_KANA.flatMap(k=>[k.hiragana,k.katakana]);
+assert.equal(glyphs.length,92);
+assert.deepEqual(Object.keys(writingHints).sort(),glyphs.sort());
+for(const k of SEION_KANA)assert(k.strokesHira.length&&k.strokesKata.length,k.hiragana);
 const {lessonData}=require('../src/data/lessonData.ts');
 const {segments}=require('../src/data/sentenceParts.ts');
 const cues=require('../src/data/lessonsCues.json');

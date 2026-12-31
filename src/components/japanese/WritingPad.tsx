@@ -1,35 +1,16 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Maximize2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
+import type { InkLine } from '../../lib/penGuide';
+import { Grid, InkSurface } from './InkSurface';
+import { BrushRoom } from './BrushRoom';
 import '../../styles/writing.css';
-
-type Point = [number, number];
-function pathString(points: Point[]) {
-  const [first, ...rest] = points;
-  if (!rest.length) return 'M' + first + 'l.1 .1';
-  const last = rest[rest.length - 1];
-  let d = 'M' + first;
-  for (let i = 1; i < rest.length; i++) {
-    const [x,y] = rest[i-1];
-    d += 'Q' + rest[i-1] + ' ' + (x+rest[i][0])/2 + ',' + (y+rest[i][1])/2;
-  }
-  return d + 'L' + last;
-}
-
-function Grid({ paths, guide = true }: { paths: string[]; guide?: boolean }) {
-  return <>
-    <path d="M54.5 0v109M0 54.5h109" strokeDasharray="2 3" strokeWidth=".55" stroke="var(--border-strong)" />
-    {guide && paths.map((d,i) => <path key={i} d={d} stroke="var(--border-hairline)" />)}
-  </>;
-}
 
 function WritingPadBody({ char, paths }: { char: string; paths: string[] }) {
   const [guide,setGuide] = useState(true);
-  const [lines, change] = useState<string[]>([]);
+  const [lines, change] = useState<InkLine[]>([]);
+  const [large,expand] = useState(false);
   const [frame, setFrame] = useState(paths.length);
   const [playing, play] = useState(false);
-  const [active,setActive] = useState('');
-  const pointer = useRef<number | null>(null);
-  const points = useRef<Point[]>([]);
   const duration = paths.length > 12 ? 480 : 760;
 
   useEffect(() => {
@@ -42,27 +23,10 @@ function WritingPadBody({ char, paths }: { char: string; paths: string[] }) {
   },[playing,frame,paths.length,duration]);
 
   function jump(amount: number) { play(false); setFrame(frame + amount); }
-  function push(e: PointerEvent<SVGSVGElement>) {
-    if (pointer.current !== e.pointerId) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = Math.round((e.clientX - box.left) / box.width * 1090) / 10;
-    const y = Math.round((e.clientY - box.top) / box.height * 1090) / 10;
-    const prev = points.current.at(-1);
-    if (prev && Math.hypot(prev[0]-x,prev[1]-y)<0.65) return;
-    points.current.push([x,y]);
-    setActive(pathString(points.current));
-  }
-  function finish(e: PointerEvent<SVGSVGElement>) {
-    if (e.pointerId !== pointer.current) return;
-    pointer.current = null;
-    if (points.current.length) change(prev => [...prev,pathString(points.current)]);
-    points.current = [];
-    setActive('');
-  }
   const coords = paths[frame-1]?.match(/M\s*([\d.]+)[,\s]+([\d.]+)/i);
   return <div className="writing-pad">
     <div>
-      <div className="shot-label"><span>笔顺</span><span>{frame} / {paths.length} 画</span></div>
+      <div className="shot-label"><span>笔顺</span><span>{frame} / {paths.length} 笔</span></div>
       <svg viewBox="0 0 109 109" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" role="img"
         aria-label={char+'，显示至第'+frame+'笔'}>
         <Grid paths={paths} />
@@ -80,26 +44,18 @@ function WritingPadBody({ char, paths }: { char: string; paths: string[] }) {
       </div>
     </div>
     <div>
-      <div className="shot-label"><span>{guide ? '临写' : '默写'}</span><span>{lines.length} 笔</span></div>
-      <svg className="trace-target" viewBox="0 0 109 109" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
-        aria-label={'手写练习区：' + char}
-        onPointerDown={e => {
-          if (e.button !== 0 || pointer.current !== null) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          pointer.current = e.pointerId;
-          push(e);
-        }}
-        onPointerMove={push} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
+      <div className="shot-label"><span>{guide?'临写':'默写'}{lines.length?' '+lines.length:''}</span><button className="brush-open" onClick={()=>{play(false);expand(true);}}><Maximize2/>放大练字</button></div>
+      <InkSurface char={char} accept={line=>change(prev=>[...prev,line])}>
         <Grid paths={paths} guide={guide}/>
-        {lines.map((d,i) => <path key={i} d={d} stroke="currentColor" />)}
-        {active && <path d={active} stroke="currentColor" />}
-      </svg>
+        {lines.map(({d},i)=><path key={i} d={d} stroke="currentColor"/>)}
+      </InkSurface>
       <div className="pen-controls">
         <button className="icon-button" aria-label="撤销一笔" title="撤销一笔" onClick={() => change(lines.slice(0,-1))} disabled={!lines.length}><Undo2 /></button>
         <button className="text-link" onClick={() => setGuide(!guide)}>{guide ? <><EyeOff />默写</> : <><Eye />临写</>}</button>
         <button className="icon-button" aria-label="清空手写" title="清空手写" onClick={() => change([])} disabled={!lines.length}><RotateCcw /></button>
       </div>
     </div>
+    {large&&<BrushRoom char={char} paths={paths} lines={lines} guide={guide} change={change} close={()=>expand(false)}/>}
   </div>;
 }
 

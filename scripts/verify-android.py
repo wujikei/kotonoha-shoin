@@ -85,6 +85,12 @@ def checks():
     if js("!!document.querySelector('.lesson-actions .text-link')"):
         js("document.querySelector('.lesson-desk header li button').click()")
         wait("!document.querySelector('.lesson-actions .text-link')")
+    press('写一遍')
+    wait("!!document.querySelector('.ink-room[open] .brush-start')")
+    press('默写')
+    wait("!document.querySelector('.brush-start') && !!document.querySelector('.ink-room .ink-tools .text-link')")
+    adb('shell','input','keyevent','4')
+    wait("!document.querySelector('dialog')")
     press('下一步')
     press('录下自己的读法')
     wait("document.querySelector('dialog')?.innerText.includes('开始录音')")
@@ -112,6 +118,30 @@ def checks():
            });
         } finally { HTMLMediaElement.prototype.play=play; }
     })()""")
+    visit('#atlas/day/1231', "!!document.querySelector('.day-date') && !!document.querySelector('.day-question')")
+    assert js("""(async()=>{
+        const play=HTMLMediaElement.prototype.play;
+        const ended=[];
+        try {
+            return await new Promise(resolve=>{
+                HTMLMediaElement.prototype.play=function(...args){
+                    this.addEventListener('ended',()=>{
+                        ended.push(this.currentSrc);
+                        if(ended.length===2)resolve(ended.every(url=>url.endsWith('.flac'))&&ended[0]!==ended[1]);
+                    },{once:true});
+                    return play.apply(this,args);
+                };
+                document.querySelector('.day-date').click();
+                setTimeout(()=>resolve(false),13500);
+            });
+        } finally { HTMLMediaElement.prototype.play=play; }
+    })()""")
+    press('慢听')
+    wait("!document.querySelector('.day-answers button').disabled")
+    press('屋外')
+    wait("document.querySelector('.day-feedback').innerText.includes('答对了')")
+    js("document.querySelector('.day-feedback a').click()")
+    wait("document.querySelector('.day-where b')?.textContent==='銚子市'")
     visit('#reading/book/sangoku/1900',"document.querySelector('.original-lines')?.innerText.includes('司馬懿')")
     visit('#reading/book/yoake',"document.body.innerText.includes('夜明け前') && !!document.querySelector('.original-lines')")
     press('目录与跳页')

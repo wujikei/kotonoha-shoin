@@ -266,6 +266,7 @@ a:hover .print-window img,button.print-window:hover img {transform:scale(1.045)}
 .search-field input {outline:none;width:100%;min-width:0}
 .search-field svg {width:18px;height:18px;flex-shrink:0}
 .stroke-figure {display:grid;justify-items:center;gap:8px;color:var(--ink-primary);flex-shrink:0}
+button.stroke-figure>svg {stroke-width:4}
 .stroke-figure>svg {width:clamp(126px,12vw,186px);background:var(--bg-elevated);border:1px solid var(--border-hairline)}
 .stroke-figure span {display:inline-flex;align-items:center;gap:8px;color:var(--ink-secondary);font-size:13px}
 .stroke-run {stroke-dasharray:1;animation:run-pen .52s var(--ease-atelier) backwards}

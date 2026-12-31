@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, Headphones, Mic, RotateCcw, Square, Volume2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { VoiceNotebook, type Phase } from '../components/japanese/VoiceNotebook';
 import { Dialog } from '../components/ui/Dialog';
+import type { InkLine } from '../lib/penGuide';
 import { StrokeFigure } from '../components/japanese/StrokeFigure';
 import { speakJapanese, stopJapaneseSpeech, playTactileSound } from '../lib/audio';
 import clips from '../data/lessonClips.json';
@@ -14,7 +15,20 @@ import { lessonData, type Lesson } from '../data/lessonData';
 import { LessonPlate } from './LessonPlate';
 import { SEION_KANA } from '../data/kanaData';
 
+const BrushRoom=lazy(()=>import('../components/japanese/BrushRoom').then(m=>({default:m.BrushRoom})));
 const names = ['认一认', '跟着读', '辨一辨', '选一选', '排一排'];
+
+function WriteKana({char,paths,romaji,kata}:{char:string;paths:string[];romaji:string;kata:string}){
+  const [open,show]=useState(false);
+  const [lines,change]=useState<InkLine[]>([]);
+  return <div className="write-kana">
+    <button className="text-link" onClick={()=>show(true)}>写一遍「{char}」</button>
+    <a className="text-link" href={'#kana/'+romaji+'/kata'}>片假名 {kata}<ArrowRight/></a>
+    {open&&<Suspense fallback={<span role="status">正在铺纸…</span>}>
+      <BrushRoom char={char} paths={paths} lines={lines} guide change={change} close={()=>show(false)}/>
+    </Suspense>}
+  </div>;
+}
 
 function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
   const [active, select] = useState(0);
@@ -38,7 +52,7 @@ function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
       <div>
         <button className="say-word" onClick={() => say(active)}><span lang="ja">{char}</span><Volume2 /></button>
         <p>{note}</p>
-        {kana && <a className="text-link" href={'#kana/' + kana.romaji}>片假名 {kana.katakana} · 去临摹<ArrowRight /></a>}
+        {kana&&<WriteKana char={char} paths={kana.strokesHira} romaji={kana.romaji} kata={kana.katakana}/>}
       </div>
     </div>
   </>;

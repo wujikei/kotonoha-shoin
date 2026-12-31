@@ -7,6 +7,7 @@ import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audi
 import { shuffle } from '../lib/quiz';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
+import { writingHints } from '../data/writingHints';
 import { WritingPad } from '../components/japanese/WritingPad';
 import { StudioHeading } from '../components/ui/StudyTools';
 import type { KanaChar, MorphemeToken } from '../types';
@@ -19,6 +20,9 @@ const vowels = ['a','i','u','e','o'];
 const grid = ['あ','か','さ','た','な','は','ま','や','ら','わ'].map((r,i) => ({
   row:r+'行', lesson:i+1, cells:vowels.map(v => main.find(k => k.row === r+'行' && k.romaji.endsWith(v))),
 }));
+const origins:Record<string,string>={
+  'つ':'%E3%81%A4-570135','ん':'%E3%82%93-666120','ま':'%E3%81%BE-632656',
+};
 const pickLabel = (k: KanaChar) => k.romaji === 'wo' ? 'wo · o' : k.romaji;
 const firstFive = main.slice(0,5);
 
@@ -98,10 +102,14 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
       </div>
       <WritingPad paths={paths} char={char}/>
       <div className="kana-note" key={char}>
-        <p>{script === 'hiragana' ? selected.mnemonicHira : selected.mnemonicKata}</p>
+        <p>{writingHints[char]}</p>
         {hira === 'を' && <p>助词「を」在现代标准语里读作「お」，键盘输入 wo。</p>}
         {hira === 'は' && <p>作话题助词时读「わ」，如「わたしは」。</p>}
         {hira === 'へ' && <p>作方向助词时读「え」，如「山へ」。</p>}
+        <details><summary>字形与联想</summary>
+          <p>{script==='hiragana'?selected.mnemonicHira:selected.mnemonicKata}</p>
+          {origins[hira]&&<a href={'https://kotobank.jp/word/'+origins[hira]} target="_blank" rel="noreferrer">查字源 · コトバンク「{hira}」</a>}
+        </details>
       </div>
       <div className="kana-example">
         <button lang="ja" onClick={() => speakJapanese(sample.reading)}><Volume2 /><b>{sample.word}</b>{sample.reading}</button>

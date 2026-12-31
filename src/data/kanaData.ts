@@ -162,9 +162,9 @@ export const SEION_KANA: KanaChar[] = [
   },
   {
     hiragana: 'つ', katakana: 'ツ', romaji: 'tsu', row: 'た行', group: 'seion',
-    originKanjiHira: '川', originKanjiKata: '川',
-    mnemonicHira: '源自「川」的草书：像一道翻卷奔涌的海啸 (Tsunami) 浪峰。',
-    mnemonicKata: '源自「川」的三笔：两点横向并排，第三笔从右上向下撇。',
+    originKanjiHira: '川・州', originKanjiKata: '川・州',
+    mnemonicHira: '「つ」的字源有「川」「州」等说法，尚无定论。记形时，可以想象一条折回来流的河。',
+    mnemonicKata: '「ツ」与「つ」的字源都曾被联系到「川」「州」，并无定论。记形时看上方的两点。',
     strokesHira: ["M14,44.75c1.88,1.62,4.68,2.09,8.12,0.62c17.88-7.62,30-11.12,44.88-10.88c12.56,0.21,22.98,7.17,22.87,19.17c-0.18,18.77-24.75,28.71-45.01,32.08"],
     strokesKata: ["M21.5,31.38c2.38,3,4.5,9.38,4.88,13.88", "M45.62,23.75c3.38,3.5,6.62,9.5,7,14.88", "M84.62,27.88c0.75,2.25,0.39,5.26-0.75,8c-7.63,18.37-21.25,41.12-46,52.5"],
     sampleWord: { word: '月', reading: 'つき', meaning: '明月', pitch: { pattern: 2, type: 'odaka', morae: ['つ', 'き'] } },
@@ -282,9 +282,9 @@ export const SEION_KANA: KanaChar[] = [
   // M-row
   {
     hiragana: 'ま', katakana: 'マ', romaji: 'ma', row: 'ま行', group: 'seion',
-    originKanjiHira: '末', originKanjiKata: '末',
+    originKanjiHira: '末', originKanjiKata: '万・末',
     mnemonicHira: '源自「末」：两横一竖底打结，像船帆桅杆 (Mast)。',
-    mnemonicKata: '源自「末」的简化：一横撇加一点。',
+    mnemonicKata: '一种解释把「マ」和「万」「末」各自开头的两笔联系起来。',
     strokesHira: ["M29.83,32.28c2.2,1.15,4.43,1.5,7.14,1.26c11.54-1.04,25.94-3.12,34.66-4.85c2.87-0.57,5.45-0.44,7.13-0.44", "M33.83,51.84c2.45,1.61,4.94,1.72,7.94,1.26c9.52-1.46,17.87-3.1,27.03-5.16c3.22-0.72,6.34-1.32,8.21-1.32", "M55.81,14c1.52,1.8,1.8,4.57,1.8,7.19c0,2.63,0.46,43.88,0.46,54.25c0,21.3-30.07,19.96-30.07,9.86c0-10.79,25.88-9.93,38.57-3.18c6.12,3.25,11.55,6.38,14.8,9.13"],
     strokesKata: ["M21.5,33.75c1.88,1.88,3.5,1.99,6.5,1.62c19.62-2.38,33.5-4,51.25-6.38c6.85-0.92,9.37,1.67,4.38,7.62c-7.12,8.5-17.88,20-28.75,31.62", "M43.38,58.88c8.43,6.5,16.6,15.93,20.25,26.25"],
     sampleWord: { word: '窓', reading: 'まど', meaning: '窗棂', pitch: { pattern: 1, type: 'atamadaka', morae: ['ま', 'ど'] } },
@@ -420,9 +420,9 @@ export const SEION_KANA: KanaChar[] = [
   },
   {
     hiragana: 'ん', katakana: 'ン', romaji: 'n', row: 'わ行', group: 'seion',
-    originKanjiHira: '无', originKanjiKata: '尔',
-    mnemonicHira: '源自「无」的草书：像手写体小写字母 h / n，是日语唯一的拨音。',
-    mnemonicKata: '一点配从左下向右上挑起的长提（与「ソ」相反，ン向上挑起）。',
+    originKanjiHira: '无・毛', originKanjiKata: '尓（说法之一）',
+    mnemonicHira: '「ん」常被联系到「无」的草书，也有从「毛」解释的说法。读的时候，给它单独留一拍。',
+    mnemonicKata: '「ン」可能和表示拨音的记号有关，也有从「尓」的前两笔解释的说法，尚无定论。',
     strokesHira: ["M56.35,16.5c0.75,1.75,1.13,5.83-0.38,8.25c-7,11.25-27.22,43.47-33.88,54.37c-9,14.75-7.62,16.25,1.5,1.25c17.86-29.36,32-23.76,32-6.75c0,25,19,26.5,34.25-5"],
     strokesKata: ["M26.5,24.88c5.76,2.15,12.68,8.47,15.75,14.25", "M28.62,83.75c2.5,1.62,5.12,0.96,7.75-0.62c20.13-12.13,35-24.63,49.63-41.13"],
     sampleWord: { word: '音楽', reading: 'おんがく', meaning: '音乐', pitch: { pattern: 1, type: 'atamadaka', morae: ['お', 'ん', 'が', 'く'] } },

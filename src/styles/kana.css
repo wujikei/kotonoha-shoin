@@ -26,6 +26,9 @@
 .read-letter b {font:600 54px/1.25 var(--font-display)}
 .read-letter svg {width:19px;color:var(--accent-primary)}
 .kana-note {font-size:15px;line-height:1.9;color:var(--ink-secondary);margin:16px 0;animation:arrive .34s var(--ease-atelier)}
+.kana-note details{margin-top:6px;font-size:14px}
+.kana-note summary{cursor:pointer;width:fit-content;color:var(--ink-primary)}
+.kana-note details a{color:var(--accent-primary);text-underline-offset:3px;text-decoration:underline}
 .kana-note>p+p {color:var(--accent-primary)}
 .kana-example {flex-wrap:wrap;gap:10px 20px;padding:16px 0;border-block:1px solid var(--border-hairline);margin-bottom:12px}
 .kana-example button {gap:10px}

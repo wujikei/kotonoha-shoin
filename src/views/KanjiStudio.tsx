@@ -115,7 +115,8 @@ function CharacterView({ char, findRadical }: { char: string; findRadical: (s: s
     <div className="han-summary">
       <div>
         <div className="han-heading"><h2 lang="ja">{char}</h2><div>
-          <div className="text-caption">{level !== '其他' && level + '　·　'}{strokes} 画</div>
+          <div className="text-caption">{level !== '其他' && level + '　·　'}
+            {paths?.length&&paths.length!==strokes?'字典 '+strokes+' 画 · 字帖分 '+paths.length+' 笔':strokes+' 画'}</div>
           <p>{entry?.meaningZh || meaning}</p>
         </div></div>
         <ReadingRow name="音读" readings={!expanded && entry ? entry.onyomi : on}/>
