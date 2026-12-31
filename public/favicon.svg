@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#C43A2B" />
+  <rect x="9" y="9" width="46" height="46" rx="4" fill="none" stroke="#F6F2EA" stroke-width="2" opacity="0.85" />
+  <text x="32" y="43" text-anchor="middle" font-family="serif" font-weight="700" font-size="30" fill="#F6F2EA">言</text>
+</svg>

@@ -1,0 +1,10 @@
+日本風土誌 · 地方史料摘读 / 日本語版ウィキペディア
+本目录按市区町村提取日文维基百科的短句、沿革年条、相关人物和风物名称，均来自各条目的贡献者。文本为选摘和重编，未经逐条人工校订，部分内容可能存在缺漏或过时。
+来源：日本語版ウィキペディア各項目の執筆者 https://ja.wikipedia.org/
+底本：Wikimedia Database Dumps, jawiki, 2026-12-01 pages-articles-multistream
+https://dumps.wikimedia.org/jawiki/20261201/
+对应的条目名见各 JSON 的 title、日期见 date。将 revision 代入 https://ja.wikipedia.org/w/index.php?oldid={revision} 查看原版本，在页面的「履歴表示」查阅贡献者。
+各ファイルには履歴上の版番号、日付および項目名を記載。記事本文から一部を抜き出し、マークアップ・出典注・画像等の除去、数字や空白・句読点の調整、索引化、並べ替え等の改変を行いました。編集者による承認を意味しません。
+原文及本目录中的改编资料以 Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) 许可使用：
+https://creativecommons.org/licenses/by-sa/4.0/
+适用范围：本目录内的摘读数据。另附的手写中文地方特写、图版、地图、词典等有各自的出处与许可，详见网站资料说明。

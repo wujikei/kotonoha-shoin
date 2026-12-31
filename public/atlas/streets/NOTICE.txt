@@ -1,0 +1,31 @@
+© OpenStreetMap contributors · licensed under the Open Database License 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Source: https://download.geofabrik.de/asia/japan/japan-261229.osm.pbf
+
+街道、楼宇、绿地、岸线与街巷索引为 OSM 衍生数据；索引依据其他来源的行政界作空间检索。
+ODbL 1.0 applies to the derived OSM database (including the bundled street data and its place names).
+The files of that database can be read directly from this site; the other layers are separate datasets.
+Original data downloaded via Geofabrik, reprojected into 65536-unit Web Mercator, selected, clipped,
+quantized, grouped into blocks. Modified OSM data is available under the same ODbL 1.0 terms.
+For extraction, see scripts/atlas/{osm_source,street_source,street_pack,venues}.py.
+
+Data layout relative to /atlas/:
+  streets/index.json: date, tiers[0..3][bundle] = bytes
+  streets/{tier}/{bundle}.dat: tiled vector database
+  venues/{two-digit prefecture}.json: public place entries
+  overview/venues.json and lookup/venues.dat: overview and search keys
+The full set of keys for the .dat bundles is listed in the index. Prefectures run from 01 to 47.
+Coordinates x=(lon+180)*65536/360, y=(1-asinh(tan(lat*pi/180))/pi)*32768.
+Tile spans: [64,32,8,4]. Bundle key = floor(x/128)*512+floor(y/128).
+Each bundle starts with (n*n+1) absolute uint32le byte offsets; n=128/span.
+Tile order left to right then top to bottom. Repeated offsets mean an empty tile.
+Inflate each nonempty slice with zlib. Each record is a run of signed little-endian int16:
+  number of points, tag, height in dm, minimum height in dm, x0, y0, dx1, dy1, ...
+Coordinates relative to tile centre, units [512,1024,2048,4096] per world unit; sum deltas modulo 65536.
+Negative heights encode estimates based on 3 m per level. Zero means unknown, drawn as a low model.
+Tags & 63: 1–10 roads and paths, 11–13 watercourses, 14–16 rail, 17 coast,
+20–25 water, parks, sport, cemeteries, sand, woods; 31–33 buildings, places of worship and civic buildings.
+64 bridge, 128 tunnel. Closed ways only for areas and buildings, not full multipolygon relations.
+Venue row: OSM n(node)/w(way) ID, name, lon, lat, district ID, kind, kana (if available), gloss, rank.
+Positions, heights, opening status and coverage vary. For cultural geography, not navigation.
