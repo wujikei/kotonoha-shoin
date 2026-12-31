@@ -1,0 +1,25 @@
+.paper-dialog.fudoki-lightbox>div{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:96dvh}
+.print-lens{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#10151b;color:#f9f4ec}
+.zoom-window{overflow:hidden;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;outline-offset:-3px}
+.zoom-window[data-ready=true]{cursor:grab}
+.zoom-window[data-ready=true]:active{cursor:grabbing}
+.zoom-window[data-ready=true][data-fit=true]{cursor:zoom-in}
+.zoom-window img{position:absolute;left:50%;top:50%;width:auto;height:auto;max-width:none;max-height:none;transform:translate(-50%,-50%);pointer-events:none}
+.zoom-window[data-ready=false] img{visibility:hidden}
+.zoom-window p{font-size:14px;color:#c4cbd2}
+.lens-tools{display:flex;justify-content:center;align-items:center;gap:6px;background:#151a20;min-height:43px}
+.lens-tools button{width:42px;height:40px;display:grid;place-items:center;font:15px/1 var(--font-mono)}
+.lens-tools output{min-width:52px;text-align:center;font:14px/1 var(--font-mono);user-select:none}
+.lens-tools button:hover,.lens-tools button[aria-pressed=true]{color:#fff1c7;background:#303439}
+.lens-tools button:disabled{color:#888e97;background:none}
+.lens-tools svg{width:18px;height:18px}
+.lens-tools button[aria-label="查看原始尺寸"]{margin-left:10px}
+@media(max-width:680px){.paper-dialog.fudoki-lightbox{width:100vw;max-height:100dvh;border-radius:0}.paper-dialog.fudoki-lightbox>div{height:100dvh}}
+@media(max-height:510px) and (orientation:landscape){
+ .paper-dialog.fudoki-lightbox,.paper-dialog.fudoki-lightbox>div{height:100dvh;max-height:100dvh}
+ .paper-dialog.fudoki-lightbox>div{grid-template-columns:minmax(0,1fr) min(30vw,280px);grid-template-rows:auto minmax(0,1fr)}
+ .paper-dialog.fudoki-lightbox .dialog-head{grid-area:1/2;padding:4px}
+ .paper-dialog.fudoki-lightbox .print-lens{grid-area:1/1/3/2}
+ .paper-dialog.fudoki-lightbox .plate-label{display:block;grid-area:2/2;padding:10px;max-height:none}
+ .paper-dialog.fudoki-lightbox .dialog-head h2{display:none}
+}

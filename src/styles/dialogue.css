@@ -1,0 +1,64 @@
+.scene-picker,.scene-actions,.scene-intro,.scene-line-controls,.speaker,.scene-actions label,.my-audio {display:flex;align-items:center;gap:14px}
+.scene-picker {font-size:14px;color:var(--ink-secondary);max-width:100%}
+.scene-picker label {white-space:nowrap}
+.scene-picker select {min-width:0;background:var(--bg-elevated);border:1px solid var(--border-strong);padding:10px 12px;color:var(--ink-primary)}
+.dialogue-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,36%);gap:0 clamp(26px,4vw,68px);align-items:start}
+.scene-intro {align-items:stretch;gap:24px}
+.scene-intro .print-window {width:33%;flex-shrink:0;min-height:148px}
+.scene-intro .print-window img {position:absolute;inset:0;animation:arrive .4s var(--ease-atelier)}
+.scene-intro>div:last-child {padding:8px 0}
+.scene-intro h2 {font:600 clamp(22px,2.1vw,32px)/1.56 var(--font-display);margin:6px 0}
+.scene-intro p,.chosen-utterance p:last-child {color:var(--ink-secondary);font-size:14px;line-height:1.85}
+.scene-actions {justify-content:space-between;flex-wrap:wrap;padding:15px 0;margin-top:18px;border-block:1px solid var(--border-hairline)}
+.scene-actions label {font-size:14px;gap:7px;cursor:pointer}
+.scene-actions input {accent-color:var(--accent-primary);width:15px;height:15px}
+.scene-actions .text-link,.scene-line-controls .icon-button,.dialogue-practice .text-link {color:var(--accent-primary)}
+.spoken-lines section {border-bottom:1px solid var(--border-hairline);border-left:3px solid transparent;padding:12px 24px 20px;transition:background .25s}
+.spoken-lines section.active {border-left-color:var(--accent-primary);background:var(--bg-subtle)}
+.speaker {flex:1;color:var(--ink-muted);font-size:14px;text-align:left}
+.speaker span {font:400 26px var(--font-editorial)}
+.spoken-lines section.active .speaker {color:var(--accent-primary)}
+.spoken-lines .transcript>p {font-size:15px;color:var(--ink-secondary);margin-top:6px}
+.spoken-lines .transcript .token-note {color:var(--accent-primary)}
+.spoken-lines .to-mic {font-size:13px;gap:6px}
+.dialogue-practice {grid-column:2;grid-row:1/4;position:sticky;top:calc(var(--bar) + 14px);padding:clamp(18px,2.2vw,36px)}
+.dialogue-practice>.shot-label {justify-content:space-between;margin:-14px -10px 12px}
+.dialogue-practice>.shot-label>*:last-child {margin:0}
+.dialogue-practice>.button-row {justify-content:space-between}
+.dialogue-practice button:disabled {opacity:.5}
+.chosen-utterance {animation:arrive .4s var(--ease-atelier)}
+.chosen-utterance p[lang] {font:600 22px/1.85 var(--font-display);margin-bottom:12px}
+.voice-notebook {margin-top:18px;border-top:1px solid var(--border-strong);padding-top:18px}
+.voice-notebook h3 {font:600 21px var(--font-display);margin-bottom:16px}
+.voice-notebook>p,.voice-notebook>.button-row {margin-top:14px}
+.voice-notebook .primary-action {gap:10px}
+.sound-measure {margin:10px 0}
+.sound-measure b {font-weight:500}
+.sound-measure svg {width:100%;height:auto;max-height:64px;color:var(--accent-cool)}
+.record-light {color:var(--accent-primary);font-variant-numeric:tabular-nums}
+.my-audio audio {width:100%;min-width:0;height:38px}
+.voice-credit {margin-top:20px}
+@media(max-height:780px) { .dialogue-practice:has(.my-audio) {position:static} }
+@media(max-width:990px) {
+  .dialogue-layout {grid-template-columns:100%}
+  .dialogue-practice {grid-column:auto;grid-row:auto;position:static;margin-top:26px}
+}
+@media(max-width:640px) {
+  .scene-picker {width:100%}
+  .scene-picker select {flex:1}
+  .scene-intro {gap:16px}
+  .scene-intro .print-window {min-height:126px}
+  .scene-intro>div:last-child {padding:0}
+  .scene-intro p {font-size:13px;line-height:1.7}
+  .scene-intro h2 {font-size:20px}
+  .scene-actions {gap:5px;padding:8px 0}
+  .scene-actions .button-row {gap:14px}
+  .scene-actions .choices button {padding:5px 9px;min-height:34px}
+  .scene-line-controls {gap:5px}
+  .spoken-lines section {padding:10px 14px 16px}
+  .speaker {font-size:13px;gap:9px}
+  .speaker span {font-size:22px}
+  .spoken-lines .transcript>p {font-size:14px}
+  .chosen-utterance p[lang] {font-size:19px}
+  .dialogue-practice>.shot-label {margin-top:-7px}
+}

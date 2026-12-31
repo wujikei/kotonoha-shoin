@@ -1,0 +1,95 @@
+.layers-work {display:grid;grid-template-columns:minmax(248px,26%) minmax(0,1fr);gap:clamp(30px,5vw,92px);align-items:start}
+.page-morphology select {max-width:100%;font-size:15px;padding:10px 14px;min-height:44px;background-color:var(--bg-elevated);border:1px solid var(--border-strong)}
+.layers-work select {display:none}
+.layer-list {border-top:1px solid var(--border-strong)}
+.layer-list button {display:flex;align-items:baseline;gap:18px;font:500 clamp(16px,1.3vw,19px)/1.65 var(--font-display);width:100%;min-height:49px;text-align:left;padding:12px 8px 12px 0;border-bottom:1px solid var(--border-hairline)}
+.layer-list small {font:400 13px var(--font-body);color:var(--ink-muted)}
+.layer-list button:hover,.layer-list button[aria-pressed=true],.layer-list button[aria-pressed=true] small {color:var(--accent-primary)}
+.layer-list button[aria-pressed=true] {padding-inline:10px;background:var(--accent-primary-soft)}
+.layers-board {position:sticky;top:calc(var(--bar) + 18px);animation:arrive .4s var(--ease-atelier)}
+.form-source {display:flex;align-items:center;gap:18px;text-align:left;max-width:100%;margin:15px 0}
+.form-source b {font:600 clamp(30px,3.4vw,54px)/1.45 var(--font-display);letter-spacing:.03em}
+.form-source svg,.form-context .text-link {color:var(--accent-primary)}
+.layers-board>p,.form-context p {color:var(--ink-secondary);line-height:1.95}
+.form-layers {margin:32px 0 22px;display:flex;flex-wrap:wrap;gap:14px 7px;align-items:stretch}
+.form-layers button {min-width:86px;flex:1;display:flex;flex-direction:column;gap:12px;animation:attach-unit .55s var(--ease-atelier) backwards}
+.form-layers div {font:500 clamp(20px,1.9vw,30px)/1.5 var(--font-display);padding:13px 10px;color:var(--ink-secondary);background:var(--bg-subtle);width:100%;transition:color .35s,background .35s,box-shadow .35s}
+.form-layers span {font-size:14px;color:var(--ink-muted);align-self:center}
+.form-layers button.included div {background:var(--accent-primary-soft);color:var(--accent-primary)}
+.form-layers button:hover div {box-shadow:inset 0 -2px var(--accent-primary)}
+.form-layers button[aria-pressed=true] div {background:var(--accent-primary);color:var(--ink-inverse)}
+.form-layers button[aria-pressed=true] span {color:var(--accent-primary)}
+@keyframes attach-unit {from{transform:translateX(18px);opacity:0}to{transform:none;opacity:1}}
+.layer-rule {display:flex;align-items:center;gap:22px;justify-content:space-between;border-block:1px solid var(--border-strong);padding:24px 0;min-height:164px}
+.layer-rule>div:first-child {animation:arrive .4s var(--ease-atelier)}
+.layer-rule h2 {font:600 22px/1.4 var(--font-display);margin-bottom:10px}
+.layer-rule small {font-size:14px;color:var(--ink-muted)}
+.layer-rule p {line-height:1.95}
+.rule-controls {display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rule-controls button:disabled {opacity:.34}
+.form-context {margin-top:20px}
+.form-context .text-link {white-space:normal;text-align:left}
+.verb-choice {display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;margin-bottom:24px}
+.verb-choice select {min-width:min(100%,280px)}
+.form-table>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--border-hairline);padding:0 8px 0 16px}
+.form-table>div:first-child {border-top:1px solid var(--border-strong)}
+.form-table>div.selected {background:var(--bg-subtle);color:var(--accent-primary)}
+.form-table button:first-child {display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:baseline;text-align:left;padding:14px 0;font-size:14px}
+.form-table b {font:600 20px/1.55 var(--font-display)}
+.form-table button:first-child span:last-child {color:var(--ink-muted)}
+.form-table button:hover {color:var(--accent-primary)}
+.inflection-guide {position:sticky;top:calc(var(--bar) + 18px)}
+.form-steps>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin-block:16px}
+.inflection-guide .form-steps>div {grid-template-columns:100%}
+.form-steps>div>div {border-left:2px solid var(--border-strong);padding:9px 16px;background:var(--bg-subtle);animation:attach-unit .35s var(--ease-atelier) backwards}
+.form-steps>div>div:last-child {border-color:var(--accent-primary)}
+.form-steps small {display:block;color:var(--ink-secondary);font-size:13px}
+.form-steps b {font:500 19px/1.65 var(--font-display);overflow-wrap:anywhere}
+.drill-question {text-align:center;margin:25px 0 30px}
+.drill-question>div {color:var(--ink-secondary);font-size:14px}
+.drill-question>button {display:inline-flex;align-items:center;gap:12px;margin:8px 0}
+.drill-question b {font:600 clamp(38px,4.4vw,72px)/1.35 var(--font-display)}
+.drill-question svg {width:20px;height:20px;color:var(--accent-primary)}
+.drill-question h2 {font-size:20px;color:var(--accent-primary)}
+.drill-board form {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.drill-board form p {grid-column:1/-1;overflow-wrap:anywhere}
+.drill-board form input {min-width:0;border-bottom:1px solid var(--border-strong);padding:4px 12px;font-size:18px}
+.drill-board select {width:100%}
+.form-filter {display:flex;flex-wrap:wrap;gap:6px 18px}
+.form-filter label {display:flex;min-height:34px;align-items:center;gap:8px;cursor:pointer}
+.form-filter input {accent-color:var(--accent-primary);width:15px;height:15px}
+@media(max-width:1000px) {
+  .form-table button:first-child {grid-template-columns:106px minmax(0,1fr)}
+  .form-table button:first-child span:last-child {grid-column:2}
+}
+@media(max-width:900px) {
+  .layers-work {grid-template-columns:100%;gap:20px}
+  .layers-work select {display:block;width:100%}
+  .layer-list {display:none}
+  .layers-board,.inflection-guide {position:static}
+  .inflection-guide .form-steps>div {grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+}
+@media(max-width:650px) {
+  .layer-rule {display:block;padding-block:18px 0}
+  .rule-controls {justify-content:center;margin-top:6px}
+  .form-source b {font-size:26px}
+  .form-layers {margin:22px 0}
+  .form-layers button {min-width:66px;flex-basis:auto;gap:6px}
+  .form-layers span {font-size:12px;max-width:8em}
+  .form-layers div {padding:12px 5px;font-size:20px}
+  .form-table>div {padding:0 4px 0 8px}
+  .form-table button:first-child {padding:10px 0;grid-template-columns:88px minmax(0,1fr)}
+  .form-table b {font-size:17px}
+  .drill-board form input {font-size:16px;padding:4px}
+  .drill-board .quiz-grid button {font-size:16px}
+}
+.form-source b {text-wrap:balance}
+.form-source b span {display:inline-block}
+@media (max-width:650px) {
+  .form-layers:has(button:nth-child(4)) button {flex-basis:42%}
+  .form-layers:has(button:nth-child(5)) button {flex-basis:28%}
+  .form-layers:has(button:nth-child(5)) button:nth-last-child(-n+2) {flex-basis:40%}
+  .form-source b {font-size:clamp(22px,6.1vw,29px)}
+  .form-layers div {white-space:nowrap}
+  .form-layers:has(button:nth-child(4)) div {font-size:clamp(15px,4.3vw,21px)}
+}

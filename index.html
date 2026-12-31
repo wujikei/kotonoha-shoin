@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="washi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf7ef" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>言の葉・書院 | 日语学习与原文阅读</title>
+    <script>
+      let customCover = false;
+      try {
+        const {theme:t,covers} = JSON.parse(localStorage.getItem('kotonoha_atelier_profile_v1') || '{}');
+        customCover = !!covers?.[t];
+        if (['washi','glass','ukiyo','yozakura'].includes(t)) document.documentElement.dataset.theme = t;
+      } catch {}
+      if (!customCover && (!location.hash || location.hash === '#home')) {
+        const l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
+        const theme = document.documentElement.dataset.theme;
+        if (theme === 'washi') {
+          l.imageSrcset = '/prints/111652.jpg 900w, /prints/111652-print.jpg 3400w';
+          l.imageSizes = '(max-width: 760px) 92vw, min(54vw, 880px)';
+        } else {
+          l.href = theme === 'yozakura' ? '/themes/yozakura.png' : '/images/hero-' + theme + '.jpg';
+        }
+        document.head.append(l);
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

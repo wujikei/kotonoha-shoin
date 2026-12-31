@@ -1,0 +1,82 @@
+.vault :is(h2,summary) {font:600 23px/1.55 var(--font-display);letter-spacing:.045em}
+.journal,.settings-rail {display:grid;grid-template-columns:minmax(0,1.24fr) minmax(340px,1fr);gap:clamp(42px,7vw,128px);align-items:start}
+.calendar,.today-sheet,.settings-rail section,.timing {border-top:1px solid var(--border-strong);padding-top:21px}
+.journal header,.calendar>div:last-child,.art-intro,.mementos button,.order-sheet li,.log-links a {display:flex;align-items:center;gap:10px}
+.journal header h2 {margin-right:auto}
+.today-sheet p {margin-top:12px;font-size:17px;letter-spacing:.08em}
+.today-sheet strong {font:76px/1.06 var(--font-editorial);color:var(--accent-primary);margin-right:12px;font-variant-numeric:lining-nums}
+.today-sheet>div:last-child,.calendar>div:last-child,.mementos small {font-size:13px;color:var(--ink-secondary)}
+.minutes-bar {position:relative;margin:16px 0;height:4px;background:var(--border-subtle,var(--bg-subtle))}
+.minutes-bar i {display:block;background:var(--accent-primary);height:100%;transition:width 1s var(--ease-atelier)}
+.log-links {margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.log-links a {border-top:1px solid var(--border-hairline);min-height:63px;font-size:15px}
+.log-links a:hover,.mementos button:hover,.order-sheet a:hover {color:var(--accent-primary)}
+.log-links a span {font-size:13px;color:var(--ink-secondary);margin-left:auto}
+.vault :is(.icon-button,.log-links a,.mementos button) svg {width:18px;height:18px}
+.vault .icon-button:disabled {opacity:.25}
+.calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,.9vw,14px) 0;margin-block:24px 28px;text-align:center;align-items:center}
+.calendar-grid>span {color:var(--ink-muted);font-size:13px;margin-bottom:6px}
+.calendar time {font:17px Georgia,serif;display:grid;place-items:center;aspect-ratio:1;width:min(42px,100%);margin:auto}
+.calendar time[aria-current] {outline:1px solid var(--accent-primary);color:var(--accent-primary);border-radius:50%}
+.calendar time.logged {background:var(--accent-primary);color:var(--ink-inverse);border-radius:45% 47% 44% 48%;box-shadow:inset 0 0 0 2px var(--bg-surface);outline:1px solid var(--accent-primary)}
+.calendar>div:last-child {border-top:1px solid var(--border-hairline);padding-top:12px;justify-content:space-between}
+.art-intro {justify-content:space-between;font-size:14px;margin-bottom:25px}
+.mementos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:42px 28px;align-items:stretch}
+.mementos article {display:flex;flex-direction:column}
+.mementos .print-window {aspect-ratio:1.7;margin-bottom:14px;display:grid;place-items:center}
+.mementos .print-window span {writing-mode:vertical-rl;color:var(--accent-secondary);font:500 clamp(24px,2.2vw,38px) var(--font-display);letter-spacing:.24em}
+.mementos .print-window img {position:absolute;inset:0;object-fit:contain}
+.mementos button {font-size:14px;color:var(--accent-primary);width:fit-content}
+.mementos b:lang(ja) {font:600 26px var(--font-display);color:var(--ink-primary);letter-spacing:.08em}
+.mementos p {line-height:1.9;color:var(--ink-secondary);font-size:15px;margin:10px 0 16px}
+.mementos small {margin-top:auto;border-top:1px solid var(--border-hairline);padding-top:12px}
+.settings-rail p,.backup-check p {font-size:14px;color:var(--ink-secondary);line-height:1.95;margin:10px 0 20px}
+.settings-rail section+section,.timing {margin-top:32px}
+.settings-rail summary {cursor:pointer}
+.settings-rail .choices {gap:6px}
+.settings-rail .choices button {border:1px solid var(--border-hairline)}
+.order-sheet li {padding:4px 6px 4px 0;border-top:1px solid var(--border-hairline);cursor:grab;color:var(--ink-muted);font-size:15px}
+.order-sheet li[data-shown=true] {color:var(--ink-primary)}
+.order-sheet li>svg {width:20px;color:var(--ink-muted)}
+.order-sheet li span {width:32px;font:24px var(--font-editorial)}
+.order-sheet li[data-shown=true] span {color:var(--accent-primary)}
+.order-sheet a {margin-right:auto;min-height:40px;display:flex;align-items:center}
+.backup details {margin:18px 0 8px}
+.backup summary,.timing summary {font:500 15px/2 var(--font-body);color:var(--ink-secondary)}
+.backup textarea {font:14px var(--font-mono);width:100%;min-height:100px;resize:vertical;border:1px solid var(--border-strong);padding:12px}
+.backup-check {padding:24px}
+.backup-check strong {font:600 20px var(--font-display)}
+.backup [role=status],.clear-record {font-size:14px;color:var(--accent-primary)}
+.backup [role=status] button {margin-left:12px}
+.easing-grid {display:grid;grid-template-columns:118px 1fr;gap:36px;align-items:center}
+.easing-grid label {display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:12px;font-size:13px;margin-block:7px}
+.easing-grid input {accent-color:var(--accent-primary);width:100%}
+.easing-grid output {font-family:var(--font-mono)}
+.timing-track {height:2px;background:var(--border-hairline);margin:10px 8% 20px;position:relative}
+.timing-track i {width:18px;height:18px;background:var(--accent-primary);display:block;border-radius:50%;position:absolute;top:-8px;margin-left:-9px;transition:left 1s var(--ease-atelier)}
+@media (max-width:1080px) {
+  .journal,.settings-rail {gap:40px;grid-template-columns:minmax(0,1.4fr) minmax(310px,1fr)}
+  .log-links {gap:0 16px}
+  .log-links a {gap:6px;font-size:14px}
+  .mementos {grid-template-columns:1fr 1fr}
+}
+@media (max-width:880px) {
+  .journal,.settings-rail {grid-template-columns:minmax(0,1fr);gap:32px}
+  .calendar {max-width:580px;width:100%}
+  .calendar-grid {row-gap:11px}
+}
+@media (max-width:600px) {
+  .vault h2 {font-size:20px}
+  .today-sheet strong {font-size:56px}
+  .log-links {margin-top:24px;gap:0 22px}
+  .log-links a {flex-wrap:wrap;font-size:15px;padding:14px 0;position:relative}
+  .log-links a span {width:100%}
+  .log-links svg {position:absolute;right:0;top:18px}
+  .mementos {grid-template-columns:1fr}
+  .art-intro {align-items:flex-start;flex-direction:column}
+  .easing-grid {grid-template-columns:78px 1fr;gap:14px;margin-block:12px}
+  .easing-grid label {gap:6px}
+  .order-sheet li {gap:6px}
+  .settings-rail .button-row {gap:10px}
+  .settings-rail :is(.primary-action,.button-outline) {padding:10px 14px;gap:8px}
+}

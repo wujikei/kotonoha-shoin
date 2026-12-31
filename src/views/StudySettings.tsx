@@ -1,0 +1,122 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Download, Play, RotateCcw, Upload } from 'lucide-react';
+import { useStudy } from '../context/StudyContext';
+import { readProfile, localDate } from '../lib/profile';
+import { BEZIER_PRESETS } from '../lib/easing';
+import { Dialog } from '../components/ui/Dialog';
+import type { StudyProfile } from '../types';
+
+function MotionSettings() {
+  const { profile:p, setBezier } = useStudy();
+  const [x1,y1,x2,y2] = p.customBezier;
+  const [reverse,move] = useState(false);
+  return <details className="timing">
+    <summary>自定义页面动效</summary>
+    <p>曲线控制内容出现的速度。设备开启“减少动态效果”时，以设备偏好为准。</p>
+    <div className="choices">
+      {Object.values(BEZIER_PRESETS).map(b=><button key={b.name} aria-pressed={p.bezierPreset===b.name}
+        onClick={()=>{setBezier([b.x1,b.y1,b.x2,b.y2],b.name);move(!reverse);}}>{b.labelJa.split('・')[0]}</button>)}
+    </div>
+    <div className="easing-grid">
+      <svg aria-label="时间与位移曲线" role="img" viewBox="-8 -26 116 152">
+        <path stroke="var(--border-strong)" fill="none" d="M0 0H100V100H0Z M0 100L100 0"/>
+        <path stroke="var(--ink-muted)" fill="none" strokeDasharray="3 3"
+          d={'M0 100L'+100*x1+' '+(100-100*y1)+' M100 0L'+100*x2+' '+(100-100*y2)}/>
+        <path stroke="var(--accent-primary)" fill="none" strokeWidth="2.3"
+          d={'M0 100C'+100*x1+' '+(100-100*y1)+' '+100*x2+' '+(100-100*y2)+' 100 0'}/>
+        <circle fill="currentColor" cx={100*x1} cy={100-100*y1} r={3.5}/>
+        <circle fill="currentColor" cx={100*x2} cy={100-100*y2} r={3.5}/>
+      </svg>
+      <div>{['起点 X','起点 Y','终点 X','终点 Y'].map((name,i)=><label key={i}>{name}
+        <input type="range" min={i%2 ? -0.2:0} max={i%2 ? 1.2:1} step={.01} value={p.customBezier[i]} onChange={e=>{
+          const points:StudyProfile['customBezier']=[...p.customBezier];
+          points[i]=Number(e.target.value); setBezier(points,'custom');
+        }}/><output>{p.customBezier[i].toFixed(2)}</output>
+      </label>)}</div>
+    </div>
+    <div className="timing-track"><i style={{left:reverse?'100%':'0%'}}/></div>
+    <button className="text-link" onClick={()=>move(!reverse)}><Play/>试播</button>
+  </details>;
+}
+
+function Summary({ p }: { p:StudyProfile }) {
+  return <p>{p.lessons.length} 课　·　{Object.keys(p.fsrsCards).length} 个词　·　{p.passagesRead.length} 篇读物　·　{p.stampedDates.length} 天打卡</p>;
+}
+
+function Backup() {
+  const { profile, exportProfileJSON, importProfileJSON, resetProfile } = useStudy();
+  const [raw,write] = useState('');
+  const [preview,prepare] = useState<StudyProfile | 'clear' | null>(null);
+  const [message,tell] = useState('');
+  const [before,keep] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
+  function download() {
+    const url = URL.createObjectURL(new Blob([exportProfileJSON()],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '言の葉・学习记录-' + localDate() + '.json';
+    link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function read(value: string) {
+    try { prepare(readProfile(value)); tell(''); }
+    catch { tell('这份记录的格式不完整，请选择从书院导出的 JSON 文件。当前记录没有改动。'); }
+  }
+  function apply() {
+    keep(exportProfileJSON());
+    if (preview === 'clear') { resetProfile(); tell('已重置本机学习记录。'); }
+    else if (preview && importProfileJSON(JSON.stringify(preview))) { write(''); tell('已恢复备份。'); }
+    prepare(null);
+  }
+  return <section className="backup">
+    <h2>备份与迁移</h2>
+    <p>记录保存在当前浏览器。更换设备、浏览器或清除网站数据前，先导出一份。备份包含进度、词本、书签和偏好，不含录音或导入的电子书。重新导入同一文件可接续书签。</p>
+    <div className="button-row">
+      <button className="primary-action" onClick={download}><Download/>导出记录</button>
+      <button className="button-outline" onClick={()=>picker.current?.click()}><Upload/>导入备份</button>
+    </div>
+    <input type="file" hidden ref={picker} accept=".json,application/json" aria-label="选择备份文件" onChange={async e=>{
+      const file=e.currentTarget.files?.[0];
+      e.currentTarget.value='';
+      if (file) {
+        try { read(await file.text()); }
+        catch { tell('无法打开文件，请重新选择。'); }
+      }
+    }}/>
+    <details><summary>粘贴 JSON 恢复</summary>
+      <textarea placeholder="粘贴导出的记录" aria-label="备份文本" spellCheck={false} value={raw} onChange={e=>write(e.target.value)}/>
+      <button className="text-link" disabled={!raw.trim()} onClick={()=>read(raw)}>预览记录</button>
+    </details>
+    <button className="text-link clear-record" onClick={()=>prepare('clear')}>重置本机记录</button>
+    <div role="status">{message}{before && <button className="text-link" onClick={()=>{
+      if (importProfileJSON(before)) {tell('已恢复操作前的记录。');keep('');}
+    }}><RotateCcw/>撤销</button>}</div>
+    {preview && <Dialog title={preview==='clear'?'重置学习记录？':'用这份备份替换记录？'} close={()=>prepare(null)}>
+      <div className="backup-check">
+        <strong>当前记录</strong><Summary p={profile}/>
+        {preview==='clear'?<p>学习进度、词本、收藏、书签与偏好都将清空，导入的电子书保留。可以先导出备份。</p>:
+          <><strong>导入后</strong><Summary p={preview}/><p>导入会替换当前记录，不会把两份进度相加。</p></>}
+        <div className="button-row"><button className="text-link" onClick={download}>先导出当前记录</button>
+          <button className="button-outline" onClick={()=>prepare(null)}>取消</button>
+          <button className="primary-action" onClick={apply}>{preview==='clear'?'确认重置':'确认替换'}</button></div>
+      </div>
+    </Dialog>}
+  </section>;
+}
+
+export default function StudySettings({children}:{children:ReactNode}) {
+  const {profile:p,setDailyGoalMinutes} = useStudy();
+  return <div className="settings-rail">
+    <div>
+      <section className="goal-picker">
+        <h2>每天学多久？</h2>
+        <p>当前目标 {p.dailyGoalMinutes} 分钟。离开标签页，或超过两分钟没有操作，计时暂停。</p>
+        <div className="choices">{[5,10,15,20,30,45,60].map(n=><button key={n} aria-pressed={n===p.dailyGoalMinutes}
+          onClick={()=>setDailyGoalMinutes(n)}>{n} 分</button>)}</div>
+      </section>
+      <Backup/>
+      <MotionSettings/>
+    </div>
+    {children}
+  </div>;
+}

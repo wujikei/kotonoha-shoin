@@ -1,0 +1,29 @@
+.landscape-window-grid{display:grid;grid-template-columns:60% 1fr;gap:clamp(28px,4vw,75px)}
+.landscape-window-grid>.print-window{aspect-ratio:2.08;width:100%}
+.landscape-window-grid>div{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.landscape-window-grid .day-stamp{margin:auto 0;padding:8px 0 22px}
+.day-stamp>span,.landscape-where,.landscape-credit{display:flex;align-items:center;gap:10px}
+.day-stamp>span{font-size:14px;color:var(--ink-secondary);letter-spacing:.05em}
+.day-stamp i{width:12px;height:12px;border-radius:50%}
+.day-stamp h3{font-size:clamp(28px,3.3vw,55px);letter-spacing:.1em;margin:clamp(12px,1.6vw,26px) 0 5px}
+.day-stamp>p{font-size:16px;line-height:1.7;margin:10px 0 0}
+.day-stamp span:last-child{color:var(--accent-primary);margin-top:22px}
+.day-stamp svg,.landscape-where svg{width:18px;height:18px;flex-shrink:0}
+.landscape-where{padding-top:15px;border-top:1px solid var(--border-hairline);font:500 15px/1.75 var(--font-serif-jp)}
+.landscape-where svg:last-child{margin-left:auto}
+.landscape-credit{margin-top:10px;column-gap:1em;row-gap:0;flex-wrap:wrap;font-size:12px;line-height:1.8;color:var(--ink-secondary);overflow-wrap:anywhere}
+.landscape-credit a:hover{text-decoration:underline;text-underline-offset:.3em}
+@media(max-width:990px){
+  .landscape-window-grid{grid-template-columns:55% 1fr}
+  .landscape-window-grid>.print-window{aspect-ratio:auto;display:grid;min-height:250px}
+  .day-stamp span:last-child{margin-top:14px}
+}
+@media(max-width:690px){
+  .landscape-window-grid{display:block}
+  .landscape-window-grid>.print-window{aspect-ratio:16/9;min-height:0}
+  .landscape-window-grid .day-stamp{padding:19px 0;display:grid;grid-template-columns:auto 1fr;gap:9px}
+  .day-stamp>span:first-child{grid-column:1/-1}
+  .day-stamp h3{grid-row:2/4;margin:0;margin-right:6px;font-size:clamp(24px,7vw,36px);align-self:center;letter-spacing:.045em}
+  .day-stamp>p,.day-stamp>span{font-size:13px;margin:0}
+  .day-stamp span:last-child{margin:6px 0 0;grid-column:1/-1}
+}

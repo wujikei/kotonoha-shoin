@@ -1,0 +1,743 @@
+{
+  "tebukuro": [
+    "てぶくろをかいに",
+    "手袋を买いに",
+    "にいみなんきち NiimiNankichi NankichiNiimi"
+  ],
+  "gingatetsudou": [
+    "ぎんがてつどうのよる",
+    "宫泽贤治",
+    "银河鉄道の夜",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "lemon": [
+    "れもん",
+    "かじいもとじろう KajiiMotojiro MotojiroKajii"
+  ],
+  "kusamakura": [
+    "くさまくら",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "sand": [
+    "いちあくのすな",
+    "いしかわたくぼく IshikawaTakuboku TakubokuIshikawa"
+  ],
+  "tono": [
+    "とおのものがたり",
+    "やなぎたくにお YanagitaKunio KunioYanagita"
+  ],
+  "hosomichi": [
+    "おくのほそみち",
+    "松尾芭蕉／杉浦正一郎校注",
+    "すぎうらしょういちろう SugiuraShouichirou ShouichirouSugiura",
+    "まつおばしょう MatsuoBasho BashoMatsuo"
+  ],
+  "winter": [
+    "ゆき",
+    "なかやうきちろう NakayaUkichiro UkichiroNakaya"
+  ],
+  "e-momotaro": [
+    "ももたろうばなし",
+    "小森宗次郎 编"
+  ],
+  "hanshichi": [
+    "はんしちとりものちょう",
+    "冈本绮堂",
+    "半七捕物帐",
+    "おかもときどう OkamotoKido KidoOkamoto"
+  ],
+  "kokoro": [
+    "こころ",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "gon": [
+    "ごんぎつね",
+    "にいみなんきち NiimiNankichi NankichiNiimi"
+  ],
+  "kumonoito": [
+    "くものいと",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "kaze": [
+    "かぜたちぬ",
+    "风立ちぬ",
+    "ほりたつお HoriTatsuo TatsuoHori"
+  ],
+  "chikuma": [
+    "ちくまがわのスケッチ",
+    "岛崎藤村",
+    "しまざきとうそん ShimazakiToson TosonShimazaki"
+  ],
+  "genji": [
+    "げんじものがたり",
+    "紫式部／与谢野晶子訳",
+    "源氏物语",
+    "むらさき しきぶ Murasaki Shikibu Murasaki Shikibu",
+    "よさのあきこ YosanoAkiko AkikoYosano"
+  ],
+  "shio": [
+    "せとないかいのしおとちょうりゅう",
+    "てらだとらひこ TeradaTorahiko TorahikoTerada"
+  ],
+  "rashomon": [
+    "らしょうもん",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "merosu": [
+    "はしれメロス",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "sasame": [
+    "ささめゆき",
+    "谷崎润一郎",
+    "细雪",
+    "たにざきじゅんいちろう TanizakiJun'ichiro Jun'ichiroTanizaki"
+  ],
+  "mikan": [
+    "みかん",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "chumon": [
+    "ちゅうもんのおおいりょうりてん",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "toshishun": [
+    "とししゅん",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "sangetsuki": [
+    "さんげつき",
+    "中岛敦",
+    "なかじまあつし NakajimaAtsushi AtsushiNakajima"
+  ],
+  "momotaro": [
+    "ももたろう",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "urashima": [
+    "うらしまたろう",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "issun": [
+    "いっすんぼうし",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "suzume": [
+    "したきりすずめ",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "hanasaki": [
+    "はなさかじじい",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "kintaro": [
+    "きんたろう",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "e-kintaro": [
+    "きんたろういちだいき",
+    "堤吉兵卫 编",
+    "金太郎一代记"
+  ],
+  "e-hanasaki": [
+    "むかしばなしはなさかじじい",
+    "纲岛龟吉 编"
+  ],
+  "e-kitsune": [
+    "きつねのよめいり",
+    "小森宗次郎 编"
+  ],
+  "e-suzume": [
+    "したきりすずめ",
+    "堤吉兵卫 著"
+  ],
+  "e-neko": [
+    "ねこのしばい",
+    "堤吉兵卫 著"
+  ],
+  "e-urashima": [
+    "うらしまたろう",
+    "浦岛太郎"
+  ],
+  "peach": [
+    "ももたろう",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "yodaka": [
+    "よだかのほし",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "goshu": [
+    "セロひきのゴーシュ",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "matasaburo": [
+    "かぜのまたさぶろう",
+    "宫泽贤治",
+    "风の又三郎",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "yuki": [
+    "ゆきわたり",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "donguri": [
+    "どんぐりとやまねこ",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "yamanashi": [
+    "やまなし",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "rousoku": [
+    "あかいろうそくとにんぎょ",
+    "赤い蝋烛と人鱼",
+    "おがわみめい OgawaMimei MimeiOgawa"
+  ],
+  "budo": [
+    "ひとふさのぶどう",
+    "有岛武郎",
+    "ありしまたけお ArishimaTakeo TakeoArishima"
+  ],
+  "botchan": [
+    "ぼっちゃん",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "shayo": [
+    "しゃよう",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "joseito": [
+    "じょせいと",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "nijumenso": [
+    "かいじんにじゅうめんそう",
+    "江戸川乱步",
+    "えどがわらんぽ EdogawaRanpo RanpoEdogawa"
+  ],
+  "isu": [
+    "にんげんいす",
+    "江戸川乱步",
+    "えどがわらんぽ EdogawaRanpo RanpoEdogawa"
+  ],
+  "koyahijiri": [
+    "こうやひじり",
+    "泉镜花",
+    "高野圣",
+    "いずみきょうか IzumiKyoka KyokaIzumi"
+  ],
+  "takekurabe": [
+    "たけくらべ",
+    "樋口一叶",
+    "ひぐちいちよう HiguchiIchiyo IchiyoHiguchi"
+  ],
+  "tosa": [
+    "とさにっき",
+    "纪贯之",
+    "きのつらゆき KinoTsurayuki TsurayukiKino"
+  ],
+  "yume": [
+    "ゆめじゅうや",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "neko": [
+    "わがはいはねこである",
+    "吾辈は猫である",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "ningen": [
+    "にんげんしっかく",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "inyei": [
+    "いんえいらいさん",
+    "谷崎润一郎",
+    "阴翳礼讃",
+    "たにざきじゅんいちろう TanizakiJun'ichiro Jun'ichiroTanizaki"
+  ],
+  "bunsho": [
+    "ぶんしょうどくほん",
+    "谷崎润一郎"
+  ],
+  "sakuranomori": [
+    "さくらのもりのまんかいのした",
+    "樱の森の満开の下",
+    "さかぐちあんご SakaguchiAngo AngoSakaguchi"
+  ],
+  "sakura-tree": [
+    "さくらのきのしたには",
+    "樱の树の下には",
+    "かじいもとじろう KajiiMotojiro MotojiroKajii"
+  ],
+  "riryo": [
+    "りりょう",
+    "中岛敦",
+    "なかじまあつし NakajimaAtsushi AtsushiNakajima"
+  ],
+  "meijin": [
+    "めいじんでん",
+    "中岛敦",
+    "なかじまあつし NakajimaAtsushi AtsushiNakajima"
+  ],
+  "takase": [
+    "たかせぶね",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "daraku": [
+    "だらくろん",
+    "さかぐちあんご SakaguchiAngo AngoSakaguchi"
+  ],
+  "makura": [
+    "まくらのそうし",
+    "清少纳言"
+  ],
+  "hojouki": [
+    "ほうじょうき",
+    "鸭长明",
+    "方丈记",
+    "かもちょうめい KamoChomei ChomeiKamo"
+  ],
+  "hojo-modern": [
+    "げんだいごやく　ほうじょうき",
+    "鸭长明／佐藤春夫訳",
+    "现代语訳 方丈记",
+    "かもちょうめい KamoChomei ChomeiKamo",
+    "さとうはるお SatoHaruo HaruoSato"
+  ],
+  "tsurezure": [
+    "げんだいごやく　つれづれぐさ",
+    "兼好法师／佐藤春夫訳",
+    "现代语訳 徒然草",
+    "けんこうほうし Kenko Hoshi Kenko Hoshi",
+    "さとうはるお SatoHaruo HaruoSato"
+  ],
+  "heike": [
+    "へいけものがたり",
+    "作者未详",
+    "平家物语"
+  ],
+  "tsugaru": [
+    "つがる",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "fuji": [
+    "ふがくひゃっけい",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "hokuetsu": [
+    "ほくえつせっぷ",
+    "铃木牧之・山东京山ほか／冈田武松校订",
+    "北越雪谱",
+    "おかだたけまつ OkadaTakematsu TakematsuOkada",
+    "さんとうきょうざん SantoKyozan KyozanSanto",
+    "すずきぼくし SuzukiBokushi BokushiSuzuki"
+  ],
+  "umi": [
+    "うみのほとり",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "nikko": [
+    "にっこうしょうひん",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "musashino": [
+    "むさしの",
+    "国木田独步",
+    "くにきだどっぽ KunikidaDoppo DoppoKunikida"
+  ],
+  "tori": [
+    "はるのとり",
+    "国木田独步",
+    "春の鸟",
+    "くにきだどっぽ KunikidaDoppo DoppoKunikida"
+  ],
+  "hokuriku": [
+    "きたぐにのはる",
+    "なかやうきちろう NakayaUkichiro UkichiroNakaya"
+  ],
+  "yukiguni": [
+    "ゆきぐにのはる",
+    "やなぎたくにお YanagitaKunio KunioYanagita"
+  ],
+  "yamanohito": [
+    "やまのじんせい",
+    "やなぎたくにお YanagitaKunio KunioYanagita"
+  ],
+  "hachikei": [
+    "とうきょうはっけい",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "tokyo": [
+    "ひよりげた",
+    "永井荷风",
+    "ながいかふう NagaiKafu KafuNagai"
+  ],
+  "tokaido": [
+    "とうかいどうごじゅうさんつぎ",
+    "冈本かの子",
+    "おかもとかのこ OkamotoKanoko KanokoOkamoto"
+  ],
+  "izutabi": [
+    "いずのたび",
+    "岛崎藤村",
+    "しまざきとうそん ShimazakiToson TosonShimazaki"
+  ],
+  "mura": [
+    "うつくしいむら",
+    "ほりたつお HoriTatsuo TatsuoHori"
+  ],
+  "shiro": [
+    "しろのあるまちにて",
+    "かじいもとじろう KajiiMotojiro MotojiroKajii"
+  ],
+  "sakurajima": [
+    "さくらじま",
+    "うめざきはるお UmezakiHaruo HaruoUmezaki"
+  ],
+  "hoichi": [
+    "みみなしほういちのはなし",
+    "小泉八云／戸川明三訳",
+    "耳无芳一の话",
+    "こいずみやくも KoizumiYakumo YakumoKoizumi",
+    "とがわめいぞう TogawaMeizo MeizoTogawa"
+  ],
+  "snowwoman": [
+    "ゆきおんな",
+    "小泉八云／田部隆次訳",
+    "こいずみやくも KoizumiYakumo YakumoKoizumi",
+    "たなべりゅうじ TanabeRyuji RyujiTanabe"
+  ],
+  "kachi": [
+    "かちかちやま",
+    "くすやままさお KusuyamaMasao MasaoKusuyama"
+  ],
+  "zoo": [
+    "オツベルとぞう",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "nekoyaku": [
+    "ねこのじむしょ",
+    "宫泽贤治",
+    "猫の事务所",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "kuma": [
+    "なめとこやまのくま",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "nezu": [
+    "ツェねずみ",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "budori": [
+    "グスコーブドリのでんき",
+    "宫泽贤治",
+    "グスコーブドリの传记",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "yamaotoko": [
+    "やまおとこのしがつ",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "agni": [
+    "アグニのかみ",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "otogi": [
+    "おとぎぞうし",
+    "お伽草纸",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "omoide": [
+    "おもいで",
+    "だざいおさむ DazaiOsamu OsamuDazai"
+  ],
+  "hana": [
+    "はな",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "yabu": [
+    "やぶのなか",
+    "芥川龙之介",
+    "薮の中",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "torokko": [
+    "トロッコ",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "kappa": [
+    "かっぱ",
+    "芥川龙之介",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "hell": [
+    "じごくへん",
+    "芥川龙之介",
+    "地狱変",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "gears": [
+    "はぐるま",
+    "芥川龙之介",
+    "歯车",
+    "あくたがわりゅうのすけ AkutagawaRyunosuke RyunosukeAkutagawa"
+  ],
+  "geka": [
+    "げかしつ",
+    "泉镜花",
+    "いずみきょうか IzumiKyoka KyokaIzumi"
+  ],
+  "kani": [
+    "かにこうせん",
+    "こばやしたきじ KobayashiTakiji TakijiKobayashi"
+  ],
+  "meoto": [
+    "めおとぜんざい",
+    "织田作之助",
+    "おださくのすけ OdaSakunosuke SakunosukeOda"
+  ],
+  "nogiku": [
+    "のぎくのはか",
+    "いとうさちお ItoSachio SachioIto"
+  ],
+  "otsugomori": [
+    "おおつごもり",
+    "樋口一叶",
+    "ひぐちいちよう HiguchiIchiyo IchiyoHiguchi"
+  ],
+  "jusan": [
+    "じゅうさんや",
+    "樋口一叶",
+    "ひぐちいちよう HiguchiIchiyo IchiyoHiguchi"
+  ],
+  "nigorie": [
+    "にごりえ",
+    "樋口一叶",
+    "ひぐちいちよう HiguchiIchiyo IchiyoHiguchi"
+  ],
+  "sansho": [
+    "さんしょうだゆう",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "abe": [
+    "あべいちぞく",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "mai": [
+    "まいひめ",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "gan": [
+    "がん",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "toh": [
+    "ごじゅうのとう",
+    "こうだろはん KodaRohan RohanKoda"
+  ],
+  "shunkin": [
+    "しゅんきんしょう",
+    "谷崎润一郎",
+    "たにざきじゅんいちろう TanizakiJun'ichiro Jun'ichiroTanizaki"
+  ],
+  "kain": [
+    "カインのまつえい",
+    "有岛武郎",
+    "ありしまたけお ArishimaTakeo TakeoArishima"
+  ],
+  "nayami": [
+    "うまれいずるなやみ",
+    "有岛武郎",
+    "ありしまたけお ArishimaTakeo TakeoArishima"
+  ],
+  "woman": [
+    "あるおんな",
+    "有岛武郎",
+    "ありしまたけお ArishimaTakeo TakeoArishima"
+  ],
+  "omocha": [
+    "かなしきがんぐ",
+    "いしかわたくぼく IshikawaTakuboku TakubokuIshikawa"
+  ],
+  "tsukini": [
+    "つきにほえる",
+    "はぎわらさくたろう HagiwaraSakutaro SakutaroHagiwara"
+  ],
+  "ao": [
+    "あおねこ",
+    "はぎわらさくたろう HagiwaraSakutaro SakutaroHagiwara"
+  ],
+  "kori": [
+    "ひょうとう",
+    "氷岛",
+    "はぎわらさくたろう HagiwaraSakutaro SakutaroHagiwara"
+  ],
+  "midare": [
+    "みだれがみ",
+    "与谢野晶子",
+    "よさのあきこ YosanoAkiko AkikoYosano"
+  ],
+  "chiekosho": [
+    "ちえこしょう",
+    "たかむらこうたろう TakamuraKotaro KotaroTakamura"
+  ],
+  "teradonguri": [
+    "どんぐり",
+    "てらだとらひこ TeradaTorahiko TorahikoTerada"
+  ],
+  "science": [
+    "かがくとぶんがく",
+    "てらだとらひこ TeradaTorahiko TorahikoTerada"
+  ],
+  "yukistory": [
+    "ゆきのはなし",
+    "雪の话",
+    "なかやうきちろう NakayaUkichiro UkichiroNakaya"
+  ],
+  "futon": [
+    "ふとん",
+    "蒲团",
+    "たやまかたい TayamaKatai KataiTayama"
+  ],
+  "sanshiro": [
+    "さんしろう",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "sorekara": [
+    "それから",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "mon": [
+    "もん",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "aso": [
+    "にひゃくとおか",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "hakai": [
+    "はかい",
+    "岛崎藤村",
+    "しまざきとうそん ShimazakiToson TosonShimazaki"
+  ],
+  "yoake": [
+    "よあけまえ",
+    "岛崎藤村",
+    "しまざきとうそん ShimazakiToson TosonShimazaki"
+  ],
+  "musashi": [
+    "みやもとむさし",
+    "宫本武蔵",
+    "よしかわえいじ YoshikawaEiji EijiYoshikawa"
+  ],
+  "sangoku": [
+    "さんごくし",
+    "よしかわえいじ YoshikawaEiji EijiYoshikawa"
+  ],
+  "ugetsu": [
+    "うげつものがたり",
+    "上田秋成／鹈月洋訳・校注",
+    "雨月物语",
+    "うえだあきなり UedaAkinari AkinariUeda",
+    "うづきひろし UzukiHroshi HroshiUzuki"
+  ],
+  "furyu": [
+    "ふうりゅうぶつ",
+    "こうだろはん KodaRohan RohanKoda"
+  ],
+  "hananoki": [
+    "はなのきむらとぬすびとたち",
+    "にいみなんきち NiimiNankichi NankichiNiimi"
+  ],
+  "bunka": [
+    "にほんぶんかしかん",
+    "さかぐちあんご SakaguchiAngo AngoSakaguchi"
+  ],
+  "inaka": [
+    "いなかきょうし",
+    "田舎教师",
+    "たやまかたい TayamaKatai KataiTayama"
+  ],
+  "shisha": [
+    "ししゃのしょ",
+    "死者の书",
+    "おりくちしのぶ OrikuchiShinobu ShinobuOrikuchi"
+  ],
+  "yasha": [
+    "やしゃがいけ",
+    "泉镜花",
+    "いずみきょうか IzumiKyoka KyokaIzumi"
+  ],
+  "engitaka": [
+    "たかせぶねえんぎ",
+    "もりおうがい MoriOgai OgaiMori"
+  ],
+  "onsyu": [
+    "おんしゅうのかなたに",
+    "きくちかん KikuchiKan KanKikuchi"
+  ],
+  "kusame": [
+    "くさめいきゅう",
+    "泉镜花",
+    "いずみきょうか IzumiKyoka KyokaIzumi"
+  ],
+  "yari": [
+    "やりがたけだいさんかいとざん",
+    "小岛乌水",
+    "枪ヶ岳第三回登山",
+    "こじまうすい KojimaUsui UsuiKojima"
+  ],
+  "kamikochi": [
+    "かみこうちふうけいほごろん",
+    "小岛乌水",
+    "こじまうすい KojimaUsui UsuiKojima"
+  ],
+  "lamp": [
+    "おじいさんのランプ",
+    "にいみなんきち NiimiNankichi NankichiNiimi"
+  ],
+  "michikusa": [
+    "みちくさ",
+    "なつめそうせき NatsumeSoseki SosekiNatsume"
+  ],
+  "snowfall": [
+    "ゆきのよる",
+    "こばやしたきじ KobayashiTakiji TakijiKobayashi"
+  ],
+  "okami": [
+    "おいのもりとざるもり、ぬすともり",
+    "宫泽贤治",
+    "みやざわけんじ MiyazawaKenji KenjiMiyazawa"
+  ],
+  "okunikko": [
+    "にっこうさんのおく",
+    "たやまかたい TayamaKatai KataiTayama"
+  ],
+  "yoshino": [
+    "よしのくず",
+    "谷崎润一郎",
+    "たにざきじゅんいちろう TanizakiJun'ichiro Jun'ichiroTanizaki"
+  ]
+}

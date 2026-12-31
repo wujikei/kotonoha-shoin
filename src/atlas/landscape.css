@@ -1,0 +1,28 @@
+.land-cover .atlas-shelfmark{gap:12px}
+.land-cover .atlas-shelfmark button,.land-detail button{display:flex;align-items:center;gap:.55em;min-height:40px;color:var(--accent-primary)}
+.land-cover button svg,.biome-answer svg{max-width:16px}
+.biome-strip{display:flex;width:100%;height:15px;margin:12px 0 6px}
+.biome-keys button{display:grid;grid-template-columns:15px minmax(3.3em,1fr) auto auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:5px 0;border-bottom:1px solid var(--border-hairline);font-size:14px;text-align:left}
+.biome-keys i{display:block;width:14px;height:14px}
+.biome-keys b{font:500 20px/1.2 var(--font-editorial);font-variant-numeric:tabular-nums;min-width:3.1em;text-align:right}
+.biome-keys [lang=ja]{font-family:var(--font-serif-jp)}
+.biome-keys [aria-pressed=true]{color:var(--accent-primary)}
+.more-cover{display:block;margin-left:auto;font-size:13px;min-height:38px}
+.land-detail{margin:8px 0 16px}
+.land-detail button{font:500 17px/1.65 var(--font-serif-jp)}
+.land-detail p,.biome-quiz{font:400 15px/1.85 var(--font-body)}
+.biome-quiz{padding:12px 0;border-block:1px solid var(--border-strong)}
+.biome-quiz summary{font-weight:550;cursor:pointer}
+.biome-quiz p{font:500 18px/2 var(--font-serif-jp);margin:14px 0 6px}
+.biome-quiz rt{font-size:.54em}
+.biome-quiz>div:not(.biome-answer){display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+.biome-quiz>div button[lang=ja]{min-height:44px;border:1px solid var(--border-strong);font:500 16px/1.5 var(--font-serif-jp)}
+.biome-quiz>div button[aria-pressed=true]{border-color:var(--accent-primary);color:var(--accent-primary)}
+.biome-answer{padding-top:14px}
+.biome-answer b,.biome-answer a{color:var(--accent-primary)}
+.biome-answer span{display:block}
+.biome-answer .more-fields{margin-bottom:4px}
+@container(max-width:340px){
+ .biome-keys button{gap:6px}
+ .land-cover .atlas-shelfmark button{font-size:13px}
+}

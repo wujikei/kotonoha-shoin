@@ -1,0 +1,48 @@
+import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
+import { getTodaySaijiki, useTokyoDay } from '../lib/saijiki';
+import { SeasonalWindow } from '../components/ui/SeasonalWindow';
+import { useStudy } from '../context/StudyContext';
+import { useLocalCatalog } from '../lib/localBooks';
+import { bookById, books, bookURL } from '../data/library';
+
+export default function HomeShelf() {
+  const today = useTokyoDay();
+  const date = getTodaySaijiki(new Date(today * 86400000));
+  const { profile, stampToday, isStampedToday } = useStudy();
+  const local = useLocalCatalog(profile.lastBook.startsWith('local-'));
+  const last = bookById(profile.lastBook) ?? local.books.find(b=>b.id===profile.lastBook);
+  const book = last ?? books[0];
+  const suggestions = books.filter(b => b.id !== book.id).slice(0, 3);
+  return <><section className="home-block">
+    <div className="block-title"><h2>{last ? '接着读' : '从一篇童话开始'}</h2>
+      <a className="text-link" href="#reading">进入藏书阁<ArrowUpRight /></a>
+    </div>
+    <div className="shelf-spread">
+      <a className="featured-book" href={bookURL(book)}>
+        <div className="print-window"><img alt="" src={last ? '/prints/' + book.print + '.jpg' : '/images/lit-tebukuro.jpg'} loading="lazy" /></div>
+        <div>
+          <small>{book.author}　/　{book.genre}</small>
+          <h3 lang="ja">{book.title}</h3>
+          <p>{book.focus}</p>
+          <span>{last ? '继续第 ' + ((profile.bookPages[book.id] ?? 0) + 1) + ' / ' + book.meta.pages + ' 页' : '阅读全本'}<ArrowRight /></span>
+        </div>
+      </a>
+      <div className="more-books">
+        {suggestions.map(b => <a key={b.id} href={bookURL(b)}>
+          <img src={'/prints/' + b.print + '.jpg'} alt="" loading="lazy" />
+          <div><h3 lang="ja">{b.title}</h3><small>{b.author}</small></div>
+          <ArrowUpRight />
+        </a>)}
+      </div>
+    </div>
+  </section>
+    <SeasonalWindow today={today} />
+    <section className="stamp-row">
+      <div><b lang="ja">{date.dateLabelJa}</b><span>{date.wafuuReading} · {date.sekki}</span></div>
+      <div><span>连续学习 {profile.streakDays} 天</span>
+        <button className="button-outline" onClick={stampToday} disabled={isStampedToday}>
+          {isStampedToday && <Check />}{isStampedToday ? '今天已打卡' : '今日打卡'}
+        </button></div>
+    </section>
+  </>;
+}

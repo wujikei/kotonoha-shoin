@@ -1,0 +1,96 @@
+import { modules, syllabus } from '../data/syllabus';
+import { defaultOrder } from '../data/navigation';
+import type { StudyProfile } from '../types';
+
+export const STORAGE_KEY = 'kotonoha_atelier_profile_v1';
+
+export function localDate(d = new Date()) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+function streak(dates: string[]) {
+  const date = new Date();
+  const seen = new Set(dates);
+  if (!seen.has(localDate(date))) date.setDate(date.getDate() - 1);
+  let days = 0;
+  while (seen.has(localDate(date))) {
+    days++;
+    date.setDate(date.getDate() - 1);
+  }
+  return days;
+}
+
+export function rollover(profile: StudyProfile): StudyProfile {
+  const today = localDate();
+  return profile.activityDate === today ? profile : {
+    ...profile, activityDate: today, todayMinutes: 0, todaySeconds: 0, todayReviews: 0,
+    streakDays: streak(profile.stampedDates),
+  };
+}
+
+export function attendance(profile: StudyProfile) {
+  const p = rollover(profile);
+  if (p.stampedDates.includes(p.activityDate)) return p;
+  const stampedDates = [...p.stampedDates, p.activityDate];
+  return { ...p, stampedDates, streakDays: streak(stampedDates) };
+}
+
+export function emptyProfile(): StudyProfile {
+  return {
+    theme: 'washi', covers:{}, ambient:true, furiganaMode: 'all', soundEnabled: true,
+    bezierPreset: 'sumi-brush', customBezier: [0.22, 1, 0.36, 1], desiredRetention: 0.9,
+    dailyGoalMinutes: 15, activityDate: localDate(), todayMinutes: 0, todaySeconds: 0,
+    todayReviews: 0, streakDays: 0, stampedDates: [], xp: 0, kanaMastered: [],
+    conjugationSolved: 0, shadowingRecorded: 0, passagesRead: [],
+    fsrsCards: {}, customVocabIds: [], mistakes: {},
+    ritualOrder: [...defaultOrder],
+    lessons: [], listeningBest: {}, currentLesson: 1, lessonSteps: {}, savedWords: {},
+    favorites: [], atlasPins: [], atlasLines: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
+  };
+}
+
+const record = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v);
+const date = (s: string) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && localDate(new Date(s + 'T12:00:00')) === s;
+const timestamp = (n: number) => Number.isFinite(n) && n >= 0 && n <= 8.64e15;
+const integer = (v: number) => Number.isSafeInteger(v) && v >= 0;
+
+export function readProfile(raw: string): StudyProfile {
+  const data = JSON.parse(raw);
+  if (!record(data) || !record(data.fsrsCards) || !Array.isArray(data.kanaMastered) || !Array.isArray(data.stampedDates)) throw Error('无效的学习记录');
+  const p: StudyProfile = { ...emptyProfile(), ...data };
+  if (
+    !['washi', 'glass', 'ukiyo', 'yozakura'].includes(p.theme) ||
+    !['all', 'unknown', 'hover', 'none'].includes(p.furiganaMode) ||
+    !record(p.covers) || !Object.values(p.covers).every(v => typeof v === 'string') ||
+    ![p.vertical,p.ambient,p.soundEnabled].every(v=>typeof v==='boolean') ||
+    typeof p.lastBook !== 'string' || typeof p.bezierPreset !== 'string' || !date(p.activityDate) ||
+    !Array.isArray(p.customBezier) || p.customBezier.length !== 4 || !p.customBezier.every(Number.isFinite) ||
+    ![p.customBezier[0], p.customBezier[2]].every(x => x >= 0 && x <= 1) ||
+    ![p.xp, p.todayMinutes, p.todayReviews, p.conjugationSolved, p.shadowingRecorded, p.todaySeconds,
+      p.dailyGoalMinutes, p.currentLesson, p.readerSize].every(integer) ||
+    p.currentLesson < 1 || p.currentLesson > syllabus.length ||
+    p.dailyGoalMinutes < 1 || p.readerSize < 15 || p.readerSize > 36 ||
+    !Number.isFinite(p.desiredRetention) || p.desiredRetention <= 0 || p.desiredRetention >= 1 ||
+    ![p.kanaMastered, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.passagesRead, p.ritualOrder].every(
+      a => Array.isArray(a) && a.every(x => typeof x === 'string')
+    ) || !Array.isArray(p.lessons) || !p.lessons.every(n=>integer(n) && n>=1 && n<=syllabus.length) ||
+    ![...p.atlasPins,...p.atlasLines].every(k => /^\d{5}$/.test(k)) ||
+    !p.stampedDates.every(date) ||
+    ![p.fsrsCards, p.mistakes, p.savedWords, p.lessonSteps, p.listeningBest, p.bookPages, p.bookmarks].every(record) ||
+    !Object.entries(p.listeningBest).every(([k,n]) => modules[Number(k)-1] && integer(n) && n<=5) ||
+    !Object.values(p.bookmarks).every(v => Array.isArray(v) && v.every(integer)) ||
+    ![...Object.values(p.bookPages), ...Object.values(p.lessonSteps)].every(integer) ||
+    !Object.entries(p.fsrsCards).every(([id,c]) => c && c.cardId === id && timestamp(c.due) &&
+      (c.lastReview === undefined || timestamp(c.lastReview)) && [0,1,2,3].includes(c.state) &&
+      [c.reps,c.lapses].every(integer) && [c.stability,c.difficulty,c.elapsedDays,c.scheduledDays].every(v=>Number.isFinite(v)&&v>=0)) ||
+    !Object.values(p.savedWords).every(w => w && (!w.level || ['N1','N2','N3','N4','N5'].includes(w.level)) && [w.word, w.reading, w.meaning, w.example, w.translation].every(v => typeof v === 'string')) ||
+    !Object.entries(p.mistakes).every(([id,m]) => m && m.questionId===id && timestamp(m.lastMissedAt) && typeof m.mastered==='boolean' && integer(m.wrongCount) && integer(m.rightStreak))
+  ) throw Error('学习记录的字段不完整');
+  if (data.todaySeconds === undefined) p.todaySeconds = p.todayMinutes * 60;
+  p.lessons = [...new Set(p.lessons)];
+  p.atlasLines = [...new Set(p.atlasLines)];
+  p.stampedDates = [...new Set(p.stampedDates)];
+  p.kanaMastered = [...new Set(p.kanaMastered)];
+  p.streakDays = streak(p.stampedDates);
+  return rollover(p);
+}

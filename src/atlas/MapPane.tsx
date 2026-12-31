@@ -1,0 +1,254 @@
+import { coverNames,inks,swatch,type BaseMap } from './cover';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Crosshair, Focus, Info, Layers3, MapPinned, MapPinOff, MapPin, Minus, Plus, Search, Check } from 'lucide-react';
+import { useStudy } from '../context/StudyContext';
+import { navigate, type Navigator } from './gesture';
+import { eraTitle, layers, link, spotLink, years, type City, type Gazetteer, type Layer, type Spot, type Era } from './gazetteer';
+import { collection, type Scene } from './lines';
+import { closest, paintLabels, scaleBar, type Hit, type Rect } from './labels';
+import { terrain } from './relief';
+import type { Camera, Point } from './space';
+import { isPost } from './postRoads';
+import { detailAt } from './streetGrid';
+
+export function MapPane({db,selected,path,roadLines,spread,spot,group,layer,era,select,reveal,directory,info,base,changeBase}:{
+  roadLines?:Point[][];group?:string;base?:BaseMap;changeBase:(map:BaseMap)=>void;
+  db:Gazetteer;selected?:City;path?:(City|Spot)[];spread?:Map<string,number>;spot?:Spot;layer:Layer;era:Era;select:(city?:City)=>void;directory:()=>void;reveal:()=>void;info:()=>void;
+}) {
+  const {profile}=useStudy();
+  const historic=layer==='period'&&era!==2026;
+  const mode=historic?'terrain':base??(profile.theme==='yozakura'?'lights':'terrain');
+  const lit=mode==='lights';
+  const theme=lit?'yozakura':profile.theme;
+  const map=useRef<HTMLElement>(null);
+  const ground=useRef<HTMLCanvasElement>(null);
+  const labels=useRef<HTMLCanvasElement>(null);
+  const compass=useRef<HTMLElement>(null);
+  const probe=useRef<HTMLOutputElement>(null);
+  const incline=useRef<HTMLButtonElement>(null);
+  const ruler=useRef<HTMLElement>(null);
+  const navigator=useRef<Navigator>(null);
+  const stored=useRef<Camera>(undefined);
+  const current=useRef('');
+  const [error,warn]=useState(false);
+  const [attempt,retry]=useState(0);
+  const [ready,confirm]=useState(false);
+  const canWalk=mode!=='cover'&&!['period','old','rivers','nature'].includes(layer)&&!path;
+  const streetLayer=useEffectEvent(()=>canWalk);
+  const motion=useEffectEvent(()=>profile.ambient);
+  const [choosing,open]=useState(false);
+  const [street,streetMode]=useState(false);
+  const [close,closeMode]=useState(false);
+  const [detailed,detail]=useState(false);
+  const wards=useMemo(()=>selected?.name.endsWith('市')?new Set(db.cities.filter(c=>c.name.startsWith(selected.name+' ')).map(c=>c.id)):undefined,[db,selected]);
+  const [muted,mute]=useState(false);
+  const toggleNames=canWalk&&close&&(layer==='venues'||layer==='places');
+  const position=useEffectEvent(():Scene=>({selected,path,roadLines,spread,spot,era,layer,wards,group,muted:toggleNames&&muted}));
+  const showCard=useEffectEvent(reveal);
+  useEffect(()=>{
+    if(!choosing) return;
+    const close=(e:Event)=>{if(!(e.target as HTMLElement).closest('.map-chooser'))open(false);};
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape')open(false);};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',key);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};
+  },[choosing]);
+  const pick=useEffectEvent(select);
+
+  useEffect(()=>{
+    const surface=ground.current!,overlay=labels.current!,land=map.current!;
+    const ctx=overlay.getContext('2d')!;
+    const tip=probe.current!;
+    let hits:Hit[]=[];
+    let hover='',drawn=false,painted='';
+    let exclude:Rect[]=[];
+    let previous=false,level=-1;
+    const layout=()=>{
+      const rect=overlay.getBoundingClientRect();
+      exclude=Array.from(land.querySelectorAll('.cartouche')).map(el=>{
+        const b=el.getBoundingClientRect();
+        return [b.left-rect.left-1,b.top-rect.top-1,b.right-rect.left+1,b.bottom-rect.top+1];
+      });
+    };
+    const actual=terrain(surface,theme,mode,()=>orbit.redraw(),()=>warn(true));
+    const features=collection(()=>orbit.redraw(),()=>warn(true));
+    const orbit=navigate(overlay,{
+      motion:()=>motion(),
+      paint(view) {
+        const scene=position();
+        const key=[view.x,view.y,view.scale,view.tilt,view.rotation,scene.layer,scene.era,scene.group,scene.muted].join();
+        if(key!==painted)tip.hidden=true;
+        painted=key;
+        const roads=streetLayer();
+        scene.street=roads&&scene.layer==='places'&&view.scale>=85;
+        const next=roads&&view.scale>=detailAt[0]?view.scale>=82?2:1:0;
+        if(level!==next){streetMode(next>0);closeMode(next>1);level=next;}
+        if(actual.draw(view,roads)&&!drawn){drawn=true;confirm(true);}
+        ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
+        ctx.clearRect(0,0,view.w,view.h);
+        const {spots,history,periodTarget}=features.render(ctx,view,theme,scene,actual.altitude);
+        hits=paintLabels(ctx,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
+        const isDetailed=view.scale>=1.48;
+        if(isDetailed!==previous)detail(isDetailed);
+        previous=isDetailed;
+        const angle='rotate('+view.rotation+'rad)';
+        const label=view.tilt===0?'平面':view.tilt<.72?'立体':'斜观';
+        if(compass.current!.style.transform!==angle) compass.current!.style.transform=angle;
+        if(incline.current!.textContent!==label) incline.current!.textContent=label;
+        const bar=scaleBar(view);
+        if(ruler.current!.textContent!==bar.label) ruler.current!.textContent=bar.label;
+        ruler.current!.style.width=bar.width+'px';
+      },
+      resize(view) {
+        for(const c of [surface,overlay]) {
+          c.width=Math.round(view.w*view.ratio);
+          c.height=Math.round(view.h*view.ratio);
+        }
+        layout();
+      },
+      target(p,touch) {
+        const hit=closest(hits,p,touch?24:9);
+        const scene=position();
+        if(hit) {
+          const object=hit.target;
+          if('topic' in object) {
+            window.location.hash=spotLink(object)+(scene.group?'/'+scene.group:'');
+            showCard();
+          }
+          else if(object===scene.selected&&!scene.spot) orbit.focus(object.x,object.y,Math.max(orbit.view.scale,12));
+          else pick(object);
+          return;
+        }
+        const {point,current,river,province,historical}=features.pick(p,touch?14:6);
+        if(river){window.location.hash=spotLink(river);showCard();}
+        else if(current&&db.byId.has(current.id)) pick(db.byId.get(current.id));
+        else if(province||historical) orbit.focus(point[0],point[1],Math.max(3.4,orbit.view.scale*2));
+        else if(orbit.view.scale<2) {
+          const candidates=db.cities.filter(c=>Math.hypot(c.x-point[0],c.y-point[1])*orbit.view.scale<11);
+          if(candidates.length)orbit.focus(point[0],point[1],3.4);
+        }
+      },
+      hover(p) {
+        if(!p){tip.hidden=true;if(hover){hover='';orbit.redraw();}return false;}
+        const {point,current,province,historical,river}=features.pick(p);
+        const target=closest(hits,p,6)?.target||river;
+        const id=target?.id||'';
+        if(id!==hover) {hover=id;orbit.redraw();}
+        const now=current&&db.byId.get(current.id);
+        const name=target?.name||now?.name||province?.name;
+        const kana=target?('pref'in target||target.topic!=='pictures'?target.kana:''):now?.kana;
+        const scene=position();
+        let text=name||'';
+        if(historical&&scene.era!==2026) {
+          const past=scene.era==='kuni'?historical.name:historical.id;
+          text=eraTitle(scene.era)+'  '+past+(now?'\n今　'+now.name:'');
+        } else if(text){
+          if(kana)text+='　'+kana;
+          if(target===river&&river&&now)text+='\n'+now.name;
+          if(current&&mode==='cover') {
+            const name=coverNames[actual.landClass(...point)];
+            if(name)text+='\n地表　'+name;
+          }
+          const entries=scene.spread?.get(id);
+          if(entries)text+='\n检索命中　'+entries+' 条';
+          if(current&&!target)text+='\n约 '+Math.round(actual.elevation(...point))+' m';
+        }
+        if(tip.textContent!==text)tip.textContent=text;
+        tip.hidden=!text;
+        if(text){
+          const right=p[0]>orbit.view.w*.58;
+          const bottom=p[1]>orbit.view.h-88;
+          tip.style.left=p[0]+(right?-12:12)+'px';
+          tip.style.top=p[1]+(bottom?-14:16)+'px';
+          tip.style.transform='translate('+(right?'-100%':'0')+','+(bottom?'-100%':'0')+')';
+        }
+        return !!(id||current||historical||province);
+      },
+    },stored.current);
+    const controls=new MutationObserver(()=>{layout();orbit.redraw();});
+    controls.observe(land,{childList:true});
+    const buttons=new ResizeObserver(()=>{layout();orbit.redraw();});
+    land.querySelectorAll('.cartouche').forEach(el=>buttons.observe(el));
+    navigator.current=orbit;
+    return ()=>{
+      if (orbit.view) stored.current=orbit.overview?undefined:{...orbit.view};
+      buttons.disconnect();controls.disconnect();orbit.dispose();actual.dispose();features.dispose();
+    };
+  },[theme,mode,db,attempt]);
+
+  useEffect(()=>{
+    const orbit=navigator.current!;
+    orbit.redraw();
+    const anchor=spot??selected;
+    const id=path?'trail:'+path.map(p=>p.id).join('-')+':'+(selected?.id||''):spot?spot.topic+spot.id+spot.cid+':'+spot.lng+','+spot.lat:selected?selected.id+(layer==='venues'?':streets':''):'';
+    if(!orbit.view||current.current===id) return;
+    if(path&&!anchor) {
+      const points=path.length?path.map((c):Point=>[c.x,c.y]):roadLines?.flat();
+      if(!points?.length)return;
+      orbit.follow(points,!current.current&&!ready);
+    }
+    else if(anchor) {
+      const scale=roadLines?10:path?2.95:spot?.topic==='venues'?420:spot?(spot.topic==='rivers'?5.2:spot.topic==='nature'?8:16):layer==='venues'?45:Math.min(10,Math.min(orbit.view.h,orbit.view.w)/84);
+      const near=Math.hypot(anchor.x-orbit.view.x,anchor.y-orbit.view.y)*orbit.view.scale<orbit.view.w;
+      orbit.focus(anchor.x,anchor.y,near?Math.max(scale,orbit.view.scale):scale,!current.current&&orbit.overview&&!ready);
+    } else orbit.reset();
+    current.current=id;
+  },[selected,ready,spot,layer,era,path,roadLines,spread,group,toggleNames,muted]);
+
+  return <section ref={map} className="atlas-map" data-street={street?'true':undefined} data-palette={theme} aria-label="立体地图">
+    <canvas ref={ground} className="atlas-ground" aria-hidden/>
+    <canvas ref={labels} className="atlas-ink" tabIndex={0} aria-label="日本地图。方向键平移，加减号缩放，方括号旋转，Home 回到全国。也可以从地名索引选择。"/>
+    <output lang="ja" ref={probe} className="map-probe" hidden aria-hidden/>
+    {!ready&&!error&&<div className="atlas-loading" role="status">正在展开地形…</div>}
+    {error&&<button type="button" className="atlas-loading" onClick={()=>{warn(false);retry(n=>n+1);}}>部分图层未加载 · 重试</button>}
+    <button className="map-lookup cartouche" onClick={directory} aria-label="搜索地名与地区索引"><Search/>地名与风物志</button>
+    <div className="map-chooser cartouche">
+      <button onClick={()=>open(!choosing)} aria-label="地图图层" aria-expanded={choosing}><Layers3/>{layer==='places'?'图层':layers[layer]}</button>
+      {choosing&&<div className="layer-list">
+        {!historic&&<div className="base-picker">
+          <button aria-pressed={mode==='terrain'} onClick={()=>{changeBase('terrain');open(false);}}>地势图</button>
+          <button aria-pressed={mode==='cover'} onClick={()=>{changeBase('cover');open(false);}}>地表分布</button>
+          <button aria-pressed={lit} onClick={()=>{changeBase('lights');open(false);}}>夜间灯光</button>
+        </div>}
+        <div className="layer-options">{(Object.entries(layers) as [Layer,string][]).map(([key,text])=><a key={key}
+          href={link(isPost(selected)?selected.town.id:selected?.id,key,key==='period'?1920:undefined)} aria-current={key===layer?'true':undefined} onClick={()=>open(false)}>
+          <span>{text}</span>{layer===key&&<Check/>}
+        </a>)}</div>
+      </div>}
+    </div>
+    {layer==='period'&&<div className="year-strip cartouche">
+      {years.map(year=><a href={link(isPost(selected)?selected.town.id:selected?.id,layer,year)} key={year} aria-current={era===year?'date':undefined}>{eraTitle(year)}</a>)}
+      {!detailed&&era!=='kuni'&&<span>放大或选择城市，查看当年区划</span>}
+    </div>}
+    {mode==='cover'&&<details className="cover-key cartouche">
+      <summary>地表图例 <span>ESA · 2021</span></summary>
+      <div>{coverNames.map((title,i)=>i?<span key={i}><i style={{background:swatch(inks[theme],i)}}/>{title}</span>:null)}
+        <button onClick={info}>数据说明</button></div>
+    </details>}
+    {lit&&<button onClick={info} title="NASA Earth Observatory · 2016 年卫星夜光" className="night-legend">{canWalk&&close?'街灯示意':'NASA · 2016 夜光'}</button>}
+    {layer==='nature'&&<a className="gsi-note" target="_blank" rel="noreferrer" href="https://maps.gsi.go.jp/3d/mountain/mountain.html">山岳：国土地理院（加工）</a>}
+    <div className="map-nav cartouche">
+      <button className="map-north" onClick={()=>navigator.current?.turn(0)} title="正北向上" aria-label="正北向上"><i ref={compass}>N</i></button>
+      <button title="切换视角：立体、斜观、平面" aria-label="切换地形视角" ref={incline} onClick={()=>navigator.current?.tilt()}>立体</button>
+    </div>
+    <div className="map-zoom cartouche">
+      {selected&&<button title="定位当前城市" aria-label="定位当前城市" onClick={()=>navigator.current?.focus(spot?.x??selected.x,spot?.y??selected.y,10)}><MapPinned/></button>}
+      <button onClick={()=>navigator.current?.zoomBy(1.85)} aria-label="放大"><Plus/></button>
+      <button onClick={()=>navigator.current?.zoomBy(1/1.85)} aria-label="缩小"><Minus/></button>
+      <button title="回到全国" aria-label="回到全国" onClick={()=>{navigator.current?.reset();select();}}><Focus/></button>
+    </div>
+    {street&&canWalk&&<a className="street-rights cartouche" lang="en" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>}
+    <div className="map-islands cartouche">
+      {selected&&canWalk?<button className="street-shortcut" disabled={!ready} onClick={()=>{
+        const anchor=spot??selected;
+        navigator.current?.focus(anchor.x,anchor.y,close?9:450);
+      }}><MapPinned/>{close?'看全城':'到街上'}</button>:toggleNames?null:<><Crosshair/>
+      <button onClick={()=>navigator.current?.islands('south')}>南西诸岛</button>
+      <button onClick={()=>navigator.current?.islands('east')}>小笠原</button></>}
+      {toggleNames&&<button className="street-names" title={muted?'显示街巷标注':'隐藏街巷标注'} aria-label={muted?'显示街巷标注':'隐藏街巷标注'} onClick={()=>mute(!muted)}>{muted?<MapPin/>:<MapPinOff/>}</button>}
+    </div>
+    <div className="map-attribution cartouche">
+      <span ref={ruler}/><button title="地图图例与资料来源" aria-label="图例与资料来源" onClick={info}><Info/></button>
+    </div>
+  </section>;
+}

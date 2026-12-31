@@ -1,0 +1,948 @@
+{
+  "tebukuro": {
+    "chars": 3495,
+    "pages": 6,
+    "sections": 1,
+    "revision": "7f3db8303429"
+  },
+  "gon": {
+    "chars": 4792,
+    "pages": 10,
+    "sections": 6,
+    "revision": "050a7914567c"
+  },
+  "kumonoito": {
+    "chars": 2865,
+    "pages": 5,
+    "sections": 3,
+    "revision": "51cceb54ac69"
+  },
+  "mikan": {
+    "chars": 3151,
+    "pages": 5,
+    "sections": 1,
+    "revision": "88e8d8e30795"
+  },
+  "toshishun": {
+    "chars": 9074,
+    "pages": 17,
+    "sections": 6,
+    "revision": "e0e3b4fe5eb0"
+  },
+  "gingatetsudou": {
+    "chars": 38213,
+    "pages": 58,
+    "sections": 9,
+    "revision": "7f152d4e21d4"
+  },
+  "chumon": {
+    "chars": 5400,
+    "pages": 8,
+    "sections": 1,
+    "revision": "c413bbdf6ea1"
+  },
+  "merosu": {
+    "chars": 9814,
+    "pages": 14,
+    "sections": 1,
+    "revision": "4e47c6bbad67"
+  },
+  "ningen": {
+    "chars": 72540,
+    "pages": 109,
+    "sections": 6,
+    "revision": "36e75b9e09e9"
+  },
+  "kusamakura": {
+    "chars": 84089,
+    "pages": 125,
+    "sections": 13,
+    "revision": "994e2c471db3"
+  },
+  "kokoro": {
+    "chars": 159984,
+    "pages": 269,
+    "sections": 110,
+    "revision": "f7fe01d60588"
+  },
+  "neko": {
+    "chars": 318441,
+    "pages": 456,
+    "sections": 11,
+    "revision": "f2f9e1c6931b",
+    "parts": true
+  },
+  "sangetsuki": {
+    "chars": 5787,
+    "pages": 9,
+    "sections": 1,
+    "revision": "9c6865399468"
+  },
+  "riryo": {
+    "chars": 33862,
+    "pages": 48,
+    "sections": 3,
+    "revision": "db4aa2770d87"
+  },
+  "meijin": {
+    "chars": 5718,
+    "pages": 9,
+    "sections": 1,
+    "revision": "670fe9b14041"
+  },
+  "lemon": {
+    "chars": 4931,
+    "pages": 7,
+    "sections": 1,
+    "revision": "f8a36d1cc868"
+  },
+  "sakura-tree": {
+    "chars": 1730,
+    "pages": 3,
+    "sections": 1,
+    "revision": "45c3655786bf"
+  },
+  "inyei": {
+    "chars": 30829,
+    "pages": 44,
+    "sections": 1,
+    "revision": "4370629b4aae"
+  },
+  "sasame": {
+    "chars": 571659,
+    "pages": 891,
+    "sections": 101,
+    "revision": "9ac5087a3542",
+    "parts": true
+  },
+  "sakuranomori": {
+    "chars": 16614,
+    "pages": 24,
+    "sections": 1,
+    "revision": "f6b50c75711f"
+  },
+  "makura": {
+    "chars": 126674,
+    "pages": 283,
+    "sections": 144,
+    "revision": "3ca0ceaaf16c"
+  },
+  "hojouki": {
+    "chars": 9370,
+    "pages": 14,
+    "sections": 1,
+    "revision": "116ce8af8949"
+  },
+  "hojo-modern": {
+    "chars": 21373,
+    "pages": 32,
+    "sections": 1,
+    "revision": "c6248344d77c"
+  },
+  "tsurezure": {
+    "chars": 82804,
+    "pages": 264,
+    "sections": 245,
+    "revision": "18d578377629"
+  },
+  "genji": {
+    "chars": 1130069,
+    "pages": 1644,
+    "sections": 56,
+    "revision": "c9c4f838ac6e",
+    "parts": true
+  },
+  "heike": {
+    "chars": 326490,
+    "pages": 538,
+    "sections": 192,
+    "revision": "2b0a31b8313d",
+    "parts": true
+  },
+  "daraku": {
+    "chars": 7576,
+    "pages": 11,
+    "sections": 1,
+    "revision": "9741f2df7ee7"
+  },
+  "momotaro": {
+    "chars": 5354,
+    "pages": 10,
+    "sections": 4,
+    "revision": "b1b0555486d6"
+  },
+  "urashima": {
+    "chars": 5538,
+    "pages": 10,
+    "sections": 4,
+    "revision": "950c1ecb4823"
+  },
+  "issun": {
+    "chars": 5483,
+    "pages": 10,
+    "sections": 4,
+    "revision": "e4381d66b3ff"
+  },
+  "suzume": {
+    "chars": 3980,
+    "pages": 6,
+    "sections": 3,
+    "revision": "f6805df0a4d6"
+  },
+  "hanasaki": {
+    "chars": 3009,
+    "pages": 6,
+    "sections": 3,
+    "revision": "bf8365134221"
+  },
+  "kintaro": {
+    "chars": 3811,
+    "pages": 6,
+    "sections": 2,
+    "revision": "ad33a2e87d10"
+  },
+  "peach": {
+    "chars": 4390,
+    "pages": 9,
+    "sections": 6,
+    "revision": "8dcaafb58605"
+  },
+  "yodaka": {
+    "chars": 5159,
+    "pages": 8,
+    "sections": 1,
+    "revision": "97d20a672927"
+  },
+  "goshu": {
+    "chars": 11633,
+    "pages": 17,
+    "sections": 1,
+    "revision": "115c6d977e99"
+  },
+  "matasaburo": {
+    "chars": 30047,
+    "pages": 44,
+    "sections": 1,
+    "revision": "6dc0ddb2d4f9"
+  },
+  "yuki": {
+    "chars": 6395,
+    "pages": 10,
+    "sections": 1,
+    "revision": "ec929d3ee560"
+  },
+  "donguri": {
+    "chars": 6271,
+    "pages": 9,
+    "sections": 1,
+    "revision": "f4152575ef69"
+  },
+  "yamanashi": {
+    "chars": 2583,
+    "pages": 6,
+    "sections": 3,
+    "revision": "1708b031b2cb"
+  },
+  "budo": {
+    "chars": 6311,
+    "pages": 10,
+    "sections": 3,
+    "revision": "3841d6f42db5"
+  },
+  "rousoku": {
+    "chars": 6508,
+    "pages": 10,
+    "sections": 5,
+    "revision": "f32c4cfca4b4"
+  },
+  "shayo": {
+    "chars": 88964,
+    "pages": 133,
+    "sections": 8,
+    "revision": "440d87713b82"
+  },
+  "joseito": {
+    "chars": 31096,
+    "pages": 46,
+    "sections": 1,
+    "revision": "6671f1ed72ac"
+  },
+  "botchan": {
+    "chars": 88279,
+    "pages": 130,
+    "sections": 11,
+    "revision": "44b750b5db24"
+  },
+  "nijumenso": {
+    "chars": 108440,
+    "pages": 164,
+    "sections": 31,
+    "revision": "6a192eddbbf2"
+  },
+  "isu": {
+    "chars": 14835,
+    "pages": 21,
+    "sections": 1,
+    "revision": "301e67a56b06"
+  },
+  "koyahijiri": {
+    "chars": 35655,
+    "pages": 58,
+    "sections": 26,
+    "revision": "e6e226a8c708"
+  },
+  "takekurabe": {
+    "chars": 28596,
+    "pages": 38,
+    "sections": 16,
+    "revision": "5b2c5db3530b"
+  },
+  "hosomichi": {
+    "chars": 39004,
+    "pages": 79,
+    "sections": 51,
+    "revision": "c2b925621297"
+  },
+  "tosa": {
+    "chars": 11793,
+    "pages": 17,
+    "sections": 1,
+    "revision": "be81ce49a537"
+  },
+  "yume": {
+    "chars": 15837,
+    "pages": 27,
+    "sections": 10,
+    "revision": "a5852f16f6c1"
+  },
+  "rashomon": {
+    "chars": 5684,
+    "pages": 8,
+    "sections": 1,
+    "revision": "27e805ac0c1d"
+  },
+  "kaze": {
+    "chars": 54457,
+    "pages": 80,
+    "sections": 6,
+    "revision": "b637f1b40cf6"
+  },
+  "takase": {
+    "chars": 8723,
+    "pages": 13,
+    "sections": 1,
+    "revision": "1d73c83d45a9"
+  },
+  "umi": {
+    "chars": 5969,
+    "pages": 9,
+    "sections": 3,
+    "revision": "17cc96330724"
+  },
+  "nikko": {
+    "chars": 4049,
+    "pages": 6,
+    "sections": 1,
+    "revision": "c6249242930e"
+  },
+  "musashino": {
+    "chars": 15478,
+    "pages": 23,
+    "sections": 1,
+    "revision": "359cba3ed8c5"
+  },
+  "tori": {
+    "chars": 7481,
+    "pages": 11,
+    "sections": 1,
+    "revision": "47352d746398"
+  },
+  "winter": {
+    "chars": 76010,
+    "pages": 154,
+    "sections": 65,
+    "revision": "41c776fcfe5e"
+  },
+  "hokuriku": {
+    "chars": 10101,
+    "pages": 17,
+    "sections": 9,
+    "revision": "c7a7c9769ca4"
+  },
+  "tono": {
+    "chars": 38261,
+    "pages": 142,
+    "sections": 135,
+    "revision": "beea0290258b"
+  },
+  "yukiguni": {
+    "chars": 135079,
+    "pages": 233,
+    "sections": 86,
+    "revision": "8ca86001bad0"
+  },
+  "yamanohito": {
+    "chars": 115204,
+    "pages": 180,
+    "sections": 39,
+    "revision": "a7c06b9ee926"
+  },
+  "tsugaru": {
+    "chars": 111408,
+    "pages": 165,
+    "sections": 7,
+    "revision": "c16aeef8c0a8"
+  },
+  "fuji": {
+    "chars": 14966,
+    "pages": 23,
+    "sections": 1,
+    "revision": "8df24803d28c"
+  },
+  "hachikei": {
+    "chars": 20606,
+    "pages": 30,
+    "sections": 1,
+    "revision": "3849159edd68"
+  },
+  "tokyo": {
+    "chars": 49748,
+    "pages": 77,
+    "sections": 12,
+    "revision": "32ff9651c523"
+  },
+  "tokaido": {
+    "chars": 13740,
+    "pages": 20,
+    "sections": 1,
+    "revision": "bf57f750c011"
+  },
+  "izutabi": {
+    "chars": 11537,
+    "pages": 17,
+    "sections": 1,
+    "revision": "e5eaa82cbc8e"
+  },
+  "mura": {
+    "chars": 42616,
+    "pages": 64,
+    "sections": 5,
+    "revision": "d55f03449895"
+  },
+  "shiro": {
+    "chars": 17665,
+    "pages": 28,
+    "sections": 6,
+    "revision": "7f2923c944bc"
+  },
+  "sakurajima": {
+    "chars": 36399,
+    "pages": 51,
+    "sections": 1,
+    "revision": "a1b3e0347e15"
+  },
+  "hoichi": {
+    "chars": 7864,
+    "pages": 12,
+    "sections": 1,
+    "revision": "9914eec5e818"
+  },
+  "snowwoman": {
+    "chars": 3337,
+    "pages": 5,
+    "sections": 1,
+    "revision": "7d9445958c60"
+  },
+  "kachi": {
+    "chars": 4177,
+    "pages": 6,
+    "sections": 1,
+    "revision": "88d66432c27e"
+  },
+  "zoo": {
+    "chars": 5641,
+    "pages": 11,
+    "sections": 4,
+    "revision": "d5df21da6077"
+  },
+  "nekoyaku": {
+    "chars": 6210,
+    "pages": 9,
+    "sections": 1,
+    "revision": "902774613c9d"
+  },
+  "kuma": {
+    "chars": 7265,
+    "pages": 11,
+    "sections": 1,
+    "revision": "bfc3497a22c0"
+  },
+  "nezu": {
+    "chars": 4851,
+    "pages": 8,
+    "sections": 1,
+    "revision": "77b7afd93594"
+  },
+  "budori": {
+    "chars": 25114,
+    "pages": 40,
+    "sections": 9,
+    "revision": "35fefa94ed46"
+  },
+  "yamaotoko": {
+    "chars": 5595,
+    "pages": 8,
+    "sections": 1,
+    "revision": "b66c1c25e661"
+  },
+  "agni": {
+    "chars": 7921,
+    "pages": 12,
+    "sections": 1,
+    "revision": "6a9a4cbd6694"
+  },
+  "otogi": {
+    "chars": 70947,
+    "pages": 103,
+    "sections": 5,
+    "revision": "15bdadeb2245"
+  },
+  "omoide": {
+    "chars": 30529,
+    "pages": 45,
+    "sections": 3,
+    "revision": "e71de66658f8"
+  },
+  "hana": {
+    "chars": 5735,
+    "pages": 9,
+    "sections": 1,
+    "revision": "4ad6583e1ab9"
+  },
+  "yabu": {
+    "chars": 8353,
+    "pages": 14,
+    "sections": 7,
+    "revision": "20f630713f7a"
+  },
+  "torokko": {
+    "chars": 4325,
+    "pages": 6,
+    "sections": 1,
+    "revision": "5b2aa8f7dc76"
+  },
+  "kappa": {
+    "chars": 37174,
+    "pages": 60,
+    "sections": 18,
+    "revision": "124b6941c725"
+  },
+  "hell": {
+    "chars": 26204,
+    "pages": 42,
+    "sections": 20,
+    "revision": "83eab1d20ce5"
+  },
+  "gears": {
+    "chars": 25029,
+    "pages": 37,
+    "sections": 1,
+    "revision": "f6e15d421bc2"
+  },
+  "geka": {
+    "chars": 7251,
+    "pages": 11,
+    "sections": 2,
+    "revision": "2b0ee97988fd"
+  },
+  "kani": {
+    "chars": 61147,
+    "pages": 91,
+    "sections": 11,
+    "revision": "e6d32923ad27"
+  },
+  "meoto": {
+    "chars": 30557,
+    "pages": 44,
+    "sections": 1,
+    "revision": "ef2e29b8251c"
+  },
+  "nogiku": {
+    "chars": 33387,
+    "pages": 48,
+    "sections": 1,
+    "revision": "b78dfa4ee705"
+  },
+  "otsugomori": {
+    "chars": 9632,
+    "pages": 15,
+    "sections": 2,
+    "revision": "540d71ec133e"
+  },
+  "jusan": {
+    "chars": 12554,
+    "pages": 14,
+    "sections": 2,
+    "revision": "595126d7cfcf"
+  },
+  "nigorie": {
+    "chars": 20099,
+    "pages": 20,
+    "sections": 8,
+    "revision": "d6d32c2a1d83"
+  },
+  "sansho": {
+    "chars": 21948,
+    "pages": 32,
+    "sections": 1,
+    "revision": "52a6abbe514e"
+  },
+  "abe": {
+    "chars": 27429,
+    "pages": 38,
+    "sections": 1,
+    "revision": "f4b2e084f633"
+  },
+  "mai": {
+    "chars": 16130,
+    "pages": 24,
+    "sections": 1,
+    "revision": "cb4dbd1ac5bb"
+  },
+  "gan": {
+    "chars": 73540,
+    "pages": 114,
+    "sections": 24,
+    "revision": "7dea5d9e8dac"
+  },
+  "toh": {
+    "chars": 56022,
+    "pages": 81,
+    "sections": 35,
+    "revision": "ecea9c349489"
+  },
+  "shunkin": {
+    "chars": 46206,
+    "pages": 70,
+    "sections": 1,
+    "revision": "a0d58e475a9e"
+  },
+  "kain": {
+    "chars": 31858,
+    "pages": 49,
+    "sections": 7,
+    "revision": "a39e7ef5d163"
+  },
+  "nayami": {
+    "chars": 50291,
+    "pages": 75,
+    "sections": 9,
+    "revision": "7d02708f7e42"
+  },
+  "woman": {
+    "chars": 353749,
+    "pages": 523,
+    "sections": 49,
+    "revision": "f347f7d162f5",
+    "parts": true
+  },
+  "sand": {
+    "chars": 14849,
+    "pages": 83,
+    "sections": 8,
+    "revision": "9725a57d1422"
+  },
+  "omocha": {
+    "chars": 6012,
+    "pages": 28,
+    "sections": 1,
+    "revision": "2bb25d0d6c32"
+  },
+  "tsukini": {
+    "chars": 26845,
+    "pages": 86,
+    "sections": 64,
+    "revision": "2d7ee953e588"
+  },
+  "ao": {
+    "chars": 42254,
+    "pages": 108,
+    "sections": 61,
+    "revision": "b134d9b85513"
+  },
+  "kori": {
+    "chars": 7558,
+    "pages": 35,
+    "sections": 27,
+    "revision": "ae14d8872cf6"
+  },
+  "midare": {
+    "chars": 10687,
+    "pages": 21,
+    "sections": 7,
+    "revision": "70c89e96fde0"
+  },
+  "chiekosho": {
+    "chars": 30846,
+    "pages": 121,
+    "sections": 51,
+    "revision": "68c3a7f7dba6"
+  },
+  "teradonguri": {
+    "chars": 4580,
+    "pages": 7,
+    "sections": 1,
+    "revision": "cf5a72be35d8"
+  },
+  "science": {
+    "chars": 25408,
+    "pages": 36,
+    "sections": 1,
+    "revision": "4cdf33c3acfd"
+  },
+  "yukistory": {
+    "chars": 3968,
+    "pages": 7,
+    "sections": 2,
+    "revision": "a0cb5c4379eb"
+  },
+  "futon": {
+    "chars": 44613,
+    "pages": 68,
+    "sections": 11,
+    "revision": "b8b2641c0d44"
+  },
+  "sanshiro": {
+    "chars": 169004,
+    "pages": 246,
+    "sections": 13,
+    "revision": "5f8ceb2aa0c5"
+  },
+  "sorekara": {
+    "chars": 172065,
+    "pages": 251,
+    "sections": 17,
+    "revision": "d8a0e884064c"
+  },
+  "mon": {
+    "chars": 139168,
+    "pages": 206,
+    "sections": 23,
+    "revision": "bcef1d25ccd4"
+  },
+  "aso": {
+    "chars": 29368,
+    "pages": 43,
+    "sections": 1,
+    "revision": "6aa60e443dfe"
+  },
+  "hakai": {
+    "chars": 200896,
+    "pages": 334,
+    "sections": 118,
+    "revision": "3d3edf57e49e",
+    "parts": true
+  },
+  "yoake": {
+    "chars": 801139,
+    "pages": 1197,
+    "sections": 140,
+    "revision": "3880a13aee91",
+    "parts": true
+  },
+  "musashi": {
+    "chars": 1257289,
+    "pages": 2086,
+    "sections": 1014,
+    "revision": "d15584cc09ee",
+    "parts": true
+  },
+  "sangoku": {
+    "chars": 1624444,
+    "pages": 2751,
+    "sections": 1192,
+    "revision": "b0794f688cb2",
+    "parts": true
+  },
+  "hokuetsu": {
+    "chars": 129496,
+    "pages": 279,
+    "sections": 135,
+    "revision": "78ef40014a9c"
+  },
+  "ugetsu": {
+    "chars": 186280,
+    "pages": 288,
+    "sections": 22,
+    "revision": "59cddbfb9b5b"
+  },
+  "chikuma": {
+    "chars": 80375,
+    "pages": 143,
+    "sections": 67,
+    "revision": "a5ecea72eaae"
+  },
+  "furyu": {
+    "chars": 32014,
+    "pages": 54,
+    "sections": 22,
+    "revision": "91e1e301ac30"
+  },
+  "hananoki": {
+    "chars": 9652,
+    "pages": 16,
+    "sections": 4,
+    "revision": "e3b936b2bf4a"
+  },
+  "bunka": {
+    "chars": 21700,
+    "pages": 31,
+    "sections": 4,
+    "revision": "ac4912f4603e"
+  },
+  "inaka": {
+    "chars": 150115,
+    "pages": 243,
+    "sections": 64,
+    "revision": "9080f8bb83c1"
+  },
+  "shisha": {
+    "chars": 62362,
+    "pages": 98,
+    "sections": 20,
+    "revision": "14f153e2d510"
+  },
+  "yasha": {
+    "chars": 27679,
+    "pages": 40,
+    "sections": 1,
+    "revision": "50642dc2203e"
+  },
+  "engitaka": {
+    "chars": 1328,
+    "pages": 2,
+    "sections": 1,
+    "revision": "112977e92b98"
+  },
+  "onsyu": {
+    "chars": 22635,
+    "pages": 34,
+    "sections": 4,
+    "revision": "595a119faa88"
+  },
+  "kusame": {
+    "chars": 70379,
+    "pages": 130,
+    "sections": 46,
+    "revision": "a3d16b999405"
+  },
+  "yari": {
+    "chars": 4932,
+    "pages": 7,
+    "sections": 1,
+    "revision": "54c28e9b7373"
+  },
+  "kamikochi": {
+    "chars": 4207,
+    "pages": 7,
+    "sections": 1,
+    "revision": "e0931bfb5b46"
+  },
+  "lamp": {
+    "chars": 11843,
+    "pages": 17,
+    "sections": 1,
+    "revision": "fea1620a4c5b"
+  },
+  "shio": {
+    "chars": 2093,
+    "pages": 3,
+    "sections": 1,
+    "revision": "c9b2fc1e7785"
+  },
+  "michikusa": {
+    "chars": 144331,
+    "pages": 240,
+    "sections": 102,
+    "revision": "77485329d838"
+  },
+  "snowfall": {
+    "chars": 14825,
+    "pages": 24,
+    "sections": 5,
+    "revision": "18fd4ba24228"
+  },
+  "okami": {
+    "chars": 5508,
+    "pages": 8,
+    "sections": 1,
+    "revision": "5e35be881986"
+  },
+  "okunikko": {
+    "chars": 14155,
+    "pages": 22,
+    "sections": 5,
+    "revision": "6befa6a48fb4"
+  },
+  "yoshino": {
+    "chars": 36764,
+    "pages": 56,
+    "sections": 6,
+    "revision": "935676ad052a"
+  },
+  "hanshichi": {
+    "chars": 1269630,
+    "pages": 1971,
+    "sections": 321,
+    "revision": "816d7183097c",
+    "parts": true
+  },
+  "e-momotaro": {
+    "chars": 0,
+    "pages": 9,
+    "sections": 9,
+    "revision": "aae716cda4f9"
+  },
+  "e-kintaro": {
+    "chars": 0,
+    "pages": 8,
+    "sections": 8,
+    "revision": "7dcfc9847102"
+  },
+  "e-hanasaki": {
+    "chars": 0,
+    "pages": 10,
+    "sections": 10,
+    "revision": "f8deb7e88d90"
+  },
+  "e-suzume": {
+    "chars": 0,
+    "pages": 8,
+    "sections": 8,
+    "revision": "3715016b6892"
+  },
+  "e-urashima": {
+    "chars": 0,
+    "pages": 16,
+    "sections": 16,
+    "revision": "3ccb32df01a3"
+  },
+  "e-kitsune": {
+    "chars": 0,
+    "pages": 8,
+    "sections": 8,
+    "revision": "0330159bedcc"
+  },
+  "e-neko": {
+    "chars": 0,
+    "pages": 8,
+    "sections": 8,
+    "revision": "6d4be04f489c"
+  },
+  "bunsho": {
+    "chars": 0,
+    "pages": 160,
+    "sections": 21,
+    "revision": "a02344ba554d"
+  }
+}

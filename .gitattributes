@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.svg text eol=lf
+*.dat binary
+*.wav binary
+*.jpg binary
+*.png binary
+*.ico binary
+*.woff2 binary
+*.jar binary

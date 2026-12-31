@@ -1,0 +1,19 @@
+.writing-pad {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.8vw,28px);max-width:600px}
+.writing-pad>div>svg {width:100%;aspect-ratio:1;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--border-hairline);user-select:none;margin-top:8px}
+.trace-target {touch-action:none;cursor:crosshair;color:var(--accent-cool)}
+.pen-controls {display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.pen-controls .icon-button svg {width:18px;height:18px}
+.pen-controls .icon-button:disabled {color:var(--ink-muted);opacity:.48;background:none}
+.pen-controls .text-link {font-size:14px;gap:6px}
+.pen-controls .text-link:hover svg {transform:none}
+@media(max-width:550px), (min-width:901px) and (max-width:1090px) {
+  .pen-controls {margin-inline:-5px}
+  .pen-controls .icon-button {width:34px}
+  .pen-controls .text-link {font-size:13px;gap:4px}
+  .pen-controls .text-link svg {width:15px}
+}
+@media(max-width:360px) {
+  .pen-controls .icon-button {width:32px}
+  .pen-controls .text-link {font-size:13px;min-width:40px}
+  .pen-controls .text-link svg {display:none}
+}

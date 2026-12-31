@@ -1,0 +1,186 @@
+import { useEffect, useRef, useState } from 'react';
+import { Mic, Square, Trash2, Volume2 } from 'lucide-react';
+import { useStudy } from '../../context/StudyContext';
+import { localSpeech } from '../../lib/audio';
+import type { ShadowingDialogue } from '../../types';
+
+interface Wave { seconds: number; bars: number[] }
+interface Take { url: string; wave?: Wave }
+type Phase = 'idle' | 'request' | 'recording' | 'processing';
+
+async function sample(file: Blob): Promise<Wave> {
+  const context = new OfflineAudioContext(1,1,24000);
+  const decoded = await context.decodeAudioData(await file.arrayBuffer());
+  const data = decoded.getChannelData(0);
+  const bars = Array.from({length:100},(_,i) => {
+    const a = Math.floor(i * data.length / 100);
+    const b = Math.floor((i+1) * data.length / 100);
+    let sum = 0;
+    for (let k=a; k<b; k++) sum += data[k]*data[k];
+    return Math.sqrt(sum / Math.max(1,b-a));
+  });
+  const peak = Math.max(.002,...bars);
+  return { seconds:decoded.duration, bars:bars.map(x => x/peak) };
+}
+
+function Waveform({ wave, progress, speed = 1, label }: { wave: Wave; progress: number; speed?: number; label: string }) {
+  return <div className="sound-measure">
+    <div className="shot-label"><b>{label}</b><span>{(wave.seconds/speed).toFixed(2)} 秒</span></div>
+    <svg viewBox="0 0 400 58" role="img" aria-label={label + '音量起伏'}>
+      {wave.bars.map((v,i) => <rect key={i} x={1+i*4} width="2.6" rx=".9" y={28-v*27} height={2+v*54}
+        fill={i < progress*100 ? 'var(--accent-primary)' : 'currentColor'} />)}
+    </svg>
+  </div>;
+}
+
+export function VoiceNotebook({ line, progress, rate, play, stop, phase, setPhase }: {
+  line: ShadowingDialogue['lines'][number]; progress: number; rate: number;
+  play: () => void; stop: () => void; phase: Phase; setPhase: (v: Phase) => void;
+}) {
+  const { recordShadowingTake } = useStudy();
+  const [reference, setReference] = useState<Wave>();
+  const [error, showError] = useState('');
+  const [elapsed, setTime] = useState(0);
+  const [position, setPosition] = useState(0);
+  const [takes, save] = useState<Record<string,Take>>({});
+  const takesRef = useRef<Record<string,Take>>({});
+  const recorder = useRef<MediaRecorder | null>(null);
+  const pending = useRef(0);
+  const monitor = useRef<HTMLAudioElement>(null);
+  const clock = useRef(0);
+  const take = takes[line.id];
+
+  useEffect(() => {
+    const source = localSpeech(line.plainText);
+    const controller = new AbortController();
+    setReference(undefined);
+    showError('');
+    setPosition(0);
+    if (source) {
+      fetch(source,{signal:controller.signal}).then(r=>r.blob()).then(sample).then(data => {
+        if (!controller.signal.aborted) setReference(data);
+      }).catch(() => {});
+    }
+    return () => controller.abort();
+  }, [line]);
+
+  useEffect(() => () => {
+    pending.current++;
+    clearInterval(clock.current);
+    const r = recorder.current;
+    if (r?.state === 'recording') r.stop();
+    r?.stream.getTracks().forEach(t=>t.stop());
+    Object.values(takesRef.current).forEach(t => URL.revokeObjectURL(t.url));
+  }, []);
+
+  function store(recording?: Take) {
+    const current = { ...takesRef.current };
+    if (current[line.id]) URL.revokeObjectURL(current[line.id].url);
+    if (recording) current[line.id] = recording;
+    else delete current[line.id];
+    takesRef.current = current;
+    save(current);
+    setPosition(0);
+  }
+  function endCapture() {
+    clearInterval(clock.current);
+    if (recorder.current?.state === 'recording') {
+      setPhase('processing');
+      recorder.current.stop();
+      recorder.current.stream.getTracks().forEach(t=>t.stop());
+    }
+  }
+  async function capture() {
+    stop();
+    monitor.current?.pause();
+    showError('');
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      showError('当前浏览器不能录音。请用本机地址或 HTTPS 打开，再允许麦克风。');
+      return;
+    }
+    setPhase('request');
+    const token = ++pending.current;
+    let input: MediaStream | undefined;
+    try {
+      input = await navigator.mediaDevices.getUserMedia({audio:true});
+      if (pending.current !== token) {
+        input.getTracks().forEach(t=>t.stop());
+        return;
+      }
+      const chunks: Blob[] = [];
+      const r = new MediaRecorder(input);
+      recorder.current = r;
+      r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      r.onerror = () => {
+        if (token !== pending.current) return;
+        pending.current++;
+        clearInterval(clock.current);
+        r.stream.getTracks().forEach(t=>t.stop());
+        showError('录音中断，请检查麦克风后重试。');
+        setPhase('idle');
+      };
+      r.onstop = async () => {
+        r.stream.getTracks().forEach(t=>t.stop());
+        if (token !== pending.current) return;
+        clearInterval(clock.current);
+        if (!chunks.length) {
+          showError('没有收到录音，试着多读一会儿。');
+        } else {
+          const blob = new Blob(chunks,{type:r.mimeType || chunks[0].type});
+          const wave = await sample(blob).catch(() => undefined);
+          if (token !== pending.current) return;
+          if (wave && wave.seconds < .25) showError('刚才太短了，再完整读一次吧。');
+          else {
+            store({url:URL.createObjectURL(blob),wave});
+            recordShadowingTake();
+          }
+        }
+        setPhase('idle');
+        recorder.current = null;
+      };
+      r.start();
+      setPhase('recording');
+      setTime(0);
+      const start = performance.now();
+      clock.current = window.setInterval(() => {
+        const secs = Math.floor((performance.now() - start)/1000);
+        setTime(secs);
+        if (secs >= 45) endCapture();
+      },200);
+    } catch (e) {
+      input?.getTracks().forEach(t => t.stop());
+      if (token !== pending.current) return;
+      setPhase('idle');
+      showError(e instanceof DOMException && e.name === 'NotAllowedError' ?
+        '没能使用麦克风。允许此网站录音后，可以再试。' : '没有可用的录音设备。请检查麦克风连接或浏览器设置。');
+    }
+  }
+
+  return <section className="voice-notebook" aria-label="我的跟读">
+    <h3>录下这一句</h3>
+    {reference && <Waveform label="示范" wave={reference} speed={rate} progress={progress}/>}
+    {phase === 'recording' && <p className="record-light" role="status">正在录音　{elapsed} / 45 秒</p>}
+    {take && phase === 'idle' && <>
+      {take.wave && <Waveform label="我的跟读" wave={take.wave} progress={position}/>}
+      <div className="my-audio">
+        <audio ref={monitor} key={take.url} src={take.url} controls preload="metadata" onPlay={stop}
+          onTimeUpdate={e => {
+            const audio = e.currentTarget;
+            const duration = take.wave?.seconds || audio.duration;
+            if (duration) setPosition(Math.min(1,audio.currentTime/duration));
+          }} />
+        <button className="icon-button" aria-label="删除本句录音" onClick={() => store()}><Trash2 /></button>
+      </div>
+      {take.wave && reference && <p className="text-caption">两条图分别铺满各自的时长。看停顿和起伏，不作发音评分。</p>}
+    </>}
+    <div className="button-row">
+      {phase === 'request' ? <button className="button-outline" onClick={() => { pending.current++; setPhase('idle'); }}>取消等待授权</button> :
+        phase === 'recording' ? <button className="primary-action" onClick={endCapture}><Square />停止录音</button> :
+          <button className="primary-action" disabled={phase === 'processing'} onClick={capture}>
+            <Mic />{phase === 'processing' ? '保存中…' : take ? '重新录音' : '开始录音'}</button>}
+      <button className="text-link" disabled={phase !== 'idle'} onClick={() => { monitor.current?.pause(); play(); }}><Volume2 />再听示范</button>
+    </div>
+    {error && <p className="record-light" role="alert">{error}</p>}
+    <p className="text-caption">录音只在当前场景里保留，不上传。换场景或离开本页会清除。</p>
+  </section>;
+}

@@ -1,0 +1,42 @@
+{
+  "e-momotaro": {
+    "width": 2561,
+    "height": 2147,
+    "year": 1884
+  },
+  "e-kintaro": {
+    "width": 2607,
+    "height": 2087,
+    "year": 1885
+  },
+  "e-hanasaki": {
+    "width": 2745,
+    "height": 2056,
+    "year": 1886
+  },
+  "e-suzume": {
+    "width": 2500,
+    "height": 2087,
+    "year": 1888
+  },
+  "e-urashima": {
+    "width": 2980,
+    "height": 1980,
+    "year": 1899
+  },
+  "e-kitsune": {
+    "width": 2607,
+    "height": 2102,
+    "year": 1887
+  },
+  "e-neko": {
+    "width": 2500,
+    "height": 2087,
+    "year": 1888
+  },
+  "bunsho": {
+    "width": 5188,
+    "height": 3660,
+    "year": 1934
+  }
+}
