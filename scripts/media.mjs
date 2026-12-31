@@ -21,11 +21,15 @@ const groups={
   woodcuts:['atlas/prints'],
   voice:['voices'],
 };
-const [mode,...selected]=process.argv.slice(2);
+const [mode,...options]=process.argv.slice(2);
+const direct=mode==='restore' && options.includes('--no-cache');
+const selected=direct?options.filter(id=>id!=='--no-cache'):options;
+const retired='scripts/retired-media.json';
+const earlier=JSON.parse(readFileSync(retired,'utf8'));
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const index=existsSync(catalog)?JSON.parse(readFileSync(catalog,'utf8')):{};
 const ids=selected.length?[...new Set(selected)]:Object.keys(groups);
-if(!['pack','verify','restore'].includes(mode)||ids.some(id=>!Object.hasOwn(groups,id)))throw Error('Usage: node scripts/media.mjs pack|restore|verify [group ...]');
+if(!['pack','verify','restore'].includes(mode)||ids.some(id=>!Object.hasOwn(groups,id)))throw Error('Usage: node scripts/media.mjs pack|restore|verify [group ...] (restore: --no-cache)');
 mkdirSync(cache,{recursive:true});
 
 function writeAtomically(path,bytes){
@@ -42,7 +46,29 @@ function files(group){
   return groups[group].flatMap(root=>readdirSync('public/'+root,{recursive:true,withFileTypes:true})
     .filter(f=>f.isFile()).map(f=>join(f.parentPath,f.name).replaceAll('\\','/').slice(7))).sort();
 }
+function listed(group) {
+  return (index[group]??[]).flatMap(pack=>pack.files);
+}
+
+function checkRelative(path){
+  if(path.split('/').some(part=>!part||part==='.'||part==='..')||/[:\\\0]/.test(path))throw Error(path);
+}
+
+function archivePrevious(group){
+  const active=new Set(listed(group).map(row=>row[0]));
+  for(const [path,size,hash] of earlier){
+    if(active.has(path)||!groups[group].some(root=>path.startsWith(root+'/')))continue;
+    checkRelative(path);
+    if(!valid('public/'+path,size,hash))continue;
+    const backup=join('.work','retired-media',randomUUID(),path);
+    mkdirSync(dirname(backup),{recursive:true});
+    renameSync('public/'+path,backup);
+    console.log('旧版原件移至',backup);
+  }
+}
+
 function pack(group){
+  const before=listed(group);
   let batch={},members=[],size=0;
   const list=[];
   function close(){
@@ -72,6 +98,10 @@ function pack(group){
   if(!list.length)throw Error('没有找到媒体：'+group);
   console.log(group,list.length+' packs, '+list.reduce((sum,p)=>sum+p.files.length,0)+' files');
   index[group]=list;
+  const current=new Set(listed(group).map(row=>row[0]));
+  for(const row of before){
+    if(!current.has(row[0])&&!earlier.some(([path,,hash])=>path===row[0]&&hash===row[2]))earlier.push(row);
+  }
 }
 function download(name,dir){
   const local=join(process.env.LOCALAPPDATA||homedir(),'GitHubCLI','bin','gh.exe');
@@ -103,7 +133,7 @@ async function readPack(group,item,number){
         await download(item.name,dir);
         const data=checked(temp);
         if(!data)throw Error(item.name+' 文件校验不符');
-        renameSync(temp,path);
+        if(!direct)renameSync(temp,path);
         return data;
       }catch(err){
         if(n===4||err.code==='ENOENT')throw err;
@@ -121,7 +151,8 @@ async function restore(group,item,missing,number){
   const wanted=new Set(missing.map(row=>row[0]));
   const contents=unzipSync(bytes,{filter:f=>wanted.has(f.name)});
   for(const [f,size,hash] of missing){
-    if(!groups[group].some(prefix=>f.startsWith(prefix+'/'))||f.split('/').some(part=>!part||part==='..')||/[:\\\0]/.test(f))throw Error(f);
+    if(!groups[group].some(prefix=>f.startsWith(prefix+'/')))throw Error(f);
+    checkRelative(f);
     if(contents[f]?.length!==size||sha(contents[f])!==hash)throw Error(f+' 不是清单中的原件');
   }
   for(const [f] of missing)writeAtomically('public/'+f,contents[f]);
@@ -129,6 +160,8 @@ async function restore(group,item,missing,number){
 
 if(mode==='pack'){
   for(const id of ids)pack(id);
+  const history='[\n '+earlier.map(row=>JSON.stringify(row)).join(',\n ')+'\n]\n';
+  if(history!==readFileSync(retired,'utf8'))writeAtomically(retired,history);
   const data=Object.fromEntries(Object.keys(groups).filter(k=>index[k]).map(k=>[k,index[k]]));
   writeAtomically(catalog,JSON.stringify(data,null,1).replace(/\[\n\s+("[^"]+"),\n\s+(\d+),\n\s+("[a-f0-9]+")\n\s+\]/g,'[$1,$2,$3]')+'\n');
 }else{
@@ -153,6 +186,7 @@ if(mode==='pack'){
     const run=()=>worker().catch(err=>{failure??=err;});
     await Promise.all([run(),run()]);
     if(failure)throw failure;
+    if(mode==='restore')archivePrevious(group);
     console.log(group,count,'OK');
     total+=count;
   }
