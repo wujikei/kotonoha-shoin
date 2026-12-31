@@ -1,6 +1,9 @@
 import { installed, photographPack } from '../lib/pocket';
 import type { City, Gazetteer, Row, Spot, Topic, Plate } from './gazetteer';
 import { unpack } from './gazetteer';
+import photographs from './fronts.json';
+
+export const fronts:Record<string,Plate>=photographs;
 
 export type Pair=[string,string];
 export type Term=[string,string,string];
@@ -50,14 +53,17 @@ export function plateSpot(plate:Plate,city:City):Spot {
     kana:'',kind:plate.credit,detail:plate.title};
 }
 
+const builtIn=(s:Spot)=>s.plate&&fronts[s.cid]?.page===s.plate.page;
+
 export function neededVolume(s:Spot) {
+  if(builtIn(s))return;
   const pack=photographPack(s.id,s.cid,!!s.plate);
   return pack&&!installed(pack)?pack:undefined;
 }
 
 export function imagePath(s:Spot) {
   if (neededVolume(s)) return s.plate?s.plate.source:'https://raw.githubusercontent.com/code4fukui/find47/main/photo/'+s.id+'.jpg';
-  return s.plate?'/atlas/album/'+s.plate.name:'/atlas/photo/'+s.id+'.'+(s.format||'jpg');
+  return s.plate?(builtIn(s)?'/atlas/fronts/':'/atlas/album/')+s.plate.name:'/atlas/photo/'+s.id+'.'+(s.format||'jpg');
 }
 export const credit=(s:Spot)=>s.plate?'https://commons.wikimedia.org/?curid='+s.plate.page:'https://find47.jp/ja/i/'+s.kana;
 export const mapsLink=(s:Spot|City)=>'https://maps.gsi.go.jp/#14/'+s.lat+'/'+s.lng+'/';

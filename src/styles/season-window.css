@@ -27,3 +27,13 @@
   .day-stamp>p,.day-stamp>span{font-size:13px;margin:0}
   .day-stamp span:last-child{margin:6px 0 0;grid-column:1/-1}
 }
+.seasonal-talk{display:flex;align-items:center;gap:18px 3vw;margin-top:24px;border-top:1px solid var(--border-hairline);padding-top:18px}
+.seasonal-talk>a:first-child{font:500 15px/2 var(--font-display);white-space:nowrap}
+.seasonal-talk .text-link{margin-left:auto;white-space:nowrap;color:var(--accent-primary)}
+.seasonal-talk button{display:flex;align-items:center;gap:13px;font:500 clamp(18px,1.6vw,25px)/1.7 var(--font-serif-jp);text-align:left;min-height:44px}
+.seasonal-talk button:hover,.seasonal-talk button svg{color:var(--accent-primary)}
+.seasonal-talk button svg{flex:none;width:22px;height:22px}
+@media(max-width:840px){
+  .seasonal-talk{display:grid;grid-template-columns:1fr auto;row-gap:4px;margin-top:18px;padding-top:12px}
+  .seasonal-talk button{grid-column:1/-1;grid-row:2}
+}

@@ -45,7 +45,7 @@ export function emptyProfile(): StudyProfile {
     fsrsCards: {}, customVocabIds: [], mistakes: {},
     ritualOrder: [...defaultOrder],
     lessons: [], listeningBest: {}, currentLesson: 1, lessonSteps: {}, savedWords: {},
-    favorites: [], atlasPins: [], atlasLines: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
+    favorites: [], atlasPins: [], atlasLines: [], atlasReplies: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
   };
 }
 
@@ -71,10 +71,10 @@ export function readProfile(raw: string): StudyProfile {
     p.currentLesson < 1 || p.currentLesson > syllabus.length ||
     p.dailyGoalMinutes < 1 || p.readerSize < 15 || p.readerSize > 36 ||
     !Number.isFinite(p.desiredRetention) || p.desiredRetention <= 0 || p.desiredRetention >= 1 ||
-    ![p.kanaMastered, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.passagesRead, p.ritualOrder].every(
+    ![p.kanaMastered, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.atlasReplies, p.passagesRead, p.ritualOrder].every(
       a => Array.isArray(a) && a.every(x => typeof x === 'string')
     ) || !Array.isArray(p.lessons) || !p.lessons.every(n=>integer(n) && n>=1 && n<=syllabus.length) ||
-    ![...p.atlasPins,...p.atlasLines].every(k => /^\d{5}$/.test(k)) ||
+    ![...p.atlasPins,...p.atlasLines,...p.atlasReplies].every(k => /^\d{5}$/.test(k)) ||
     !p.stampedDates.every(date) ||
     ![p.fsrsCards, p.mistakes, p.savedWords, p.lessonSteps, p.listeningBest, p.bookPages, p.bookmarks].every(record) ||
     !Object.entries(p.listeningBest).every(([k,n]) => modules[Number(k)-1] && integer(n) && n<=5) ||
@@ -89,6 +89,7 @@ export function readProfile(raw: string): StudyProfile {
   if (data.todaySeconds === undefined) p.todaySeconds = p.todayMinutes * 60;
   p.lessons = [...new Set(p.lessons)];
   p.atlasLines = [...new Set(p.atlasLines)];
+  p.atlasReplies = [...new Set(p.atlasReplies)];
   p.stampedDates = [...new Set(p.stampedDates)];
   p.kanaMastered = [...new Set(p.kanaMastered)];
   p.streakDays = streak(p.stampedDates);

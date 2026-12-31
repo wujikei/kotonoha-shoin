@@ -61,6 +61,7 @@ function Journal() {
     ['考级错题',pending + ' 题待订正','jlpt/mistakes'],
     ['阅读收藏',p.favorites.length + ' 项','reading/saved'],
     ['行旅听读',p.atlasLines.length+' 句读懂','atlas/trail'],
+    ['一城一答',p.atlasReplies.length+' / 47 处','atlas/talk'],
     ['地方收藏',p.atlasPins.length+' 处','atlas'],
   ];
   return <div className="journal">

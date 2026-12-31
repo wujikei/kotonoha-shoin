@@ -57,6 +57,8 @@ def build():
         pid=f'{n:02d}'
         save(f'field/{pid}.json',{k:v for k,v in chapters.items() if k.startswith(pid)})
     save('field/index.json',[[k,c['title'],c['photo']] for k,c in chapters.items()])
+    calls={k[:2]:[k,towns[k][1],chapters[k]['sentence'][0]] for *_,k,_ in places['prefs'] if k in chapters}
+    Path('src/data/calls.json').write_text(json.dumps(calls,ensure_ascii=False,indent=2)+'\n','utf8')
     for links in shelf.values():
         links.sort(key=lambda x:x[2])
     Path('src/data/literaryPlaces.json').write_text(json.dumps(shelf,ensure_ascii=False,indent=2)+'\n','utf8')

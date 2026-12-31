@@ -50,6 +50,11 @@ def selections():
         covers.update(re.findall(r"\['\d\d','(\d+)'\]", code))
     plates = json.loads((ROOT / 'src/data/lessonPlates.json').read_bytes())
     covers.update(Path(p['picture']).stem for p in plates if p['picture'].startswith('/atlas/photo/'))
+    calls = json.loads((ROOT / 'src/data/calls.json').read_bytes())
+    for pid, (cid, _, _) in calls.items():
+        photo = json.loads((PUBLIC / 'atlas/field' / (pid + '.json')).read_bytes())[cid]['photo']
+        if photo:
+            covers.add(photo)
     return sorted(photo_partition() | covers)
 
 

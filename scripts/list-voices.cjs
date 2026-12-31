@@ -163,6 +163,11 @@ function phrase({sentence,words}) {
 }
 for (const [,text,kana] of require('../src/atlas/streetScenes.ts').requests) add(text,text,kana);
 for (const scene of travelLines) phrase(scene);
+const exchanges=Object.values(require('../src/atlas/exchanges.ts').exchanges);
+for (const {reply,other,end} of exchanges) {
+  for(const [text,kana] of [reply,other]) add(text,text,kana,10001);
+  add(end[0],end[0],end[1]);
+}
 for (const id of ['R001','R002']) for (const print of Object.values(require('../public/atlas/print-'+id+'.json'))) phrase(print);
 for (const [label,kana] of Object.values(require('../src/data/venueTypes.json'))) add(kana,label,kana);
 for (const [name,,kana] of Object.values(require('../public/atlas/period/kuni/index.json').names)) if(kana) add(kana,name,kana);
@@ -177,6 +182,8 @@ for(let n=1;n<=47;n++){
   }
 }
 mkdirSync('.work/vox',{recursive:true});
+for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;
+for(const {reply} of exchanges) tracks[reply[0]].recording=true;
 writeFileSync('.work/vox/'+(process.argv.includes('--plan') ? 'plan' : 'jobs')+'.json',JSON.stringify(tracks,null,2));
 const spoken = parts => parts.map(t => t.reading);
 const cues = {

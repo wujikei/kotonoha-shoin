@@ -84,7 +84,7 @@ def bundle(work):
         add(apk, 'classes.dex', work / 'classes.dex')
         add(apk, 'assets/shelf.json', CACHE / 'shelf.json', ZIP_DEFLATED)
         for name, file in sorted(assets.items()):
-            method = ZIP_DEFLATED if file.suffix in ('.css','.js','.html','.svg','.txt','.json') else ZIP_STORED
+            method = ZIP_DEFLATED if file.suffix in ('.css','.js','.html','.svg','.txt','.json','.jpg') else ZIP_STORED
             add(apk, 'assets/site/' + name, file, method)
     if (work / 'shell.apk').stat().st_size >= 2**31 - 8_000_000:
         raise ValueError('Move a volume to the optional shelf before signing this APK.')

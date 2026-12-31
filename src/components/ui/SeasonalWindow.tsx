@@ -1,4 +1,6 @@
-import { ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
+import calls from '../../data/calls.json';
+import { speakJapanese } from '../../lib/audio';
+import { ArrowRight, ArrowUpRight, MapPin, Volume2 } from 'lucide-react';
 import { almanac, type SeasonPage } from '../../lib/saijiki';
 import '../../styles/season-window.css';
 
@@ -13,6 +15,7 @@ export function LandscapeCredit({photo}:{photo:SeasonPage['photo']}) {
 export function SeasonalWindow({today}:{today:number}) {
   const {term,leaf,part}=almanac(today);
   const {photo}=leaf;
+  const [id,city,phrase]=calls[photo.cid.slice(0,2) as keyof typeof calls];
   return <section className="home-block landscape-window">
     <div className="block-title"><h2>日本风土志</h2><a className="text-link" href="#atlas">打开立体地图<ArrowUpRight/></a></div>
     <div className="landscape-window-grid">
@@ -31,5 +34,10 @@ export function SeasonalWindow({today}:{today:number}) {
       </div>
     </div>
     <LandscapeCredit photo={photo}/>
+    <div className="seasonal-talk">
+      <a href="#atlas/talk">一城一答　<span lang="ja">{city}</span></a>
+      <button lang="ja" onClick={()=>speakJapanese(phrase)}><Volume2/>{phrase}</button>
+      <a className="text-link" href={'#atlas/talk/'+id}>试着接话 <ArrowRight/></a>
+    </div>
   </section>;
 }

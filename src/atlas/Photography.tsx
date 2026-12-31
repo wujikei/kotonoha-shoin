@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, MapPin } from 'lucide-react';
 import { Dialog } from '../components/ui/Dialog';
 import { spotLink, type City, type Gazetteer, type Plate, type Row, type Spot, useData } from './gazetteer';
-import { credit, imagePath, neededVolume, includesTown, plateSpot, regional } from './field';
+import { credit, fronts, imagePath, neededVolume, includesTown, plateSpot, regional } from './field';
 
 export function PhotoCredit({photo}:{photo:Spot}) {
   const detail=photo.plate;
@@ -63,6 +63,13 @@ export function LocalPhotograph({db,city,lead}:{db:Gazetteer;city:City;lead?:str
   const {data:plates,failed:noPlate}=useData<Record<string,Plate>>('plates/'+city.pref);
   const album=useMemo(()=>images?regional(images,'pictures',city,db):undefined,[images,city,db]);
   const entry=plates?.[city.id];
+  const front=fronts[city.id];
+  if(front) {
+    const photo=plateSpot(front,city);
+    const roll=[photo,...(album?.local??[])];
+    if(entry&&entry.page!==front.page)roll.push(plateSpot(entry,city));
+    return <Photograph db={db} photo={photo} images={roll}/>;
+  }
   if((!album&&!failed)||(!entry&&!album?.local.length&&!plates&&!noPlate))return <div className="blank-mount" aria-hidden/>;
   const photo=album?.all.find(p=>p.id===lead)||album?.local[0]||(entry?plateSpot(entry,city):album?.all[0]);
   if(!photo)return null;

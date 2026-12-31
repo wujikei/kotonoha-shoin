@@ -50,13 +50,42 @@ for(const stem of recordings)assert(audioFiles.has(stem+'.wav'),stem);
 const {places,prefs}=json('atlas/gazetteer');
 const towns=new Set(places.map(p=>p[0]));
 assert.equal(prefs.length,47);
-for(const [name,,,,id] of prefs) assert(fields[id],name+' needs a capital feature');
+const {exchanges,topics}=require('../src/atlas/exchanges.ts');
+const waveforms=require('../src/data/sampleWaves.json');
+const {SHADOWING_DIALOGUES}=require('../src/data/immersionData.ts');
+const voices=Object.assign({},core,...Array.from({length:32},(_,i)=>require('../src/data/extraSpeech/'+i+'.json')));
+for(const text of [...SHADOWING_DIALOGUES.flatMap(s=>s.lines.map(l=>l.plainText)),...Object.values(exchanges).map(s=>s.reply[0])]){
+  const [duration,...bars]=waveforms[text];
+  const audio=readFileSync('public/voices/'+voices[text]+'.wav');
+  assert.equal(duration,Math.round(1000*audio.readUInt32LE(40)/audio.readUInt32LE(28)),text);
+  assert(bars.length===100&&Math.max(...bars)===255,text);
+}
+const calls=require('../src/data/calls.json');
+const fronts=require('../src/atlas/fronts.json');
+assert.equal(Object.keys(exchanges).length,prefs.length);
+for(const [name,,,,id] of prefs){
+  assert(fields[id],name+' needs a capital feature');
+  const {topic,title,goal,reply,other,end,note}=exchanges[id];
+  assert(topics.includes(topic)&&title&&goal&&note,id);
+  const lines=[fields[id].sentence,reply,other,end];
+  unique(lines.map(row=>row[0]),id+' exchange');
+  for(const [jp,kana,zh] of lines)assert(labels.has(jp)&&kana&&zh,jp);
+  assert.deepEqual(calls[id.slice(0,2)],[id,places.find(p=>p[0]===id)[1],lines[0][0]]);
+  const front=fronts[id];
+  if(front){
+    assert(front.credit&&front.license&&front.url&&front.page&&front.label,id);
+    assert.equal(readFileSync('public/atlas/fronts/'+front.name).length,front.bytes);
+  } else assert(json('atlas/pictures/'+id.slice(0,2)).some(p=>p[0]===fields[id].photo),id);
+}
+for(const term of require('../src/data/saijiki.json')){
+  for(const {photo} of term.leaves)assert(calls[photo.cid.slice(0,2)],photo.cid);
+}
 for(const [id,chapter] of Object.entries(fields)){
   assert(towns.has(id)&&chapter.id===id,id);
   assert(labels.has(chapter.sentence[0]),id+' sentence');
   for(const [,reading] of chapter.words)assert(labels.has(reading),id+' '+reading);
 }
-console.log('OK',prefs.length,'capitals, field audio and glossary');
+console.log('OK',prefs.length,'city conversations, field audio and glossary');
 assert.equal(plates.length,lessonData.length);
 for(const [index,{model,reading}] of lessonData.entries()){
   const n=index+1;

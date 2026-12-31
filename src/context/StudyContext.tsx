@@ -31,7 +31,7 @@ export interface StudyContextValue {
   recordListening: (chapter: number, score: number) => void;
   finishLesson: (lesson: number, next: number) => void;
   toggleFavorite: (id: string) => void;
-  markAtlasLine: (id:string) => void;
+  markAtlasLine: (id:string, mode?:'reply'|'listen') => void;
   toggleAtlasPin: (path:string) => void;
   forgetLocalBook: (id:string) => void;
   setBookPage: (id: string, page: number) => void;

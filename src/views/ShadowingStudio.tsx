@@ -143,6 +143,7 @@ function Dialogue({ scene, switchScene }: { scene: ShadowingDialogue; switchScen
           <a className="text-link" href="#fsrs/saved">我的词本</a>
         </div>
         <VoiceNotebook line={line} rate={rate} progress={progress} play={() => start('one')} stop={stop}
+          before={scene.lines[position-1]?.plainText} after={scene.lines[position+1]?.plainText}
           phase={phase} setPhase={setPhase}/>
       </div>
     </div>

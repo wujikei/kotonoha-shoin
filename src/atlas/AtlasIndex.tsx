@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Bookmark, CalendarDays, Milestone, Route, Volume2 } from 'lucide-react';
+import { ArrowRight, Bookmark, CalendarDays, MessagesSquare, Milestone, Route, Volume2 } from 'lucide-react';
 import { trailLink, trails } from './trails';
 import { useStudy } from '../context/StudyContext';
 import { speakJapanese } from '../lib/audio';
@@ -53,6 +53,7 @@ export function AtlasIndex({db,directory,stories}:{db:Gazetteer;directory:()=>vo
     <div className="atlas-pad">
       <p className="cover-caption">点选地名，听它的日语读法。可以沿铁道找车站，也能翻到旧国与旧郡，在同一处比较地名的变迁。</p>
       <div className="walk-entrances">
+        <a href="#atlas/talk"><MessagesSquare/><span>一城一答　47 段日语对话</span><ArrowRight/></a>
         <a href={trailLink()}><Route/><span>主题行旅　{trails.length} 条路线</span><ArrowRight/></a>
         <a href="#atlas/road"><Milestone/><span>江户街道　沿驿站读版画</span><ArrowRight/></a>
         <a href="#season"><CalendarDays/><span>七十二候　听四季日语</span><ArrowRight/></a>

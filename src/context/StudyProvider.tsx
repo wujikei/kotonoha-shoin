@@ -211,9 +211,10 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
         xp: p.xp + (p.lessons.includes(lesson) ? 0 : 35),
       }));
     },
-    markAtlasLine: id => setProfile(p=>({
-      ...attendance(p), atlasLines:p.atlasLines.includes(id)?p.atlasLines:[...p.atlasLines,id],
-    })),
+    markAtlasLine: (id,mode) => setProfile(p=>{
+      const key=mode==='reply'?'atlasReplies':'atlasLines';
+      return { ...attendance(p), [key]:p[key].includes(id)?p[key]:[...p[key],id] };
+    }),
     toggleAtlasPin: path => setProfile(p => ({ ...p, atlasPins: toggle(p.atlasPins, path) })),
     toggleFavorite: id => setProfile(p => ({ ...p, favorites: toggle(p.favorites, id) })),
     setBookPage: (id, page) => setProfile(p => p.lastBook === id && p.bookPages[id] === page ? p : {

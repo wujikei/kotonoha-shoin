@@ -83,6 +83,7 @@ export function StudyPlace({db,city,entry,sheet}:{db:Gazetteer;city:City;entry?:
         {revealed&&<p lang="ja">{scene[1]}</p>}
         {translation&&<p>{scene[2]}</p>}
         <p className="atlas-prose">{lesson.language}</p>
+        {city.id===db.prefs[city.pref].capital&&<a className="atlas-switch" href={'#atlas/talk/'+city.id}>听完这句，试着接话 <ArrowRight/></a>}
         {lesson.words.map(item=><Word key={item[0]} id={'fudoki:'+item[0]+':'+item[1]} entry={item}
           example={scene[0].includes(item[0])?[scene[0],scene[2]]:[item[0],item[2]]}/>)}
       </section>

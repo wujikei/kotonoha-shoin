@@ -142,6 +142,7 @@ export function speakJapanese(
   options: {
     rate?: number;
     excerpt?: string;
+    recording?: string;
     pitch?: number;
     voiceIndex?: number;
     onEnd?: () => void;
@@ -231,8 +232,9 @@ export function speakJapanese(
       if (request === currentSpeech && audio.duration) options.onProgress?.(audio.currentTime / audio.duration);
     };
     audio.onended = complete;
-    audio.play().catch(synthesize);
+    audio.play().catch(options.recording ? fail : synthesize);
   };
+  if (options.recording) return play(options.recording);
   const direct = options.excerpt ? '/voices/' + options.excerpt + (pocket ? '.flac' : '.wav') : localSpeech(text);
   if (direct) return play(direct);
   if (text.length > 40) return synthesize();

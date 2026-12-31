@@ -58,6 +58,21 @@ stems=set()
 if not preview:
     cues=json.loads(Path('src/data/lessonsCues.json').read_bytes())
     lessons=json.loads((base/'cues.json').read_bytes())['lessons']
+    waves={}
+    for text in sorted(k for k,item in jobs.items() if item.get('recording')):
+        with wave.open(str(files[keys[text]]),'rb') as sample:
+            assert sample.getsampwidth()==2 and sample.getnchannels()==1
+            count=sample.getnframes()
+            pcm=array('h',sample.readframes(count))
+            if sys.byteorder!='little':pcm.byteswap()
+            bars=[]
+            for i in range(100):
+                block=pcm[i*count//100:(i+1)*count//100]
+                bars.append((sum(v*v for v in block)/len(block))**.5)
+            peak=max(bars)
+            waves[text]=[round(count*1000/sample.getframerate()),*[round(b*255/peak) for b in bars]]
+    rows=[json.dumps(k,ensure_ascii=False)+': '+json.dumps(v,separators=(',',':')) for k,v in waves.items()]
+    Path('src/data/sampleWaves.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n','utf8')
     phrases={}
     for label,units in lessons[15:]:
         bounds=cues[label]

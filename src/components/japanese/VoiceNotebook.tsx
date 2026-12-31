@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Trash2, Volume2 } from 'lucide-react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Mic, Play, Square, Trash2, Volume2 } from 'lucide-react';
 import { useStudy } from '../../context/StudyContext';
-import { localSpeech } from '../../lib/audio';
+import presets from '../../data/sampleWaves.json';
+import { speakJapanese } from '../../lib/audio';
 import { pocket } from '../../lib/pocket';
 import '../../styles/voice.css';
 
@@ -35,6 +36,7 @@ function Waveform({ wave, progress, speed = 1, label }: { wave: Wave; progress: 
 }
 
 type NotebookProps = {
+  before?:string; after?:string;
   line: { id:string; plainText:string }; progress: number; rate: number;
   play: () => void; stop: () => void; phase: Phase; setPhase: (v: Phase) => void;
 };
@@ -48,12 +50,14 @@ export function VoiceNotebook(props: NotebookProps) {
   return <LineRecorder key={props.line.id} {...props} takes={takes} />;
 }
 
-function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: NotebookProps & {
+function LineRecorder({line,before,after,progress,rate,play,stop,phase,setPhase,takes}: NotebookProps & {
   takes: React.RefObject<Map<string, Take>>;
 }) {
   const { recordShadowingTake } = useStudy();
-  const [reference, setReference] = useState<Wave>();
+  const [duration,...heights] = presets[line.plainText as keyof typeof presets];
+  const reference = {seconds:duration/1000,bars:heights.map(v=>v/255)};
   const [error, showError] = useState('');
+  const [speaking, mark] = useState('');
   const [elapsed, setTime] = useState(0);
   const [position, setPosition] = useState(0);
   const [take, save] = useState(() => takes.current.get(line.id));
@@ -61,17 +65,6 @@ function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: Noteb
   const pending = useRef(0);
   const monitor = useRef<HTMLAudioElement>(null);
   const clock = useRef(0);
-
-  useEffect(() => {
-    const source = localSpeech(line.plainText);
-    const controller = new AbortController();
-    if (source) {
-      fetch(source,{signal:controller.signal}).then(r=>r.blob()).then(sample).then(data => {
-        if (!controller.signal.aborted) setReference(data);
-      }).catch(() => {});
-    }
-    return () => controller.abort();
-  }, [line.plainText]);
 
   useEffect(() => () => {
     pending.current++;
@@ -81,8 +74,39 @@ function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: Noteb
     r?.stream.getTracks().forEach(t=>t.stop());
   }, []);
 
+  const sequence = [
+    ...(before ? [{label:'上一句',text:before}] : []),
+    {label:'我的录音',text:line.plainText},
+    ...(after ? [{label:'下一句',text:after}] : []),
+  ];
+  function playConversation() {
+    if (!take) return;
+    const recording = take.url;
+    monitor.current?.pause();
+    stop();
+    showError('');
+    const done = () => mark('');
+    function cue(i:number) {
+      const part = sequence[i];
+      if (!part) return done();
+      const mine = i === (before ? 1 : 0);
+      mark(part.label);
+      speakJapanese(part.text, {
+        recording:mine ? recording : undefined, rate:mine ? 1 : rate,
+        onProgress:mine ? setPosition : undefined,
+        onCancel:done, onEnd:() => cue(i+1),
+        onError:() => {done();showError('对话回放中断，请试试单独播放录音。');},
+      });
+    }
+    setPosition(0);
+    cue(0);
+  }
   function store(recording?: Take) {
-    if (take) URL.revokeObjectURL(take.url);
+    if (take) {
+      stop();
+      monitor.current?.pause();
+      URL.revokeObjectURL(take.url);
+    }
     if (recording) takes.current.set(line.id,recording);
     else takes.current.delete(line.id);
     save(recording);
@@ -96,6 +120,17 @@ function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: Noteb
       recorder.current.stream.getTracks().forEach(t=>t.stop());
     }
   }
+  const onHide=useEffectEvent(()=>{
+    if (!document.hidden) return;
+    endCapture();
+    stop();
+    monitor.current?.pause();
+  });
+  useEffect(()=>{
+    const hide=()=>onHide();
+    document.addEventListener('visibilitychange',hide);
+    return ()=>document.removeEventListener('visibilitychange',hide);
+  },[]);
   async function capture() {
     stop();
     monitor.current?.pause();
@@ -164,7 +199,7 @@ function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: Noteb
 
   return <section className="voice-notebook" aria-label="我的跟读">
     <h3>录下这一句</h3>
-    {reference && <Waveform label="示范" wave={reference} speed={rate} progress={progress}/>}
+    <Waveform label="示范" wave={reference} speed={rate} progress={progress}/>
     {phase === 'recording' && <p className="record-light" role="status">正在录音　{elapsed} / 45 秒</p>}
     {take && phase === 'idle' && <>
       {take.wave && <Waveform label="我的跟读" wave={take.wave} progress={position}/>}
@@ -177,7 +212,13 @@ function LineRecorder({line,progress,rate,play,stop,phase,setPhase,takes}: Noteb
           }} />
         <button className="icon-button" aria-label="删除本句录音" onClick={() => store()}><Trash2 /></button>
       </div>
-      {take.wave && reference && <p className="text-caption">两条图分别铺满各自的时长。看停顿和起伏，不作发音评分。</p>}
+      {sequence.length > 1 && <div className="voice-splice">
+        <button type="button" className="text-link" onClick={speaking ? stop : playConversation}>
+          {speaking ? <><Square/>停止合听</> : <><Play/>把我放进对话</>}
+        </button>
+        <span>{sequence.map(part=><span key={part.label} aria-current={speaking===part.label?'step':undefined}>{part.label}</span>)}</span>
+      </div>}
+      {take.wave && <p className="text-caption">两条图分别铺满各自的时长。看停顿和起伏，不作发音评分。</p>}
     </>}
     <div className="button-row">
       {phase === 'request' ? <button className="button-outline" onClick={() => { pending.current++; setPhase('idle'); }}>取消等待授权</button> :
