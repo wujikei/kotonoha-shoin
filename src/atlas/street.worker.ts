@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { shelf } from '../lib/online';
+import { incoming } from './arrival';
 import { rangeHeaders } from '../lib/range';
 import earcut from 'earcut';
 import { unzlibSync } from 'fflate';
@@ -80,6 +81,7 @@ type Header={table:Uint32Array;full?:ArrayBuffer};
 let index: AtlasIndex;
 const headers=new Map<string,Promise<Header>>();
 const pages=new Map<string,Promise<ArrayBuffer>>();
+let firstPage:{path:string;data:Promise<ArrayBuffer|null>}|undefined;
 const active=new Set<string>();
 const delivered=new Set<string>();
 let waiting:Address[]=[];
@@ -136,9 +138,12 @@ async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Ar
   const slot=(y%width)*width+x%width;
   const path='/kotonoha-shoin/'+version+'/'+tier+'/'+bundle+'/'+first+'.dat';
   const page=await remember(pages,path,28,async()=>{
-    const response=await fetch(path,{priority:'high'});
-    if(!response.ok)throw Error('Street page '+response.status);
-    const payload=await response.arrayBuffer();
+    let payload=firstPage?.path===path ? await firstPage.data : null;
+    if(!payload){
+      const response=await fetch(path,{priority:tier===3?'high':'auto'});
+      if(!response.ok)throw Error('Street page '+response.status);
+      payload=await response.arrayBuffer();
+    }
     const table=new Uint32Array(payload,0,width*width+1);
     if(table[0]!==table.byteLength||table[width*width]!==payload.byteLength)throw Error('Invalid street page');
     return payload;
@@ -193,6 +198,7 @@ function schedule(gpu:boolean) {
 }
 
 worker.onmessage=({data}:MessageEvent<ReadRequest>)=>{
+  if(data.first)firstPage={path:data.first.path,data:incoming(data.first.port)};
   if(data.index)index=data.index;
   needed=new Set(data.tiles.map(t=>t.key));
   // A mesh can already be on its way to the next frame when another viewport arrives.

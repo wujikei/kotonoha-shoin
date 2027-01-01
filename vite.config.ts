@@ -6,6 +6,19 @@ import { site } from './scripts/static-site.mjs';
 export default defineConfig({
   plugins: [react(), tailwindcss(), {
     name: 'atelier-content',
+    transformIndexHtml(html, {bundle}) {
+      if (!bundle) return html;
+      const atlas=Object.values(bundle).find(file=>file.type==='chunk' && file.name==='Atlas');
+      if (!atlas) return html;
+      return html.replace('</title>', `</title>
+    <script>
+      if (/^#atlas(?:\\/|$)/.test(location.hash)) {
+        const link = document.createElement('link');
+        link.rel = 'modulepreload'; link.crossOrigin = 'anonymous';
+        link.href = '/${atlas.fileName}'; document.head.append(link);
+      }
+    </script>`);
+    },
     configureServer(server) {
       // These large directories are outside Vite's watcher and its startup-only public file list.
       const serve=site(server.config.publicDir);

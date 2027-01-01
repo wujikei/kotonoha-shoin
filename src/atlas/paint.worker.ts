@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { shelf } from '../lib/online';
+import { incoming } from './arrival';
 import { inks, type BaseMap } from './cover';
 import { unzlibSync } from 'fflate';
 import type { ThemeId } from '../types';
@@ -116,20 +117,24 @@ function feather(id:string,pixels:Uint8ClampedArray,theme:ThemeId) {
   }
 }
 
-async function tile(path:string,id:string,channels:number) {
-  const response=await fetch((id.startsWith('12/')?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat');
-  if(!response.ok)throw Error('tile');
-  const samples=unzlibSync(new Uint8Array(await response.arrayBuffer()));
+async function tile(path:string,id:string,channels:number,port?:MessagePort) {
+  let buffer=port ? await incoming(port) : null;
+  if(!buffer){
+    const response=await fetch((id.startsWith('12/')?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat');
+    if(!response.ok)throw Error('tile');
+    buffer=await response.arrayBuffer();
+  }
+  const samples=unzlibSync(new Uint8Array(buffer));
   const edge=id.startsWith('12/')?1026:514;
   if(samples.length!==edge*edge*channels)throw Error('size');
   return samples;
 }
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
-worker.onmessage=async ({data}:{data:{id:string;theme:ThemeId;mode:BaseMap}})=>{
+worker.onmessage=async ({data}:{data:{id:string;theme:ThemeId;mode:BaseMap;port?:MessagePort}})=>{
   const {id,theme,mode}=data;
   try {
-    const [source,extra]=await Promise.all([tile('terrain',id,4),mode!=='terrain'?tile(mode,id,1):undefined]);
+    const [source,extra]=await Promise.all([tile('terrain',id,4,data.port),mode!=='terrain'?tile(mode,id,1):undefined]);
     const weight=id.startsWith('6/')?1.02:id.startsWith('8/')?.62:.205;
     const pixels=colorize(source,theme,mode,extra,weight);
     if(id.startsWith('6/'))feather(id,pixels,theme);

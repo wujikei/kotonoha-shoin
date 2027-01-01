@@ -1,4 +1,5 @@
 import { installed } from '../lib/pocket';
+import { arrival } from './arrival';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
 import { clamp, lift, project, unproject, type Camera, type Viewport } from './space';
@@ -242,7 +243,8 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     for(const t of waiting.slice(0,Math.max(0,6-pending))) {
       t.active=true;
       pending++;
-      worker.postMessage({id:t.id,theme,mode});
+      const first=t.level===6 ? arrival('land','/atlas/terrain/'+t.id+'.dat') : undefined;
+      worker.postMessage({id:t.id,theme,mode,port:first?.port},first?[first.port]:[]);
     }
     const bytes=(t:Tile)=>t.data!.byteLength+(t.cover?.byteLength??0);
     let used=0;

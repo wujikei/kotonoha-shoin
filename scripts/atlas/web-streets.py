@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import struct
 import subprocess
 import zipfile
@@ -73,6 +74,25 @@ def partition(data, side, table, folder):
     return flags, count, total
 
 
+def arrivals(blocks):
+    locations = json.loads((DATA.parent / 'gazetteer.json').read_bytes())['places']
+    starts = {}
+    for place, _, _, _, _, lng, lat, _ in locations:
+        tx = math.floor((lng+180)*16384/360)
+        ty = math.floor((1-math.asinh(math.tan(math.radians(lat)))/math.pi)*8192)
+        bundle = str(tx//32*512 + ty//32)
+        if bundle not in blocks:
+            continue
+        x, y = tx%32, ty%32
+        layout = base64.b64decode(blocks[bundle])[y//2*16+x//2]
+        if not layout & (1 << (y%2*2+x%2)):
+            continue
+        width = 1 << (layout >> 4)
+        start = (y-y%width)*32+x-x%width
+        starts[place] = [f'{bundle}/{start}', f'{tx//512}-{ty//512}']
+    return starts
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--download', action='store_true')
@@ -107,7 +127,7 @@ def main():
             lookup[level][key] = base64.b64encode(payload).decode()
     if expected or total >= 1_000_000_000:
         raise ValueError((list(expected)[:2], total))
-    manifest = dict(version=revision, blocks=lookup)
+    manifest = dict(version=revision, blocks=lookup, starts=arrivals(lookup[3]))
     if args.write_index:
         MANIFEST.write_bytes((json.dumps(manifest, separators=(',', ':')) + '\n').encode())
     if json.loads(MANIFEST.read_bytes()) != manifest:

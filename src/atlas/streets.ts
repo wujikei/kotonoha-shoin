@@ -1,5 +1,6 @@
 import type { ThemeId } from '../types';
 import { hosted } from '../lib/online';
+import { arrival } from './arrival';
 import { detailAt, precision, spans, type Address, type AtlasIndex, type Block, type Result } from './streetGrid';
 import { lift, metersAt, project, unproject, type Camera, type Viewport } from './space';
 import { paints, type Stroke } from './streetArt';
@@ -175,10 +176,14 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   let onscreen=new Set<string>();
   let last='';
   let bytes=0;
-  fetch('/atlas/streets/'+indexFile+'.json',{signal:controller.signal}).then(r=>{
+  async function readIndex(){
+    const early = hosted && await window.atlasPages;
+    if(early)return early;
+    const r=await fetch('/atlas/streets/'+indexFile+'.json',{signal:controller.signal});
     if(!r.ok)throw Error('Street directory '+r.status);
     return r.json();
-  }).then((value:AtlasIndex)=>{
+  }
+  readIndex().then((value:AtlasIndex)=>{
     if(controller.signal.aborted)return;
     directory=value;
     requestTiles();
@@ -199,7 +204,8 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
         worker.onmessage=receive;
         workers.set(buildings,worker);
       }
-      worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined});
+      const first=initial&&buildings?arrival('street'):undefined;
+      worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined,first},first?[first.port]:[]);
     }
   }
   function receive({data:{key,data,error}}:MessageEvent<Result>){

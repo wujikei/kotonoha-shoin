@@ -20,13 +20,30 @@
       firstFont.rel = 'preload'; firstFont.as = 'font'; firstFont.crossOrigin = 'anonymous';
       firstFont.href = '/fonts/' + faces[document.documentElement.dataset.theme] + '.woff2';
       document.head.append(firstFont);
-      function openAtlas() {
+      function openAtlas(event) {
         if (!/^#atlas(?:\/|$)/.test(location.hash)) return;
+        if (event?.oldURL.includes('#atlas')) return;
+        const city = location.hash.match(/^#atlas\/(\d{5})$/)?.[1];
+        if (city && location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData) {
+          const prime = (path) => ({
+            path, data: fetch(path, { priority: 'high' }).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
+          });
+          const book = window.atlasPages ??= fetch('/atlas/streets/pages.json', { priority:'high' })
+            .then(r=>r.json()).catch(()=>{ delete window.atlasPages; return null; });
+          book.then(index=>{
+            const start = index?.starts?.[city];
+            if (!start || location.hash !== '#atlas/' + city || window.atlasArrival?.city === city) return;
+            window.atlasArrival = {
+              city,
+              street: prime('/kotonoha-shoin/' + index.version + '/3/' + start[0] + '.dat'),
+              land: prime('/atlas/terrain/6/' + start[1] + '.dat')
+            };
+          });
+        }
         const files = ['gazetteer'];
         if (!location.hash.startsWith('#atlas/day')) {
           files.push('terrain');
           if (!/^#atlas\/\d/.test(location.hash)) files.push('boundaries');
-          else if (location.hostname === 'wujikei.github.io') files.push('streets/pages');
         }
         for (const file of files) {
           const href = '/atlas/' + file + '.json';
