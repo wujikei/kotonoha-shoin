@@ -1,0 +1,27 @@
+name: Publish original street tiles
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python scripts/atlas/web-streets.py --download --output tiles
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: tiles
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish street tiles
+        id: deployment
+        uses: actions/deploy-pages@v4
