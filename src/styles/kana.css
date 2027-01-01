@@ -82,7 +82,10 @@
 }
 @media(max-width:900px) {
   .kana-work {grid-template-columns:100%;gap:14px}
-  .kana-actions .kana-index-toggle {display:inline-flex}
+  .kana-controls {position:sticky;top:var(--bar);z-index:5;background:var(--bg-canvas)}
+  .kana-actions .kana-index-toggle {display:inline-flex;align-items:center;gap:6px;min-height:42px;color:var(--accent-primary)}
+  .kana-index-toggle b {font:600 19px/1 var(--font-display)}
+  .kana-grid button,.kana-grid a {scroll-margin-top:98px}
   .kana-table:not(.open) {display:none}
   .kana-actions {flex-wrap:wrap}
   .kana-selected {position:static}

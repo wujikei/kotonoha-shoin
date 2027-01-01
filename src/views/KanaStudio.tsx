@@ -6,6 +6,7 @@ import { DAKUON_ROWS, SEION_KANA, SURVIVAL_PHRASES, YOON_ROWS } from '../data/ka
 import { getRoute, go } from '../data/navigation';
 import { useStudy } from '../context/StudyContext';
 import { localSpeech, playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
+import { readKana, warmKana } from '../lib/kanaBooklets';
 import { shuffle } from '../lib/quiz';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
@@ -50,7 +51,7 @@ function KanaTrack({title, times, first, count, row, glyph, mark, expand}:{
   glyph?:string; mark:(i:number)=>void; expand?:()=>void;
 }) {
   const [listening,listen]=useState<'row'|'all'>();
-  useEffect(()=>()=>stopJapaneseSpeech(),[]);
+  useEffect(()=>{ warmKana(title); return stopJapaneseSpeech; },[title]);
   function sequence(range:'row'|'all') {
     if (listening===range) return stopJapaneseSpeech();
     const done=()=>listen(undefined);
@@ -91,13 +92,15 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
 
   function choose(k: KanaChar, fromTable = false) {
     select(k);
-    speakJapanese(k.hiragana);
-    if (fromTable && matchMedia('(max-width:900px)').matches) {
-      toggle(false);
-      requestAnimationFrame(() => document.querySelector('.kana-work')?.scrollIntoView({block:'start'}));
-    } else if (detail.current && detail.current.getBoundingClientRect().top < 0) {
+    readKana(k.hiragana);
+    if (!fromTable && detail.current && detail.current.getBoundingClientRect().top < 0) {
       detail.current.scrollIntoView({block:'start'});
     }
+  }
+  function switchDesk() {
+    stopJapaneseSpeech();
+    toggle(!expanded);
+    requestAnimationFrame(() => detail.current?.closest('.kana-work')?.scrollIntoView({block:'start'}));
   }
   function cell(k: KanaChar) {
     return <button key={k.hiragana} aria-pressed={(main[sounding]??selected) === k} lang="ja" onClick={() => choose(k,true)}>
@@ -108,16 +111,18 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   }
   return <div className="kana-work">
     <div className="kana-table-wrap">
-      <div className="kana-actions"><ScriptSwitch script={script} change={change} />
-        <button className="kana-index-toggle text-link" aria-expanded={expanded} onClick={() => toggle(!expanded)}>
-          {expanded ? '收起字表' : '展开字表'}
-        </button>
-        <span className="text-caption">已掌握 {profile.kanaMastered.length} / 46</span>
+      <div className="kana-controls">
+        <div className="kana-actions"><ScriptSwitch script={script} change={change} />
+          <button className="kana-index-toggle text-link" aria-expanded={expanded} aria-controls="kana-table" onClick={switchDesk}>
+            {expanded ? <>练写 <b lang="ja">{char}</b></> : '展开字表'}
+          </button>
+          <span className="text-caption">已掌握 {profile.kanaMastered.length} / 46</span>
+        </div>
+        <KanaTrack title="五十音・清音" times={starts} row={selected.row}
+          first={main.findIndex(k=>k.row===selected.row)} count={main.filter(k=>k.row===selected.row).length}
+          glyph={main[sounding]?.[script]} mark={mark} expand={()=>toggle(true)} />
       </div>
-      <KanaTrack title="五十音・清音" times={starts} row={selected.row}
-        first={main.findIndex(k=>k.row===selected.row)} count={main.filter(k=>k.row===selected.row).length}
-        glyph={main[sounding]?.[script]} mark={mark} expand={()=>toggle(true)} />
-      <div className={'kana-table' + (expanded ? ' open' : '')}>
+      <div id="kana-table" className={'kana-table' + (expanded ? ' open' : '')}>
         <div className="kana-grid">
           <span></span>{vowels.map(v => <span key={v}>{v}</span>)}
           {grid.map(r => <div key={r.row} className="contents">
@@ -136,7 +141,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
     <section className="kana-selected" ref={detail}>
       <div className="kana-ribbon">
         <button className="icon-button" aria-label="上一个假名" onClick={() => choose(main[(index+45)%46])}><ChevronLeft /></button>
-        <button lang="ja" className="read-letter" aria-label={'朗读' + char} onClick={() => speakJapanese(hira)}>
+        <button lang="ja" className="read-letter" aria-label={'朗读' + char} onClick={() => readKana(hira)}>
           <b>{char}</b><span>{pickLabel(selected)}</span><Volume2 />
         </button>
         <button className="icon-button" aria-label="下一个假名" onClick={() => choose(main[(index+1)%46])}><ChevronRight /></button>
@@ -209,7 +214,7 @@ function Variants({ script, change }: { script: Script; change: (s: Script) => v
         first={group*width} count={width} mark={mark} glyph={script==='hiragana'?playing?.hira:playing?.kata}/>
       <div className={tab ? 'variant-grid trios' : 'variant-grid'}>
         {cells.map(k => <button key={k.hira} lang="ja" aria-pressed={k.hira === (playing?.hira ?? chosen)}
-          onClick={() => { select(k.hira); speakJapanese(k.hira); }}>
+          onClick={() => { select(k.hira); readKana(k.hira); }}>
           <b>{script === 'hiragana' ? k.hira : k.kata}</b><small>{k.romaji}</small>
         </button>)}
       </div>
@@ -231,8 +236,13 @@ function ListeningQuiz({ script, change }: { script:Script; change:(s:Script)=>v
   const [picked,setPick] = useState<Sound>();
   const [heard,hear] = useState(false);
   const [stats,score] = useState({right:0,total:0,streak:0});
+  useEffect(()=>{
+    if (range !== 'glides' && range !== 'voiced') warmKana('五十音・清音');
+    if (range === 'voiced' || range === 'all') warmKana('五十音・濁音');
+    if (range === 'glides' || range === 'all') warmKana('五十音・拗音');
+  },[range]);
   function listen(k:Sound) {
-    speakJapanese(k.hiragana,{rate:.85,onStart:()=>hear(true)});
+    readKana(k.hiragana,{rate:.85,onStart:()=>hear(true)});
   }
   function next() {
     const distinct = [...new Map(shuffle(pool).map(k=>[pronunciation(k),k])).values()];
@@ -266,9 +276,9 @@ function ListeningQuiz({ script, change }: { script:Script; change:(s:Script)=>v
         {picked && <div role="status" className="explanation">
           <p>{picked === round.target ? '听对了！' : '再听听两者的区别。'}</p>
           <div className="button-row">
-            <button className="text-link" onClick={() => speakJapanese(round.target.hiragana)}><Volume2 />
+            <button className="text-link" onClick={() => readKana(round.target.hiragana)}><Volume2 />
               {round.target[script]}　{pickLabel(round.target)}</button>
-            {picked !== round.target && <button className="text-link" onClick={() => speakJapanese(picked.hiragana)}><Volume2 />{picked[script]}　{pickLabel(picked)}</button>}
+            {picked !== round.target && <button className="text-link" onClick={() => readKana(picked.hiragana)}><Volume2 />{picked[script]}　{pickLabel(picked)}</button>}
             <button className="primary-action" onClick={next}>下一题<ArrowRight /></button>
           </div>
         </div>}

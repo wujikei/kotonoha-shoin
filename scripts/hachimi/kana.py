@@ -51,3 +51,24 @@ def assemble(keys, folder):
         tracks["五十音・"+label], variants[label] = study_track(keys, folder, rows)
     Path("src/data/variantCues.json").write_bytes((json.dumps(variants,ensure_ascii=False) + "\n").encode())
     return tracks
+
+
+def booklets(folder):
+    from zipfile import ZIP_STORED, ZipFile, ZipInfo
+
+    keys = json.loads(Path("src/data/speech.json").read_bytes())
+    for label, rows in (("清音", ROWS), ("濁音", VOICED), ("拗音", GLIDES)):
+        stems = {keys[letter] for row in rows for letter in row}
+        name = keys["五十音・" + label]
+        with ZipFile(folder / (name + ".zip"), "w", ZIP_STORED) as bundle:
+            for stem in sorted(stems):
+                clip = folder / (stem + ".flac")
+                bundle.writestr(ZipInfo(clip.name), clip.read_bytes())
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--booklets", type=Path, required=True)
+    booklets(parser.parse_args().booklets)

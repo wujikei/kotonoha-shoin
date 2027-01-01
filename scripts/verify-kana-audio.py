@@ -41,6 +41,8 @@ with sync_playwright() as p:
           };
           window.addEventListener('speech-unavailable',()=>heard.push('error'));
         """)
+        # Keep exercising the individual files when the optional web booklet is unavailable.
+        page.route("**/voices/*.zip", lambda route: route.abort())
         page.set_default_timeout(30000)
         page.goto(url + '#kana', wait_until='domcontentloaded')
         keys = page.locator('.kana-grid button')
