@@ -19,7 +19,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.net.URL;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -69,6 +71,15 @@ final class Library implements Closeable {
         return new File(folder, pack.optString("key") + "-" + pack.optString("sha256") + ".zip");
     }
 
+    private File pending(JSONObject pack) {
+        return new File(volume(pack).getPath() + ".download");
+    }
+
+    synchronized long received(String key) {
+        JSONObject pack = catalog.get(key);
+        return pack == null ? 0 : pending(pack).length();
+    }
+
     private String content(String path) throws IOException {
         try (InputStream source = apk.getInputStream(apk.getEntry(path))) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -83,6 +94,7 @@ final class Library implements Closeable {
         try {
             for (Map.Entry<String, JSONObject> item : catalog.entrySet()) {
                 item.getValue().put("ready", open.containsKey(item.getKey()));
+                item.getValue().put("received", received(item.getKey()));
             }
             return state;
         } catch (JSONException e) {
@@ -239,14 +251,10 @@ final class Library implements Closeable {
         @Override public int available() throws IOException { return (int) Math.min(left, in.available()); }
     }
 
-    interface Progress { void onBytes(long current); }
-
-    String install(InputStream source, Progress listener) throws IOException {
+    String install(InputStream source, LongConsumer listener) throws IOException {
         long max = 0;
         for (JSONObject pack : catalog.values()) max = Math.max(max, pack.optLong("bytes"));
-        MessageDigest digest;
-        try { digest = MessageDigest.getInstance("SHA-256"); }
-        catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        MessageDigest digest = VolumeDownload.digest();
         File part = File.createTempFile("volume-", ".partial", folder);
         try {
             long count = 0, reported = 0;
@@ -260,28 +268,47 @@ final class Library implements Closeable {
                     out.write(bytes, 0, size);
                     digest.update(bytes, 0, size);
                     if (count - reported >= 8 * 1024 * 1024) {
-                        listener.onBytes(count);
+                        listener.accept(count);
                         reported = count;
                     }
                 }
                 out.getFD().sync();
             }
-            StringBuilder hex = new StringBuilder();
-            for (byte b : digest.digest()) hex.append(String.format("%02x", b));
-            synchronized (this) {
-                if (closed) throw new IOException();
-                for (JSONObject pack : catalog.values()) {
-                    if (pack.optLong("bytes") != count || !pack.optString("sha256").equals(hex.toString())) continue;
-                    String key = pack.optString("key");
-                    if (open.containsKey(key)) return pack.optString("title") + " 已在本机。";
-                    File dest = volume(pack);
-                    Files.move(part.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                    open.put(key, new ZipFile(dest));
-                    return "已装入「" + pack.optString("title") + "」。";
-                }
+            String hex = VolumeDownload.hex(digest);
+            for (JSONObject pack : catalog.values()) {
+                if (pack.optLong("bytes") == count && pack.optString("sha256").equals(hex))
+                    return activate(pack, part);
             }
             return "校验不符。请选择同一版本的完整 ZIP，不用解压。";
         } finally { part.delete(); }
+    }
+
+    private synchronized String activate(JSONObject pack, File part) throws IOException {
+        if (closed) throw new IOException();
+        String key = pack.optString("key");
+        if (open.containsKey(key)) return pack.optString("title") + " 已在本机。";
+        File dest = volume(pack);
+        Files.move(part.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        open.put(key, new ZipFile(dest));
+        if (!part.equals(pending(pack))) pending(pack).delete();
+        return "已装入「" + pack.optString("title") + "」。";
+    }
+
+    String download(String key, BooleanSupplier paused, LongConsumer progress) throws IOException {
+        JSONObject pack = catalog.get(key);
+        if (pack == null) throw new IOException();
+        File part = pending(pack);
+        long bytes = pack.optLong("bytes");
+        if (bytes - part.length() > folder.getUsableSpace()) return "空间不足，请先腾出空间。";
+        String sha = pack.optString("sha256");
+        URL url = new URL(VolumeDownload.address(key, sha));
+        if (!VolumeDownload.receive(url, part, bytes, sha, progress, paused)) return "已暂停。";
+        return activate(pack, part);
+    }
+
+    synchronized void discard(String key) throws IOException {
+        JSONObject pack = catalog.get(key);
+        if (pack != null) Files.deleteIfExists(pending(pack).toPath());
     }
 
     synchronized void remove(String key) throws IOException {

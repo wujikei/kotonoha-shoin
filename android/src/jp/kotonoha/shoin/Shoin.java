@@ -51,6 +51,9 @@ public final class Shoin extends Activity {
     private PermissionRequest pendingAudio;
     private String backup;
     private boolean copying;
+    private volatile boolean pauseDownload;
+    private String downloading = "";
+    private long received;
     private String route;
 
     @Override protected void onCreate(Bundle savedState) {
@@ -138,6 +141,7 @@ public final class Shoin extends Activity {
                     }
                 });
                 web.postWebMessage(new WebMessage("shoin", new WebMessagePort[]{channel[1]}), Library.ORIGIN);
+                if (copying) send("progress", downloading.isEmpty() ? "正在装入…" : "", downloading);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -193,6 +197,21 @@ public final class Shoin extends Activity {
             case "volumes":
                 if (!copying) choose(selectDocument().putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PACK);
                 break;
+            case "download":
+                if (!copying) download(action.getString("key"));
+                break;
+            case "pauseDownload":
+                if (!downloading.isEmpty()) {
+                    pauseDownload = true;
+                    send("progress", "正在暂停…", downloading);
+                }
+                break;
+            case "discard":
+                if (!copying) {
+                    try { library.discard(action.getString("key")); send("shelf", "已清除未完成的下载。", ""); }
+                    catch (IOException e) { send("shelf", "清除失败，请重试。", ""); }
+                }
+                break;
             case "remove":
                 String key = action.getString("key");
                 if (!copying) new AlertDialog.Builder(this).setTitle("移除这册离线馆藏？")
@@ -210,6 +229,7 @@ public final class Shoin extends Activity {
         try {
             JSONObject event = new JSONObject().put("type", type).put("message", message).put("id", id);
             if ("shelf".equals(type)) event.put("state", library.status());
+            if ("progress".equals(type)) event.put("received", received);
             bridge.postMessage(new WebMessage(event.toString()));
         } catch (JSONException impossible) { throw new AssertionError(impossible); }
     }
@@ -288,9 +308,44 @@ public final class Shoin extends Activity {
         });
     }
 
-    private void install(List<Uri> inputs) {
+    private void beginTransfer() {
         copying = true;
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void finishTransfer(String message) {
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            copying = false;
+            received = 0;
+            downloading = "";
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            send("shelf", message, "");
+        });
+    }
+
+    private void download(String key) {
+        beginTransfer();
+        downloading = key;
+        pauseDownload = false;
+        received = library.received(key);
+        send("progress", "正在连接…", key);
+        io.execute(() -> {
+            try {
+                String result = library.download(key, () -> pauseDownload || Thread.currentThread().isInterrupted(),
+                    count -> runOnUiThread(() -> {
+                        received = count;
+                        if (!pauseDownload) send("progress", "", key);
+                    }));
+                finishTransfer(result);
+            } catch (IOException | SecurityException e) {
+                finishTransfer(pauseDownload ? "已暂停。" : "未装入。可重试下载，或从云盘选取完整 ZIP。");
+            }
+        });
+    }
+
+    private void install(List<Uri> inputs) {
+        beginTransfer();
         io.execute(() -> {
             List<String> results = new ArrayList<>();
             for (Uri uri : inputs) {
@@ -303,12 +358,7 @@ public final class Shoin extends Activity {
                 } catch (IOException | SecurityException e) { results.add("读取失败，请检查文件与可用空间。"); }
                 if (Thread.currentThread().isInterrupted()) break;
             }
-            runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                copying = false;
-                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                send("shelf", String.join(" ", results), "");
-            });
+            finishTransfer(String.join(" ", results));
         });
     }
 

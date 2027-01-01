@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.work/android'
 OUTPUT = CACHE / 'volumes'
+BUNSHO_CHAPTER_THREE = 67
 PACKS = {
+    'bunsho': ('文章読本 · 后卷影印', '谷崎润一郎，第三章至封底的 94 幅原件'),
     'field': ('风土选集', '补齐 365 篇特写的原片。已装六个地域卷可跳过'),
     'ground': ('近观山海', '精细地形、植被与夜光'),
     'streets': ('走进街巷', '建筑轮廓与街区细节'),
@@ -86,6 +88,9 @@ def partition(covers):
                                          (30, 'kinki'), (39, 'west'), (47, 'south')] if n <= maximum)
         for item in json.loads(table.read_bytes()).values():
             parts[region].append(PUBLIC / 'atlas/album' / item['name'])
+    for path in (PUBLIC / 'facsimile/bunsho').glob('*.jpg'):
+        if int(path.stem) >= BUNSHO_CHAPTER_THREE:
+            parts['bunsho'].append(path)
     for key in PACKS:
         if key.startswith('dict-'):
             parts[key].extend((PUBLIC / 'diction' / key[-1]).glob('*.dat'))
@@ -93,6 +98,8 @@ def partition(covers):
 
 
 def internal(name, covers):
+    if name.startswith('facsimile/bunsho/') and name.endswith('.jpg'):
+        return int(Path(name).stem) < BUNSHO_CHAPTER_THREE
     if name.startswith(('diction/', 'atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
                         'atlas/cover/12/', 'atlas/streets/2/', 'atlas/streets/3/')):
         return False
@@ -109,7 +116,10 @@ def prepare():
     # A new lesson or route can reuse a photograph without invalidating installed volumes.
     parts = partition(photo_partition())
     parts['field'] = [PUBLIC / 'atlas/album' / name for name in field]
+    catalog = json.loads((ROOT / 'media-lock.json').read_bytes())
     for key, (title, detail) in PACKS.items():
+        if key.startswith('dict-') and key not in catalog:
+            continue
         name = key + '.zip'
         target = OUTPUT / name
         files = sorted(set(parts[key]), key=lambda path: path.as_posix())

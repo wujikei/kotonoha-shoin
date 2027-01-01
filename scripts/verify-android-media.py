@@ -24,6 +24,35 @@ originals = root / 'public/atlas'
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def verify_volumes(apk, index):
+    manifest = json.loads((root / 'media-lock.json').read_bytes())
+    originals = {name: (size, sha) for group in manifest.values() for part in group
+                 for name, size, sha in part['files']}
+    volumes = {p['key']: p for p in index['packs']}
+    assert set(key for key in volumes if key.startswith('dict-')) == {
+        key for key in manifest if key.startswith('dict-')}
+    mounted = set()
+    for pack in volumes.values():
+        path = cache / 'volumes' / pack['file']
+        assert path.stat().st_size == pack['bytes'], path
+        with path.open('rb') as stream:
+            assert hashlib.file_digest(stream, 'sha256').hexdigest() == pack['sha256'], path
+        with ZipFile(path) as archive:
+            assert len(archive.namelist()) == len(set(archive.namelist())) == pack['count']
+            for entry in archive.infolist():
+                name = entry.filename
+                assert (entry.file_size, digest(archive.read(entry))) == originals[name], name
+                mounted.add(name)
+    for name in originals:
+        if name.startswith('voices/'):
+            continue
+        assert name in mounted or 'assets/site/' + name in apk.NameToInfo, name
+    for n in range(1, 161):
+        name = f'facsimile/bunsho/{n:03}.jpg'
+        assert ('assets/site/' + name in apk.NameToInfo) == (n <= 66), name
+        assert (name in mounted) == (n > 66), name
+    print(f'{len(volumes)} offline volumes: {len(mounted)} distinct originals, including scans 67–160')
+
 with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
     index = json.loads(apk.read('assets/shelf.json'))
     field = next(v for v in index['packs'] if v['key']=='field')
@@ -58,6 +87,7 @@ with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
     names = set()
     changed = 0
     if options.full:
+        verify_volumes(apk, index)
         tool = jpegtran()
         def normalize(data):
             return subprocess.run([tool,'-copy','all'],input=data,stdout=subprocess.PIPE,check=True).stdout

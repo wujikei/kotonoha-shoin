@@ -1,5 +1,5 @@
 export type Volume = {
-  key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean;
+  key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean; received?:number;
 };
 type Pocket = { packs:Volume[]; photos:string[]; field?:string[] };
 type Speech = { id:number; start:()=>void; done:()=>void; error:()=>void };
@@ -17,7 +17,7 @@ const photos = new Set(edition?.photos);
 const anthology = new Set(edition?.field?.map(name=>'c'+name.split('.')[0]));
 let channel:MessagePort|undefined;
 let speech:Speech|undefined;
-let state = { packs:edition?.packs ?? [], busy:false, message:'' };
+let state = { packs:edition?.packs ?? [], busy:false, message:'', active:'', received:0 };
 const queue:string[] = [];
 const updates = new EventTarget();
 export const snapshot = () => state;
@@ -81,7 +81,8 @@ if (pocket) {
           }
         }
       } else if (event.type==='progress'||event.type==='shelf') {
-        state = {packs:event.state?.packs??state.packs,busy:event.type==='progress',message:event.message};
+        state = {packs:event.state?.packs??state.packs, busy:event.type==='progress', message:event.message,
+          active:event.id??'', received:event.received??0};
         updates.dispatchEvent(new Event('change'));
       }
     };

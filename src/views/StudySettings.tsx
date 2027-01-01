@@ -170,23 +170,38 @@ function Backup() {
 }
 
 function PocketLibrary() {
-  const {packs,busy,message}=useSyncExternalStore(subscribe,snapshot);
+  const {packs,busy,message,active,received}=useSyncExternalStore(subscribe,snapshot);
+  const current=packs.find(v=>v.key===active);
+  const progress=current && Math.floor(received/current.bytes*100);
   const groups = [
     {title:'词典语音', packs:packs.filter(v=>v.key.startsWith('dict-'))},
-    {title:'地图与图版', packs:packs.filter(v=>!v.key.startsWith('dict-'))},
+    {title:'书房', packs:packs.filter(v=>v.key==='bunsho')},
+    {title:'地图与图版', packs:packs.filter(v=>v.key!=='bunsho'&&!v.key.startsWith('dict-'))},
   ];
   return <section className="pocket-shelf">
     <h2>离线馆藏</h2>
-    <p>课程、词典正文、全本、版画和中心街区已内置。词典扩展读音可联网点听，也可按首个假名下载。装入「风土选集」可离线看齐 365 篇特写的原片。</p>
-    <p>在云盘下载所需的 ZIP，再从这里选取文件，无需解压。</p>
-    <button className="primary-action" disabled={busy} onClick={()=>native('volumes')}><Upload/>装入馆藏包</button>
-    <output>{message}</output>
+    <p>课程、五十音、地图地名和分级词汇已配音。扩展词典可联网点听，断网前按首个假名下载即可。</p>
+    <p>按卷下载可暂停续传。已有云盘里的 ZIP？直接选取，无需解压。</p>
+    <button className="button-outline" disabled={busy} onClick={()=>native('volumes')}><Upload/>从文件装入馆藏包</button>
+    <output>{message || (current && (progress===100 ? '正在校验「'+current.title+'」…' : '正在下载「'+current.title+'」'))}</output>
     {groups.map(group=>group.packs.length>0&&<details key={group.title} open={group.title==='词典语音'}>
       <summary>{group.title} <small>已装入 {group.packs.filter(v=>v.ready).length} / {group.packs.length}</small></summary>
       <ul>{group.packs.map(v=><li key={v.key}>
-      <div><b>{v.title}</b><span>{v.detail}</span><small>{v.file} · {Math.round(v.bytes/1e6)} MB</small></div>
+      <div>
+        <b>{v.title}</b><span>{v.detail}</span>
+        <small>{current===v ? (received/1e6).toFixed(1)+' / ' : v.file+' · '}{(v.bytes/1e6).toFixed(1)} MB</small>
+        {current===v && <progress value={received} max={v.bytes} aria-label={'下载'+v.title}/>}
+      </div>
       {v.ready?<button className="text-link" disabled={busy} onClick={()=>native('remove',{key:v.key})}
-        aria-label={'移除'+v.title}>已装入 · 移除</button>:<span>可选</span>}
+        aria-label={'移除'+v.title}>已装入 · 移除</button>
+      :current===v?<button className="text-link" onClick={()=>native('pauseDownload')} disabled={progress===100}>
+        {progress===100?'校验中':progress+'% · 暂停'}</button>
+      :<div className="volume-action">
+        <button className="text-link" disabled={busy} onClick={()=>native('download',{key:v.key})}
+          aria-label={(v.received?'继续下载':'下载')+v.title}><Download/>{v.received?'继续 '+Math.floor(v.received/v.bytes*100)+'%':'下载'}</button>
+        {!!v.received && <button className="text-link" disabled={busy} aria-label={'清除'+v.title+'未完成的下载'}
+          onClick={()=>native('discard',{key:v.key})}>清除暂存</button>}
+      </div>}
       </li>)}</ul>
     </details>)}
   </section>;

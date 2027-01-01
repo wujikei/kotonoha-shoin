@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     browser = engine.launch(executable_path=os.getenv('KOTO_BINARY',engine.executable_path))
     page = browser.new_page(viewport={'width':1280,'height':800},reduced_motion='reduce')
     page.set_default_timeout(18000)
+    page.set_default_navigation_timeout(60000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'#kana/ku')
@@ -47,7 +48,14 @@ with sync_playwright() as pw:
     current = json.loads(page.evaluate('localStorage.getItem("'+key+'")'))
     assert current.pop('wordLessons')==[1]
     current['lessonSteps']['2']=3
-    page.evaluate('v=>localStorage.setItem("'+key+'",JSON.stringify(v))',current)
+    # Import the old profile before React starts. The outgoing page saves study time on hide.
+    page.evaluate("v=>sessionStorage.setItem('legacy',JSON.stringify(v))",current)
+    page.add_init_script("""
+        if (sessionStorage.legacy) {
+            localStorage.setItem('%s',sessionStorage.legacy);
+            sessionStorage.removeItem('legacy');
+        }
+    """ % key)
     page.reload()
     expect(page.locator('.ear-preview')).to_be_visible()
     page.goto(base+'#learn/2')

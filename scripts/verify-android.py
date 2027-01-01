@@ -306,7 +306,16 @@ def checks():
         assert js("document.querySelector('.town-body>.field-photo img').currentSrc.endsWith('/album/12224556.jpg')")
     else:
         wait("document.querySelector('.town-body>.field-photo .missing-plate')?.innerText.includes('风土选集')")
+    visit('#reading/book/bunsho/66', "document.querySelector('.scan-stage img')?.naturalWidth===5188")
+    assert js("document.querySelector('.scan-stage img').src.endsWith('/facsimile/bunsho/066.jpg')")
+    if js("shoinEdition.packs.some(v=>v.key==='bunsho'&&v.ready)"):
+        visit('#reading/book/bunsho/67', "document.querySelector('.scan-stage img')?.src.includes('/067.') && document.querySelector('.scan-stage img').naturalWidth===5188")
+        assert js("document.querySelector('.scan-stage img').src.startsWith(location.origin+'/')")
     visit('#vault/settings',"document.querySelectorAll('.pocket-shelf li').length===shoinEdition.packs.length")
+    assert js("""[...document.querySelectorAll('.pocket-shelf details')].every(d=>{
+        d.open=true;
+        return [...d.querySelectorAll('li')].every(li=>li.scrollWidth<=li.clientWidth+1);
+    })""")
 
 
 counter = itertools.count(1)

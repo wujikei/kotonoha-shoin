@@ -102,4 +102,9 @@
 .pocket-shelf li>div {display:flex;flex-direction:column}
 .pocket-shelf li b {font:600 18px/1.65 var(--font-display);color:var(--ink-primary)}
 .pocket-shelf li small {font:12px/1.6 var(--font-mono);margin-top:3px;overflow-wrap:anywhere}
-.pocket-shelf li :is(button,span):last-child {flex:none}
+.pocket-shelf li>div:first-child {min-width:0;flex:1}
+.pocket-shelf li progress {width:100%;height:4px;margin-top:10px;accent-color:var(--accent-primary)}
+.pocket-shelf li :is(button,.volume-action) {flex:none}
+.pocket-shelf li button {min-height:44px;white-space:nowrap}
+.pocket-shelf .volume-action {align-items:end}
+.pocket-shelf .volume-action button+button {font-size:13px;color:var(--ink-secondary)}
