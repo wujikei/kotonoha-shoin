@@ -1,8 +1,9 @@
 import type { ThemeId } from '../types';
 import { hosted } from '../lib/online';
 import { arrival } from './arrival';
+import StreetWorker from './street.worker?worker&inline';
 import { detailAt, precision, spans, type Address, type AtlasIndex, type Block, type Result } from './streetGrid';
-import { lift, metersAt, project, unproject, type Camera, type Viewport } from './space';
+import { lift, metersAt, project, unproject, type Camera, type Point, type Viewport } from './space';
 import { paints, type Stroke } from './streetArt';
 import { program } from './gl';
 import { streetVertex, streetFragment } from './streetShader';
@@ -204,7 +205,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
       const initial=!worker;
       if(!worker){
         if(!tiles.length)continue;
-        worker=new Worker(new URL('./street.worker.ts',import.meta.url),{type:'module'});
+        worker=new StreetWorker();
         worker.onerror=fail;
         worker.onmessage=receive;
         workers.set(buildings,worker);
@@ -240,9 +241,13 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
     if(onscreen.has(key))refresh();
   }
   const saveData=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
-  function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number,destination:Camera|undefined,centered:boolean) {
+  function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number,destination:Camera|undefined,centered:boolean,hint?:Point) {
     const wanted=view?visible(view):[];
     const ahead=approach(destination,centered,!!saveData);
+    if(!saveData&&hint&&destination){
+      const tx=Math.floor(hint[0]/spans[3]),ty=Math.floor(hint[1]/spans[3]);
+      ahead.push({tier:3,tx,ty,key:'3/'+tx+'/'+ty});
+    }
     const signature=(window.atlasDoor?.city??'')+'|'+ahead.map(a=>a.key).join()+'|'+wanted.map(a=>a.key).join();
     if(last!==signature) {
       last=signature;

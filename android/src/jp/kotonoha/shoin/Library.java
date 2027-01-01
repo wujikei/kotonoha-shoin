@@ -32,7 +32,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class Library implements Closeable {
     static final Uri ORIGIN = Uri.parse("https://appassets.androidplatform.net");
     private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)", Pattern.CASE_INSENSITIVE);
-    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; "
+        + "connect-src 'self' https://raw.githubusercontent.com; worker-src 'self' blob:; "
         + "style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob: "
         + "https://cyberjapandata.gsi.go.jp https://raw.githubusercontent.com https://upload.wikimedia.org; "
         + "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
@@ -94,6 +95,7 @@ final class Library implements Closeable {
             case "html": return "text/html";
             case "js": case "mjs": return "application/javascript";
             case "json": return "application/json";
+            case "wasm": return "application/wasm";
             case "css": return "text/css";
             case "txt": return "text/plain";
             case "svg": return "image/svg+xml";
@@ -130,6 +132,8 @@ final class Library implements Closeable {
                 byte[] data = content("assets/site/index.html").replace("__POCKET_EDITION__", config).getBytes(UTF_8);
                 Map<String, String> headers = new HashMap<>();
                 headers.put("Content-Security-Policy", POLICY);
+                headers.put("Cross-Origin-Opener-Policy", "same-origin");
+                headers.put("Cross-Origin-Embedder-Policy", "credentialless");
                 headers.put("Cache-Control", "no-store");
                 headers.put("Referrer-Policy", "no-referrer");
                 return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(data));
@@ -165,6 +169,7 @@ final class Library implements Closeable {
             Map<String, String> headers = new HashMap<>();
             headers.put("Accept-Ranges", "bytes");
             headers.put("X-Content-Type-Options", "nosniff");
+            if (path.endsWith(".js")) headers.put("Cross-Origin-Embedder-Policy", "credentialless");
             headers.put("Cache-Control", "no-store");
             long start = 0, end = length - 1;
             if (range != null) {

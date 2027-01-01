@@ -23,10 +23,25 @@
       function openAtlas(event) {
         if (!/^#atlas(?:\/|$)/.test(location.hash)) return;
         const city = location.hash.match(/^#atlas\/(\d{5})$/)?.[1];
-        if (city && location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData) {
-          const prime = (path,cache='default') => ({
-            path, data: fetch(path, { priority: 'high',cache }).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
-          });
+        const direct = location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData;
+        const prime = (path,cache='default',priority='high') => ({
+          path, data: fetch(path, {priority,cache}).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
+        });
+        if (direct && (city || location.hash === '#atlas')) {
+          const ranges = /* firstTiles */[];
+          const tile = city && ranges.find(([end])=>Number(city)<=end)?.[1];
+          const tiles = city ? (tile ? [tile] : []) : ['28-12','27-12','28-11'];
+          const land = window.atlasLand ??= new Map();
+          for (const key of tiles) {
+            const path = '/atlas/terrain/6/'+key+'.dat';
+            if (!land.has(path)) {
+              const first = prime(path,'force-cache',city?'high':'auto');
+              land.set(path,first);
+              first.data.then(data=>{ if (!data) land.delete(path); });
+            }
+          }
+        }
+        if (direct && city) {
           if (window.atlasDoor?.city !== city) {
             window.atlasDoor = {city,...prime('/atlas/arrival/' + city + '.dat')};
           }
@@ -37,8 +52,7 @@
             if (!start || location.hash !== '#atlas/' + city || window.atlasArrival?.city === city) return;
             window.atlasArrival = {
               city,
-              street: prime('/kotonoha-shoin/' + index.version + '/3/' + start[0] + '.dat','force-cache'),
-              land: prime('/atlas/terrain/6/' + start[1] + '.dat')
+              street: prime('/kotonoha-shoin/' + index.version + '/3/' + start[0] + '.dat','force-cache')
             };
           });
         }

@@ -101,7 +101,7 @@ function remember<T>(cache:Map<string,Promise<T>>,key:string,limit:number,read:(
 }
 
 async function range(path:string,start:number,end:number) {
-  const response=await fetch(path,{headers:rangeHeaders(start,end-1)});
+  const response=await fetch(new URL(path,self.origin),{headers:rangeHeaders(start,end-1)});
   if(!response.ok)throw Error('Street data '+response.status);
   const data=await response.arrayBuffer();
   if(response.status===206&&data.byteLength!==end-start)throw Error('Incomplete street range');
@@ -144,7 +144,7 @@ async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Ar
       const request=new AbortController();
       inFlight.set(path,{request,tiles:new Set([key])});
       try {
-        const response=await fetch(path,{signal:request.signal,priority:tier===3?'high':'auto',cache:'force-cache'});
+        const response=await fetch(new URL(path,self.origin),{signal:request.signal,priority:tier===3?'high':'auto',cache:'force-cache'});
         if(!response.ok)throw Error('Street page '+response.status);
         payload=await response.arrayBuffer();
       } finally {

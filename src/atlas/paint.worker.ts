@@ -125,7 +125,7 @@ async function tile(path:string,id:string,channels:number,signal:AbortSignal,por
   let buffer=port ? await incoming(port) : null;
   if(!buffer){
     const fine=id.startsWith('12/');
-    const response=await fetch((fine?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat',{signal,priority:fine||id.startsWith('10/')?'low':'auto'});
+    const response=await fetch(new URL((fine?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat',self.origin),{signal,priority:fine||id.startsWith('10/')?'low':'auto'});
     if(!response.ok)throw Error('tile');
     buffer=await response.arrayBuffer();
   }

@@ -1,7 +1,22 @@
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import { site } from './scripts/static-site.mjs';
+import { xy } from './src/atlas/space.ts';
+
+// Town codes mostly follow geography: ~50 runs instead of a second round trip for 1,912 rows.
+function firstTiles() {
+  const {places}=JSON.parse(readFileSync('public/atlas/gazetteer.json','utf8'));
+  const ranges:[number,string][]=[];
+  for (const [id,,,,,lng,lat] of places.sort()) {
+    const key=xy(lng,lat).map(n=>Math.floor(n/2048)).join('-');
+    const last=ranges.at(-1);
+    if (last && last[1]===key) last[0]=Number(id);
+    else ranges.push([Number(id),key]);
+  }
+  return JSON.stringify(ranges);
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), {
@@ -27,7 +42,7 @@ export default defineConfig({
         if (root) visit(root.fileName);
         return JSON.stringify(files);
       }
-      return html.replace('</title>', `</title>
+      return html.replace('/* firstTiles */[]',firstTiles()).replace('</title>', `</title>
     <script>
       if (/^#atlas(?:\\/|$)/.test(location.hash)) {
         const prime = (files,priority) => {
@@ -49,13 +64,13 @@ export default defineConfig({
       // These large directories are outside Vite's watcher and its startup-only public file list.
       const serve=site(server.config.publicDir);
       server.middlewares.use((req,res,next)=>{
-        if (/^\/(atlas|books|voices)\//.test(req.url??'')) return serve(req,res);
+        if (/^\/(atlas|books|voices|word-audio|diction)\//.test(req.url??'')) return serve(req,res);
         next();
       });
     },
   }],
   server: {
-    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**'] },
+    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**', '**/public/diction/**'] },
   },
   build: {
     copyPublicDir: process.env.KOTO_SHELL !== '1',

@@ -1,6 +1,7 @@
 import { installed } from '../lib/pocket';
 import { hosted } from '../lib/online';
 import { arrival } from './arrival';
+import PaintWorker from './paint.worker?worker&inline';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
 import { clamp, lift, project, unproject, type Camera, type Point, type Viewport } from './space';
@@ -162,7 +163,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
   const inkOptions:CanvasRenderingContext2DSettings|undefined=software?{willReadFrequently:true}:undefined;
   const overlay=labels.getContext('2d',inkOptions)!;
   let relief=gl&&!gl.isContextLost()?renderer(gl):null;
-  const worker = new Worker(new URL('./paint.worker.ts',import.meta.url),{type:'module'});
+  const worker = new PaintWorker();
   const tiles: Tile[]=[];
   const index=new Map<string,Tile>();
   const ready=new Set<Tile>();
@@ -222,7 +223,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     refresh();
   }).catch(()=>{if (!abort.signal.aborted) onFailure();});
 
-  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number},zoomAnchor?:Point) {
+  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number},zoomAnchor?:Point,hint?:Point) {
     const shown:Tile[]=[];
     const waiting:Tile[]=[];
     const density=view.scale*Math.min(2,view.ratio);
@@ -286,7 +287,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     const centered=!!focus&&Math.abs(target.x-focus.x)<.02&&Math.abs(target.y-focus.y)<.02;
     if(roads&&(centered||Math.max(view.scale,target.scale)>=detailAt[0]))city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
     const approach=zoomAnchor?{...target,x:zoomAnchor[0],y:zoomAnchor[1]}:target;
-    city?.draw(enabled?view:undefined,surface,datum,roads?approach:undefined,roads&&centered);
+    city?.draw(enabled?view:undefined,surface,datum,roads?approach:undefined,roads&&centered,hint);
     return shown.length>0;
   }
 

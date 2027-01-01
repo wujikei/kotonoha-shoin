@@ -1,5 +1,6 @@
 import { Dialog } from '../components/ui/Dialog';
 import { installed } from '../lib/pocket';
+import { hosted } from '../lib/online';
 import { coverNames,inks,swatch,type BaseMap } from './cover';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Columns2, Crosshair, Focus, Info, Layers3, MapPinned, MapPinOff, MapPin, Minus, Plus, Search, Check } from 'lucide-react';
@@ -93,6 +94,8 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
     let hover='',drawn=false,painted='';
     let exclude:Rect[]=[];
     let previous=false,level=-1;
+    let dwell=0,lastHint=0;
+    let hint:Point|undefined;
     const layout=()=>{
       const rect=overlay.getBoundingClientRect();
       exclude=Array.from(land.querySelectorAll('.cartouche')).map(el=>{
@@ -110,7 +113,11 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         if(labels.current!==overlay)return;
         const scene=position();
         const key=[view.x,view.y,view.scale,view.tilt,view.rotation,scene.layer,scene.era,scene.group,scene.muted].join();
-        if(key!==painted)tip.hidden=true;
+        if(key!==painted) {
+          tip.hidden=true;
+          clearTimeout(dwell);
+          hint=undefined;
+        }
         painted=key;
         const roads=streetLayer();
         scene.street=roads&&scene.layer==='places'&&view.scale>=85;
@@ -118,7 +125,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         if(level!==next){streetMode(next>0);closeMode(next>1);level=next;}
         ctx.resetTransform();
         ctx.clearRect(0,0,overlay.width,overlay.height);
-        if(actual.draw(view,roads,destination,scene.spot??scene.selected,zoomAnchor)&&!drawn){drawn=true;confirm(true);}
+        if(actual.draw(view,roads,destination,scene.spot??scene.selected,zoomAnchor,hint)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
         scene.split=!!old.current;
         const ink=old.current?sheet(old.current,overlay,view.ratio,actual.inkOptions):ctx;
@@ -179,8 +186,17 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         }
       },
       hover(p) {
+        clearTimeout(dwell);
         if(!p){tip.hidden=true;if(hover){hover='';orbit.redraw();}return false;}
         const {point,current,province,historical,river}=features.pick(p);
+        if(hosted&&streetLayer()&&orbit.view.scale>=5&&orbit.view.scale<80) {
+          dwell=window.setTimeout(()=>{
+            if(document.hidden||performance.now()-lastHint<1100)return;
+            lastHint=performance.now();
+            hint=point;
+            orbit.redraw();
+          },215);
+        }
         const marker=closest(hits,p,6);
         const target=marker?.target||river;
         const id=target?.id||'';
@@ -225,6 +241,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
     navigator.current=orbit;
     return ()=>{
       if (orbit.view) stored.current=orbit.overview?undefined:{...orbit.view};
+      clearTimeout(dwell);
       buttons.disconnect();controls.disconnect();orbit.dispose();actual.dispose();features.dispose();
     };
   },[theme,mode,db,attempt]);
