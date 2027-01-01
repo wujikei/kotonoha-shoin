@@ -32,7 +32,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class Library implements Closeable {
     static final Uri ORIGIN = Uri.parse("https://appassets.androidplatform.net");
     private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)", Pattern.CASE_INSENSITIVE);
-    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+    private static final String POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; "
         + "style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data: blob: "
         + "https://cyberjapandata.gsi.go.jp https://raw.githubusercontent.com https://upload.wikimedia.org; "
         + "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
