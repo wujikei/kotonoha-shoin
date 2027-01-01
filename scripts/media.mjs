@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { homedir } from 'node:os';
+import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { unzipSync, zipSync } from 'fflate';
 
@@ -106,9 +106,24 @@ function pack(group){
     if(!current.has(row[0])&&!earlier.some(([path,,hash])=>path===row[0]&&hash===row[2]))earlier.push(row);
   }
 }
-function download(name,dir){
-  const local=join(process.env.LOCALAPPDATA||homedir(),'GitHubCLI','bin','gh.exe');
-  const gh=process.env.GH_PATH||(existsSync(local)?local:'gh');
+async function download({name,size},dir){
+  const gh=process.env.GH_PATH;
+  if(!gh){
+    const path=join(dir,name);
+    const offset=statSync(path,{throwIfNoEntry:false})?.size??0;
+    const resume=offset>0&&offset<size;
+    const headers={'Accept-Encoding':'identity'};
+    if(resume)headers.Range='bytes='+offset+'-';
+    const url='https://github.com/'+origin+'/releases/download/'+tag+'/'+name;
+    const res=await fetch(url,{headers});
+    const partial=resume&&res.status===206&&res.headers.get('content-range')==='bytes '+offset+'-'+(size-1)+'/'+size;
+    if(!partial&&res.status!==200){
+      await res.body?.cancel();
+      throw Error(name+'：下载失败，HTTP '+res.status);
+    }
+    await pipeline(res.body,createWriteStream(path,{flags:partial?'a':'w'}));
+    return;
+  }
   return new Promise((ok,fail)=>{
     const child=spawn(gh,['release','download',tag,'--repo',origin,'--pattern',name,'--dir',dir,'--clobber'],
       {stdio:'inherit',windowsHide:true});
@@ -133,7 +148,7 @@ async function readPack(group,item,number){
   try{
     for(let n=1;;n++){
       try{
-        await download(item.name,dir);
+        await download(item,dir);
         const data=checked(temp);
         if(!data)throw Error(item.name+' 文件校验不符');
         if(!direct)renameSync(temp,path);

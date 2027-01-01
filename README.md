@@ -37,11 +37,10 @@
 
 原始扫描、照片、音频和地形等二进制资源在本仓库的 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1) 资源卷中。Git 保存源代码、编辑稿、文字、索引、来源和逐文件 SHA-256 清单。恢复最新版请从 `main` 克隆；`media-v1` 是原件库，不是最新版源码。GitHub 的 Source code.zip 不包含这些大文件。
 
-用 Node.js 24、npm、GitHub CLI 和 GitHub 账号，在终端依次运行：
+装好 Git、Node.js 24 的近期版本（本次使用 24.21）和 npm 后，在终端依次运行。公开原件直接从 GitHub 下载，不需要账号、令牌、Git LFS 或本地语音模型。
 
 ```sh
-gh auth login
-gh repo clone wujikei/kotonoha-shoin
+git clone https://github.com/wujikei/kotonoha-shoin.git
 cd kotonoha-shoin
 npm ci
 npm run restore
@@ -49,7 +48,7 @@ npm run build
 npm start
 ```
 
-已经登录就跳过第一行。首次恢复需要网络与约 35 GB 可用空间（含下载缓存和构建输出），最多同时取两卷。空间紧张时把恢复命令改成 `npm run restore -- --no-cache`，每卷取完直接核验、解包，不留新下载的 ZIP，可省约 8 GiB；原件质量完全相同。中断后重跑 `npm run restore`，已校验的文件和完整卷会复用，不完整的卷会重下。更新时，已退下的旧版原件只有在内容仍与旧清单逐字节相符时才移到 `.work/retired-media/`，不随新版打包。当前清单中缺失或校验不符的原件会重新写入。已改动的自制媒体请先另存。复核用 `npm run verify:media`。之后可直接运行 `npm start`，在 http://127.0.0.1:4173/ 使用；开发模式为 `npm run dev`。
+首次恢复需要网络。请为原件、下载缓存和构建输出预留约 50 GB，最多同时取两卷。空间紧张时把恢复命令改成 `npm run restore -- --no-cache`，每卷取完直接核验、解包，不留新下载的 ZIP；原件质量完全相同。短时断网重试会尝试续传。退出后重跑 `npm run restore`，完整卷和校验通过的文件会复用。若要使用已有 GitHub CLI 配置，可把 `GH_PATH` 指向 `gh` 可执行文件。更新时，已退下的旧版原件只有在内容仍与旧清单逐字节相符时才移到 `.work/retired-media/`，不随新版打包。当前清单中缺失或校验不符的原件会重新写入。已改动的自制媒体请先另存。复核用 `npm run verify:media`。之后可直接运行 `npm start`，在 http://127.0.0.1:4173/ 使用；开发模式为 `npm run dev`。
 
 用户进度保存在浏览器中，不进入仓库。更换设备前可在「设置 → 备份与迁移」导出记录，在新设备导入。私有电子书需另行导入同一文件。
 

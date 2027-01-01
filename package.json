@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "restore": "node scripts/media.mjs restore",
+    "restore": "node --use-env-proxy scripts/media.mjs restore",
     "verify:media": "node scripts/media.mjs verify",
     "start": "node scripts/launch-atelier.mjs",
     "build": "tsc -b && vite build",
