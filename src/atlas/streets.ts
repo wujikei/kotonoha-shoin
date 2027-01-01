@@ -9,6 +9,7 @@ import { streetVertex, streetFragment } from './streetShader';
 
 type Tile=Address & {
   x:number;y:number;bytes:number;
+  door?:string;
   blocks:Block[];
   buffer?:WebGLBuffer;
   paths?:Map<number,Path2D>;
@@ -177,6 +178,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   let need=new Map<string,Address>();
   let onscreen=new Set<string>();
   let last='';
+  let opening='';
   let bytes=0;
   async function readIndex(){
     const early = hosted && await window.atlasPages;
@@ -194,7 +196,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   // Building triangulation should not queue behind the road layers we cross while zooming.
   function requestTiles(){
     if(!directory)return;
-    const missing=[...need.values()].filter(a=>!cache.has(a.key));
+    const missing=[...need.values()].filter(a=>!cache.has(a.key)||cache.get(a.key)?.door);
     for(const buildings of [true,false]){
       const tiles=missing.filter(a=>(a.tier===3)===buildings);
       let worker=workers.get(buildings);
@@ -206,15 +208,23 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
         worker.onmessage=receive;
         workers.set(buildings,worker);
       }
-      const first=initial&&buildings?arrival('street'):undefined;
-      worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined,first},first?[first.port]:[]);
+      const door=buildings&&hosted&&window.atlasDoor?.path!==opening ? arrival('door') : undefined;
+      const first=buildings&&(initial||door)?arrival('street'):undefined;
+      if(door) opening=door.path;
+      const ports=[first,door].flatMap(item=>item?[item.port]:[]);
+      worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined,first,door},ports);
     }
   }
-  function receive({data:{key,data,error}}:MessageEvent<Result>){
-    const a=need.get(key);
-    if(!a||cache.has(key))return;
+  function receive({data:{key,data,error,door}}:MessageEvent<Result>){
+    const a=door?.address??need.get(key);
+    const previous=cache.get(key);
+    if(!a||previous&&!previous.door||door&&door.path!==opening)return;
     if(error){if(onscreen.has(key))fail();return;}
-    const tile:Tile={...a,x:(a.tx+.5)*spans[a.tier],y:(a.ty+.5)*spans[a.tier],
+    if(previous) {
+      if(previous.buffer)gl?.deleteBuffer(previous.buffer);
+      bytes-=previous.bytes;
+    }
+    const tile:Tile={...a,door:door?.path,x:(a.tx+.5)*spans[a.tier],y:(a.ty+.5)*spans[a.tier],
       blocks:data?.blocks??[],bytes:0};
     if(data?.raw) {
       tile.bytes=data.raw.byteLength*4;paths(tile,data.raw);
@@ -232,7 +242,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number,destination:Camera|undefined,centered:boolean) {
     const wanted=view?visible(view):[];
     const ahead=approach(destination,centered,!!saveData);
-    const signature=ahead.map(a=>a.key).join()+'|'+wanted.map(a=>a.key).join();
+    const signature=(window.atlasDoor?.city??'')+'|'+ahead.map(a=>a.key).join()+'|'+wanted.map(a=>a.key).join();
     if(last!==signature) {
       last=signature;
       onscreen=new Set(wanted.map(a=>a.key));
