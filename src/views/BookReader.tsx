@@ -113,7 +113,11 @@ function PagePosition({player,length,jump}:{
     if (!audio) return;
     const progress=()=>setMs(Math.round(audio.currentTime*1000));
     audio.addEventListener('timeupdate',progress);
-    return ()=>audio.removeEventListener('timeupdate',progress);
+    audio.addEventListener('seeking',progress);
+    return ()=>{
+      audio.removeEventListener('timeupdate',progress);
+      audio.removeEventListener('seeking',progress);
+    };
   },[player]);
   return <div className="return-place page-position">
     <span>{minuteClock(ms)}</span>

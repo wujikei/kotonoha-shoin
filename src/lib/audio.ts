@@ -282,6 +282,7 @@ export function speakJapanese(
         }
       };
       const sync = () => { window.clearTimeout(cueTimer); tick(); };
+      audio.onseeking = sync;
       audio.onseeked = sync;
       audio.onratechange = sync;
       audio.addEventListener('pause',()=>window.clearTimeout(cueTimer));

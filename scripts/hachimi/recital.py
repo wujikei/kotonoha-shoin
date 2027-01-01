@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import io
 import json
+import struct
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +19,20 @@ from recite import source, plan
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def seekable(data):
+    # A streaming player otherwise has to probe the far end even for a short backward jump.
+    frames = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a", "-show_packets",
+        "-show_entries", "packet=pts,pos,duration", "-of", "json", "-i", "pipe:0",
+    ], input=data))["packets"]
+    start = int(frames[0]["pos"])
+    if data[:5] != b"fLaC\0" or data[5:8] != b"\0\0\x22" or start <= 42:
+        raise ValueError("Expected a FLAC stream with a comment block")
+    points = b"".join(struct.pack(">QQH", int(row["pts"]), int(row["pos"]) - start, int(row["duration"]))
+                      for row in frames[::5])
+    return data[:42] + b"\x03" + len(points).to_bytes(3, "big") + points + data[42:]
 
 
 def album(destination, book, pages, script, winners, approved):
@@ -62,9 +78,8 @@ def album(destination, book, pages, script, winners, approved):
         pcm = np.round(y * 32767).astype("<i2")
         audio = io.BytesIO()
         sf.write(audio, pcm, RATE, format="FLAC", subtype="PCM_16", compression_level=1.0)
-        data = audio.getvalue()
-        audio.seek(0)
-        decoded, rate = sf.read(audio, dtype="int16")
+        data = seekable(audio.getvalue())
+        decoded, rate = sf.read(io.BytesIO(data), dtype="int16")
         if rate != RATE or len(pcm) != ms * MS or not np.array_equal(pcm, decoded):
             raise ValueError((book, n, "non-lossless"))
         name = digest(data)[:20]

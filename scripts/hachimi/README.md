@@ -97,6 +97,7 @@ python narrate.py fox gon
 先对齐汉字、假名、底本注音，按换气划句。初录两遍，分别用带汉字的台本和标好助词的假名台本；候选不稳的句子再用大模型复录。读 `scripts/fox-review.json`，按表中地址复听，尤其检查人名、数字、语气词和转折。需要另选时，把键到录音目录名写在 `scripts/approved-gon.json`。同一轮可以在命令末尾增加其他书的编号；如果换引导录音或改提示词，换一个新的批次名，防止复用旧识别缓存。
 
 ```sh
+# ffprobe 在 PATH 中；生成每页的 FLAC 定位表并逐样本比对解码结果。
 python recital.py --root ../.. --volume first --takes fox-takes gon
 ```
 

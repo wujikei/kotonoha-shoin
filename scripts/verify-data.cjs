@@ -450,6 +450,11 @@ for (const [id,recording] of Object.entries(recitals)) {
     assert.equal(audio.subarray(0,4).toString(),'fLaC');
     // STREAMINFO stores the rate, channel count minus one, bit depth minus one and sample count.
     const format=audio.readBigUInt64BE(18);
+    assert.equal(audio[42],3,'seek table: '+track.voice);
+    const indexBytes=audio.readUIntBE(43,3);
+    assert(indexBytes>=18 && indexBytes%18===0 && indexBytes+46<audio.length);
+    assert.equal(audio.readBigUInt64BE(46),0n);
+    assert.equal(audio.readBigUInt64BE(54),0n);
     assert.equal(format>>36n,(24000n<<8n)|15n);
     assert.equal(Number(format&0xfffffffffn),track.length*24);
     narrationLength+=track.length;
