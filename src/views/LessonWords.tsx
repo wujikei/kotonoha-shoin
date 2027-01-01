@@ -14,7 +14,7 @@ function beats(text:string) {
 
 export function LessonWords({ number, compact = false, focusKana }: { number:number; compact?:boolean; focusKana?:string }) {
   const {profile, enqueueCardToFSRS} = useStudy();
-  const {words: list, lead, variation, listening} = wordPages[number-1];
+  const {words: list, lead, variation, listening, contrast} = wordPages[number-1];
   const words = focusKana ? [...list].sort(([a,r],[b,s]) =>
     Number(b===focusKana||s.includes(focusKana))-Number(a===focusKana||r.includes(focusKana))) : list;
   const lesson = lessonData[number-1];
@@ -73,6 +73,13 @@ export function LessonWords({ number, compact = false, focusKana }: { number:num
         </li>;
       })}
     </ul>
+    {contrast && <div className="word-contrast">
+      <h3>比一比</h3>
+      {contrast.map(([word,reading,note])=>
+        <button key={word} onClick={()=>speakJapanese(reading,{rate:slow?.75:1})}>
+          <Volume2/><b lang="ja">{word}</b>{!covered && <span>{note}</span>}
+        </button>)}
+    </div>}
     {sentences.length>0 && <div className="word-variations">
       <h3>连起来读</h3>
       {sentences.map(([text,reading,meaning])=><button key={text} onClick={()=>speakJapanese(text===ear?ear:reading,{rate:slow?.75:1})}>
