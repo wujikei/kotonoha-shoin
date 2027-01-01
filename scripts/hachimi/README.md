@@ -105,7 +105,7 @@ python recital.py --root ../.. --volume first --takes fox-takes gon
 
 ## 入门词表的音拍
 
-完成课程录音后，执行 `python wordbeats.py --root ../.. --cpu` 生成前十五课词表的 `wordCues.json`。它对齐的是最终交付给读者的整词 WAV。相邻元音、鼻音和长音的人工边界按录音文件 ID 保存，换录音后须重新复听。单拍词不切分。
+完成课程录音后，执行 `python wordbeats.py --root ../.. --cpu` 生成前十五课词表的 `wordCues.json` 和拼排练习的 `orderCues.json`。它对齐的是最终交付给读者的整词或整句 WAV。第 11 课的「は・ば・ぱ」直接按顺序播放三个独立的清晰单音，不拿例句的时间轴来代替。相邻元音、鼻音和长音的人工边界按录音文件 ID 保存，换录音后须重新复听。单拍词不切分。
 
 ## 试听检查
 

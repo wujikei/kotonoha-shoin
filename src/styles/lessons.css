@@ -124,9 +124,9 @@
 .check-echo b {font:600 20px/1.5 var(--font-display);overflow-wrap:anywhere}
 .check-echo small {color:var(--ink-secondary);font-size:13px}
 .check-echo button[aria-pressed=true] b {color:var(--accent-primary)}
-.puzzle-pieces,.tile-tray {display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:26px 0}
-.tile-tray {padding:20px 0;border-bottom:1px solid var(--border-hairline)}
-.tile-tray i {height:62px;width:62px;border-bottom:2px solid var(--border-strong);background:var(--bg-subtle)}
+.puzzle-pieces,.tile-tray {display:flex;flex-wrap:wrap;align-items:center}
+.tile-tray {border-bottom:1px solid var(--border-hairline)}
+.tile-tray i {border-bottom:2px solid var(--border-strong);background:var(--bg-subtle)}
 .puzzle-pieces button:disabled {opacity:.32}
 .course-done {display:flex;flex-direction:column;align-items:center;gap:15px;text-align:center}
 .course-done .hanko-seal {font-size:42px;padding:8px;transform:rotate(-7deg);margin-bottom:14px;animation:seal .42s var(--ease-atelier)}
@@ -219,9 +219,7 @@
   .hear-parts[data-beats=true] span {font-size:19px;min-width:34px}
   .hear-parts small {font-size:12px}
   .model-gloss {margin-top:16px;font-size:14px}
-  .check-options button,.puzzle-pieces button,.tile-tray button {font-size:19px;padding:12px 14px}
-  .tile-tray {margin-top:10px}
-  .tile-tray i {width:42px;height:50px}
+  .check-options button {font-size:19px;padding:12px 14px}
   .lesson-actions .primary-action {min-width:128px}
 }
 @media (max-width:520px) {
@@ -237,7 +235,6 @@
   .ear-result a svg {grid-area:1/2/3}
 }
 @media (max-width:350px){
-  .puzzle-pieces button,.tile-tray button {font-size:17px;padding:10px 12px}
   .course-index .section-title h1 {font-size:24px}
   .course-outro {flex-direction:column}
 }
@@ -340,4 +337,34 @@
   .ear-line {display:block}
   .ear-line .word-sound {padding-bottom:0}
   .ear-line .text-link {margin:0 0 4px 34px}
+}
+
+.order-tools {display:flex;align-items:center;gap:clamp(12px,2vw,22px);flex-wrap:wrap;margin-top:12px}
+.order-tools .text-link,.order-retry {min-height:44px;color:var(--accent-primary);font-size:15px}
+.order-tools .text-link {gap:6px}
+.order-tools svg {width:17px;height:17px}
+.order-tools [aria-expanded] {margin-left:auto;color:var(--ink-secondary)}
+.order-tools [aria-pressed=true] {font-weight:700}
+.tile-tray,.puzzle-pieces {gap:10px;margin:18px 0}
+.tile-tray {margin-top:0;padding:10px 0 20px;align-items:stretch}
+.tile-tray button,.puzzle-pieces button {justify-content:center;min-width:48px;min-height:56px;padding:10px 17px;line-height:1.45}
+.puzzle rt {font-size:.58em;font-weight:400;letter-spacing:.04em}
+.tile-tray i {height:auto;min-height:56px;width:62px}
+.tile-tray [data-now=true],.tile-tray [aria-pressed=true] {box-shadow:inset 0 -3px var(--accent-primary)}
+.puzzle .tile-tray [data-now=true] {color:var(--accent-primary);background:var(--accent-primary-soft)}
+.puzzle button[data-result=right] {color:var(--accent-cool);background:transparent;border-color:var(--border-hairline)}
+.puzzle [role=status] {min-height:0}
+.order-retry {margin-top:4px}
+@media(max-width:600px) {
+  .order-tools {margin-top:6px}
+  .order-tools .text-link,.order-retry {font-size:14px}
+  .tile-tray,.puzzle-pieces {gap:7px;margin-bottom:14px}
+  .tile-tray {padding:7px 0 16px}
+  .tile-tray button,.puzzle-pieces button {font-size:19px;padding:8px 12px;min-width:44px;min-height:48px}
+  .tile-tray i {min-height:48px;width:44px}
+}
+@media(max-width:370px) {
+  .order-tools {gap:10px}
+  .order-tools .text-link {font-size:13px;gap:4px}
+  .tile-tray button,.puzzle-pieces button {font-size:17px;padding-inline:8px}
 }

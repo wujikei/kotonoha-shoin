@@ -1,4 +1,4 @@
-"""Align the kana of the introductory word sheets to the released recording, not to an earlier take."""
+"""Align word sheets and reorder exercises to the released recordings, not to earlier takes."""
 import argparse
 import json
 import shutil
@@ -29,20 +29,35 @@ def align(root, cpu):
     folder.mkdir(exist_ok=True)
     src = root / "src/data"
     keys = json.loads((src / "speech.json").read_bytes())
-    script = """
+    script = r"""
+    require('node:module').registerHooks({resolve(s,ctx,next){
+      return next(s.startsWith('.') && !/\.(ts|json)$/.test(s) ? s+'.ts':s,ctx);
+    }});
     const {wordPages}=require('./src/data/lessonWords.ts');
-    console.log(JSON.stringify(wordPages.slice(0,15).flatMap(p=>p.words.map(w=>w[1]))))
+    const {orderGuide}=require('./src/data/orderGuide.ts');
+    const {lessonData}=require('./src/data/lessonData.ts');
+    const words=wordPages.slice(0,15).flatMap(p=>p.words.map(w=>w[1]));
+    const orders=orderGuide.map((parts,i)=>[
+      wordPages[i].variation?.[0] ?? lessonData[i].reading, parts.map(([r])=>r),
+    ]).filter((_,i)=>i!==10);
+    console.log(JSON.stringify([words, Object.fromEntries(orders)]));
     """
-    readings = sorted(set(json.loads(subprocess.check_output(["node", "-e", script], cwd=root))))
+    words, orders = json.loads(subprocess.check_output(["node", "-e", script], cwd=root))
+    readings = sorted(set(words).union(orders))
     for reading in readings:
         stem = keys[reading] + ".wav"
         if len(mora(reading)) > 1 and not (folder / stem).exists():
             shutil.copyfile(root / "public/voices" / stem, folder / stem)
     command = [sys.executable, Path(__file__).with_name("listen.py"), str(folder)]
     subprocess.run(command + (["--cpu"] if cpu else []), check=True)
-    cues = {}
+    cues, puzzle = {}, {}
     for reading in readings:
-        target = only(reading).replace("を", "お")
+        parts = orders.get(reading, [])
+        target = only(reading)
+        if parts:
+            assert "".join(parts) == target
+            target = "".join(p.removesuffix("は") + "わ" if p.endswith("は") else p for p in parts)
+        target = target.replace("を", "お")
         units = mora(target)
         if len(units) == 1:
             continue
@@ -57,10 +72,19 @@ def align(root, cpu):
             pos += len(part)
         starts = EDITS.get(keys[reading], starts)
         assert len(starts) == len(units) and starts == sorted(set(starts)) and starts[-1] * 24 < len(y)
-        cues[reading] = starts
-    data = json.dumps(cues, ensure_ascii=False, indent=None, separators=(",", ":"))
-    (src / "wordCues.json").write_bytes((data + "\n").encode())
-    print("Aligned", len(cues), "words")
+        if reading in words:
+            cues[reading] = starts
+        if parts:
+            beat = 0
+            puzzle[reading] = []
+            for part in parts:
+                puzzle[reading].append(starts[beat])
+                beat += len(mora(part))
+            assert beat == len(starts)
+    for name, table in [("wordCues", cues), ("orderCues", puzzle)]:
+        data = json.dumps(table, ensure_ascii=False, separators=(",", ":"))
+        (src / (name + ".json")).write_bytes((data + "\n").encode())
+        print("Aligned", len(table), name)
 
 
 if __name__ == "__main__":

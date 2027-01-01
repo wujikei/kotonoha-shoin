@@ -36,6 +36,8 @@ const {lessonData}=require('../src/data/lessonData.ts');
 const {wordPages}=require('../src/data/lessonWords.ts');
 const {soundChoice}=require('../src/data/lessonChoice.ts');
 const wordCues=require('../src/data/wordCues.json');
+const {orderGuide}=require('../src/data/orderGuide.ts');
+const orderCues=require('../src/data/orderCues.json');
 const {earTraining}=require('../src/data/earTraining.ts');
 const {segments}=require('../src/data/sentenceParts.ts');
 const cues=require('../src/data/lessonsCues.json');
@@ -245,6 +247,8 @@ for(const [id,chapter] of Object.entries(fields)){
 console.log('OK',prefs.length,'city conversations, field audio and glossary');
 assert.equal(plates.length,lessonData.length);
 assert.equal(wordPages.length,lessonData.length);
+assert.equal(orderGuide.length,lessonData.length);
+assert.equal(Object.keys(orderCues).length,lessonData.length-1);
 assert.equal(earTraining.length,lessonData.length);
 const kana=new Set();
 for(const [index,{model,reading}] of lessonData.entries()){
@@ -267,6 +271,21 @@ for(const [index,{model,reading}] of lessonData.entries()){
       kana.add(tile);
       assert(page.words.some(([word,r])=>word===tile||r.includes(tile)), 'no example for '+tile);
     }
+  }
+  const guide = orderGuide[index];
+  assert.equal(guide.length, lesson.pieces.length, 'order pieces '+n);
+  assert(guide.every(([part,hint])=>part && hint), 'order explanation '+n);
+  unique(lesson.pieces,'duplicate piece '+n);
+  if(n===11) {
+    assert.deepEqual(lesson.pieces,guide.map(([r])=>r));
+    for(const r of lesson.pieces) assert(studied.has(r) && core[r],'untaught syllable '+r);
+  } else {
+    const r = page.variation?.[0] ?? reading;
+    assert.equal(guide.map(([part])=>part).join(''),r.replace(/[、。「」]/g,''),'order reading '+n);
+    const starts = orderCues[r];
+    assert.equal(starts?.length,guide.length,'order cues '+n);
+    const ms=(readFileSync('public/voices/'+core[r]+'.wav').length-44)/48;
+    assert(starts.every((t,i)=>Number.isInteger(t)&&t>=0&&t<ms&&(!i||t>starts[i-1])),'order clock '+n);
   }
   for(const [word,r,meaning,note] of page.words){
     assert(word && core[r] && meaning && note,'word '+n+': '+word+' / '+r);

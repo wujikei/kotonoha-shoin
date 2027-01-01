@@ -14,6 +14,9 @@ import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { lessonData, type Lesson } from '../data/lessonData';
 import { LessonPlate } from './LessonPlate';
 import { LessonWords } from './LessonWords';
+import { wordPages } from '../data/lessonWords';
+import { orderGuide } from '../data/orderGuide';
+import orderCues from '../data/orderCues.json';
 import { soundChoice, tileVoice } from '../data/lessonChoice';
 import { SEION_KANA } from '../data/kanaData';
 
@@ -206,35 +209,92 @@ function Question({ number, quiz, pass }: { number:number; quiz: Lesson['quiz'][
   </div>;
 }
 
-function Assemble({ lesson, pass }: { lesson: Lesson; pass: () => void }) {
-  const [options] = useState(() => {
-    const mixed = shuffle(lesson.pieces);
-    return mixed.every((s, i) => s === lesson.pieces[i]) ? mixed.reverse() : mixed;
-  });
-  const [used, setUsed] = useState<number[]>([]);
+function Assemble({ number, pass }: { number:number; pass:()=>void }) {
   const { profile } = useStudy();
-  const full = used.length === options.length;
-  const error = used.findIndex((n,i) => options[n] !== lesson.pieces[i]);
-  const correct = full && error < 0;
-  const select = (i: number) => {
-    const result = [...used, i];
+  const lesson = lessonData[number-1];
+  const { pieces } = lesson;
+  const guide = orderGuide[number-1];
+  const [reading,meaning] = wordPages[number-1].variation ?? [lesson.reading,lesson.meaning];
+  const [options] = useState(() => {
+    const mixed = shuffle(pieces.map((_,i) => i));
+    return mixed.every((n,i) => n===i) ? mixed.reverse() : mixed;
+  });
+  const [used,setUsed] = useState<number[]>([]);
+  const [playing,play] = useState(0);
+  const [beat,mark] = useState(-1);
+  const [peek,explain] = useState(-1);
+  const full = used.length===pieces.length;
+  const error = used.findIndex((n,i)=>n!==i);
+  const correct = full && error<0;
+  const hint = full && !correct ? error : peek;
+  const next = error<0 ? used.length : error;
+
+  function listen(rate:number) {
+    stopJapaneseSpeech();
+    if (playing===rate) return;
+    play(rate);
+    const finish = () => {play(0);mark(-1);};
+    const events = {rate, onCancel:finish, onError:finish};
+    function single(i:number) {
+      speakJapanese(pieces[i], {
+        ...events, onStart:()=>mark(i),
+        onEnd:()=>i+1===pieces.length ? finish() : single(i+1),
+      });
+    }
+    if (number===11) single(0);
+    else speakJapanese(reading, {
+      ...events, onEnd:finish, cues:{starts:orderCues[reading as keyof typeof orderCues], mark},
+    });
+  }
+  function select(i:number) {
+    const result = [...used,i];
     setUsed(result);
-    if (result.length !== options.length) return;
-    if (result.every((n,j) => options[n] === lesson.pieces[j])) pass();
-    else playTactileSound('soft-error', profile.soundEnabled);
-  };
+    explain(-1);
+    if (result.length!==pieces.length) return;
+    if (result.every((n,j)=>n===j)) pass();
+    else playTactileSound('soft-error',profile.soundEnabled);
+  }
+  function tile(i:number) {
+    const text = pieces[i];
+    return /[一-鿿々]/.test(text) ? <ruby><span>{text}</span><rt>{guide[i][0]}</rt></ruby> : text;
+  }
   return <div className="mini-check puzzle">
     <h2>{lesson.task}</h2>
-    <div className="tile-tray" aria-label="已排好的片段">
-      {used.map((n, i) => <button key={n} disabled={correct} onClick={() => setUsed(used.filter(v => v !== n))}
-        data-result={correct ? 'right' : full && error === i ? 'wrong' : ''}>{options[n]}</button>)}
-      {options.slice(used.length).map((_,i) => <i key={i} />)}
+    <div className="order-tools">
+      {([1,.75] as const).map(rate=><button key={rate} className="text-link"
+        aria-pressed={playing===rate} onClick={()=>listen(rate)}>
+        {playing===rate ? <Square/> : <Volume2/>}{rate===1 ? '听示范' : '慢速听'}
+      </button>)}
+      {!full && <button className="text-link" aria-expanded={peek>=0} onClick={()=>explain(peek<0 ? next : -1)}>
+        {peek<0 ? '给个提示' : '收起提示'}
+      </button>}
     </div>
-    <div className="puzzle-pieces">{options.map((text,i) => <button key={i} disabled={used.includes(i)} onClick={() => select(i)}>{text}</button>)}</div>
+    <div className="tile-tray" role="group" aria-label="已排好的片段" lang="ja">
+      {pieces.map((_,i)=>{
+        const n=used[i];
+        const now=beat===i && (error<0 || i<error);
+        if (i>=used.length) return <i key={i} data-now={now} aria-hidden="true"/>;
+        return <button key={i} aria-label={pieces[n]} data-now={now}
+          data-result={correct ? 'right' : full && error===i ? 'wrong' : ''}
+          aria-pressed={correct ? peek===i : undefined} onClick={()=>{
+            if (correct) return explain(peek===i ? -1 : i);
+            setUsed(used.filter(v=>v!==n));
+            explain(-1);
+          }}>{tile(n)}</button>;
+      })}
+    </div>
+    {!correct && <div className="puzzle-pieces" lang="ja">
+      {options.map(i=><button key={i} aria-label={pieces[i]} disabled={used.includes(i)} onClick={()=>select(i)}>{tile(i)}</button>)}
+    </div>}
     <p role="status" className="lesson-tip">
-      {correct ? '顺序正确。再大声读一遍吧。' : full ? '从第 ' + (error + 1) + ' 块开始想一想。点上方的词可以取回。' : '点下方的词放入横线，再点一次可以取回。'}
+      {correct && <><b>顺序正确。</b>{number===11 ? '清音、浊音、半浊音。' : meaning}<br/></>}
+      {hint>=0 ? <><b>第 {hint+1} 块：</b>{guide[hint][1]}</> : correct ? '点上面的片段看用法，或跟着录音读一遍。' :
+        '点下方的片段排进横线。想取回时，再点上方的片段。'}
     </p>
-    {!correct && <button className="text-link" onClick={() => setUsed([])}><RotateCcw />重新排列</button>}
+    {full && !correct && <button className="text-link order-retry" onClick={()=>{
+      setUsed(used.slice(0,error));
+      explain(error);
+    }}><RotateCcw/>{error ? '从第 '+(error+1)+' 块重排' : '重新排列'}</button>}
   </div>;
 }
 
@@ -283,7 +343,7 @@ export function LessonDesk({ number }: { number: number }) {
           {words && <LessonWords number={number}/>}
           {stage === 2 && <Model lesson={lesson} number={number} />}
           {(stage === 3 || stage === 4) && <Question number={number} quiz={lesson.quiz[step - 2]} pass={pass} />}
-          {stage === 5 && <Assemble lesson={lesson} pass={pass} />}
+          {stage === 5 && <Assemble number={number} pass={pass} />}
           {needsAnswer && step<5 && <button className="text-link word-lookup" aria-haspopup="dialog"
             onClick={()=>{stopJapaneseSpeech();setPeek(true);}}><BookOpen/>翻看本课词语</button>}
           {peek && <Dialog title="本课词语" className="word-dialog" close={()=>setPeek(false)}><LessonWords number={number} compact/></Dialog>}
