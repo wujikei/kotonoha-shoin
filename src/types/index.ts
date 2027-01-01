@@ -1,4 +1,4 @@
-export type ThemeId = 'washi' | 'glass' | 'ukiyo' | 'yozakura';
+export type ThemeId = 'washi' | 'glass' | 'ukiyo' | 'yozakura' | 'anime';
 
 export type FuriganaMode = 'all' | 'unknown' | 'hover' | 'none';
 
@@ -272,6 +272,7 @@ export interface StudyProfile {
   currentLesson: number;
   listeningBest: Record<number, number>;
   lessonSteps: Record<number, number>;
+  wordLessons: number[];
   savedWords: Record<string, SavedWord>;
   favorites: string[];
   atlasPins: string[];

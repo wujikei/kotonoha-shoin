@@ -16,7 +16,7 @@ local=dict(kanaMastered=['あ','え'],stampedDates=[str(today)],theme='yozakura'
            atlasLines=['26100'],atlasReplies=['26100'],atlasVoices=['26100:0'],echoes=[1],passagesRead=['book:lemon'])
 file=dict(kanaMastered=['い','あ'],stampedDates=[str(today-timedelta(days=1))],theme='ukiyo',
           fsrsCards={'kana-青':dict(card,lastReview=2000,reps=5,due=9000),'kana-空':dict(card,cardId='kana-空')},
-          lessons=[1,2],currentLesson=3,lessonSteps={'2':2,'3':1},bookPages={'kokoro':24,'lemon':1},
+          lessons=[1,2],currentLesson=3,lessonSteps={'2':2,'3':1},wordLessons=[1,3],bookPages={'kokoro':24,'lemon':1},
           lastBook='lemon',bookmarks={'kokoro':[11,16],'lemon':[0]},xp=150,todaySeconds=66,todayMinutes=1,
           contrastSets=['シツ','ねれわ'],atlasLines=['26100','46218'],atlasVoices=['26100:1','26100:1'],echoes=[1,2],listeningBest={'1':2})
 
@@ -42,6 +42,10 @@ with sync_playwright() as p:
         btn('导出记录').click()
     original=json.loads(event.value.path().read_bytes())
     assert original['lessons']==[1]
+    assert original['wordLessons']==[]
+    attach(dict(file,wordLessons=[0,41]))
+    expect(panel.get_by_role('status')).to_contain_text('格式不完整')
+    assert record()==original
     attach(dict(file,atlasVoices=['26100:3']))
     expect(panel.get_by_role('status')).to_contain_text('格式不完整')
     assert record()==original
@@ -75,6 +79,7 @@ with sync_playwright() as p:
     assert merged['bookmarks']=={'kokoro':[7,11,16],'lemon':[0]} and merged['bookPages']['kokoro']==24
     assert merged['fsrsCards']==file['fsrsCards'] and merged['lessons']==[1,2]
     assert merged['listeningBest']=={'1':4} and merged['lessonSteps']=={'2':3,'3':1}
+    assert merged['wordLessons']==[1,3]
     assert merged['streakDays']==2 and merged['xp']==150 and merged['todaySeconds']==70
     assert merged['atlasLines']==['26100','46218'] and merged['atlasReplies']==['26100']
     btn('撤销').click()

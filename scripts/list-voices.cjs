@@ -12,6 +12,8 @@ const { stories } = require('../src/data/stories.ts');
 const { earTraining } = require('../src/data/earTraining.ts');
 const { segments } = require('../src/data/sentenceParts.ts');
 const { lessonData } = require('../src/data/lessonData.ts');
+const { wordPages } = require('../src/data/lessonWords.ts');
+const { echoWords } = require('../src/data/echoes.ts');
 const { KANJI_ATELIER } = require('../src/data/kanjiData.ts');
 const { textOf } = require('../src/data/lines.ts');
 const { JLPT_QUESTIONS, CONFUSABLE_GRAMMAR_MATRICES } = require('../src/data/jlptData.ts');
@@ -86,7 +88,7 @@ for(const a of gallery) {
     add(read,word,read);
     add(word,word,read);
   }
-  for(const [s] of a.examples) add(s);
+  for(const [s,,reading] of a.examples) add(s,s,reading);
 }
 for(const a of lessonData) {
   for(const [w,r] of a.tiles) add(w,w,/^[ぁ-ゔ]+$/.test(r)?r:'');
@@ -112,6 +114,11 @@ for (const work of CURATED_LITERATURE) for(const p of work.paragraphs) line(p.to
 for (const q of JLPT_QUESTIONS) if (q.passage) line(q.passage);
 for (const group of CONFUSABLE_GRAMMAR_MATRICES) for (const entry of group.items) line(entry.exampleTokens);
 for(const [w,r] of [['屏風','びょうぶ'],['硯箱','すずりばこ'],['金継ぎ','きんつぎ'],['檸檬','れもん'],['足跡','あしあと'],['夕立','ゆうだち']]) add(r,w,r);
+for(const [word,kana] of echoWords.flat()) add(kana,word,kana);
+for(const [i,page] of wordPages.entries()) {
+  for (const [word,reading] of page.words) add(reading,word,reading);
+  if(page.variation) add(page.variation[0],lessonData[i].pieces.join(''),page.variation[0]);
+}
 const primary = Object.keys(tracks).length;
 core = false;
 for (const term of require('../src/data/saijiki.json')) {

@@ -37,6 +37,13 @@ with sync_playwright() as pw:
         expect(page.locator('.mobile-nav')).not_to_be_visible()
         expect(page.get_by_text('下一步', exact=True)).to_be_in_viewport(ratio=0.98)
         click('下一步')
+        expect(page.locator('.word-list')).to_be_visible()
+        if n == 1:
+            expect(page.locator('.word-sound')).to_have_count(4)
+            click('遮住词义')
+            page.locator('.show-gloss').first.click()
+            expect(page.locator('.word-note strong')).to_have_text('蓝色')
+        click('下一步')
         expect(page.locator('.hear-parts button')).to_have_count(len(cues[n-1]))
         page.locator('.model-sheet img').evaluate('img=>img.decode()')
         assert page.locator('.model-sheet img').get_attribute('src') == plates[n-1]['picture']
@@ -62,6 +69,9 @@ with sync_playwright() as pw:
     click('想一想，再点开中文意思')
     expect(page.locator('.model-gloss')).to_have_text('蓝色')
     click('下一步')
+    click('翻看本课词语')
+    expect(page.locator('dialog .word-list')).to_contain_text('い・え')
+    page.keyboard.press('Escape')
     page.locator('.check-options button').filter(has_text='え').click()
     expect(page.get_by_text('下一步', exact=True)).to_be_disabled()
     for answer in ('い','いえ'):

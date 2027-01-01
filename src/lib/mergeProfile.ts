@@ -27,6 +27,7 @@ export function mergeProfile(here: StudyProfile, incoming: StudyProfile): StudyP
     currentLesson: resume.length ? Math.max(...resume) : a.currentLesson,
     lessons,
     lessonSteps: combine(a.lessonSteps, b.lessonSteps, Math.max),
+    wordLessons: union(a.wordLessons, b.wordLessons),
     listeningBest: combine(a.listeningBest, b.listeningBest, Math.max),
     echoes: union(a.echoes, b.echoes),
     kanaMastered: union(a.kanaMastered, b.kanaMastered),

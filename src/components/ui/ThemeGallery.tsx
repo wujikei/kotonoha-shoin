@@ -9,6 +9,7 @@ const rooms = {
   ukiyo: { name:'浮世絵', note:'深蓝套色，江户木版画', image:'/images/hero-ukiyo.jpg' },
   yozakura: { name:'夜桜', note:'水岸灯影，夜间阅读', image:'/themes/yozakura.png' },
   glass: { name:'硝子', note:'透光玻璃，东京建筑', image:'/images/hero-glass.jpg' },
+  anime: { name:'二次元', note:'夏日海风、窗边夕照与雨夜列车', image:'/themes/ao.png' },
 };
 export function GalleryTrigger({ open }: { open:()=>void }) {
   const { profile } = useStudy();

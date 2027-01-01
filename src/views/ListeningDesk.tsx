@@ -1,8 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, RotateCcw, Square, Volume2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { modules, syllabus } from '../data/syllabus';
 import { earTraining } from '../data/earTraining';
+import { wordPages } from '../data/lessonWords';
+import { Dialog } from '../components/ui/Dialog';
+import { LessonWords } from './LessonWords';
 import { shuffle } from '../lib/quiz';
 import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 
@@ -14,6 +17,8 @@ export function ListeningDesk({chapter}: {chapter: number}) {
   const { profile, recordListening } = useStudy();
   const group = modules[chapter - 1];
   const ids = Array.from({length:5},(_,i) => group.start - 1 + i);
+  const [prepare, setPrepare] = useState(() => !ids.every(id=>profile.wordLessons.includes(id+1)));
+  const [review, setReview] = useState(0);
   const [queue, setQueue] = useState(() => round(ids));
   const [answers, setAnswers] = useState<string[]>([]);
   const [missed, setMissed] = useState<number[]>([]);
@@ -26,6 +31,12 @@ export function ListeningDesk({chapter}: {chapter: number}) {
   const picked = answers[index];
   const count = queue.length;
   const score = count - missed.length;
+  useEffect(()=>stopJapaneseSpeech, []);
+  function switchMode() {
+    stopJapaneseSpeech();
+    setPrepare(!prepare);
+    window.scrollTo({top:0,behavior:'instant'});
+  }
   function play(text: string, rate = 1) {
     stopJapaneseSpeech();
     setPlaying(rate);
@@ -65,16 +76,39 @@ export function ListeningDesk({chapter}: {chapter: number}) {
   return <div className="content-rail lesson-desk">
     <div className="desk-bar">
       <a href={'#learn/chapter/'+chapter} className="text-link"><ChevronLeft />{group.title}</a>
-      <span>{count===5 ? '本章听辨' : '错题再听'} · {Math.min(index+1,count)} / {count}</span>
+      {prepare ? <span>本章听辨 · 听前预习</span> :
+        <span>{count===5 ? '本章听辨' : '错题再听'} · {Math.min(index+1,count)} / {count}</span>}
     </div>
     <div className="desk-grid ear-desk">
       <header><div className="lesson-kicker"><i />第 {chapter} 章</div>
         <h1>{group.title}</h1>
-        <div className="ear-progress">{queue.map(({id},i) => <i key={id}
+        {!prepare && <div className="ear-progress">{queue.map(({id},i) => <i key={id}
           data-state={!answers[i]? i===index ? 'current' : '' : answers[i]===earTraining[id][3]?'right':'miss'}/>)}</div>
+        }
       </header>
       <section className="lesson-sheet">
-        {q ? <>
+        {prepare ? <>
+          <div className="lesson-stage ear-preview">
+            <h2>先听懂，再辨认</h2>
+            <p className="lesson-tip">先按课序看一遍中文、听原声。进入听辨后，例句会打乱顺序。</p>
+            {ids.map(id=>{
+              const [text,kana]=earTraining[id];
+              return <div className="ear-line" key={id}>
+                <button className="word-sound" onClick={()=>speakJapanese(text)} aria-label={'听读：'+text}>
+                  <Volume2/><span><b lang="ja">{text}</b><small lang="ja">{kana}</small>{wordPages[id].listening}</span>
+                </button>
+                <button className="text-link" onClick={()=>{stopJapaneseSpeech();setReview(id+1);}}>第 {id+1} 课词语</button>
+              </div>;
+            })}
+            {review>0 && <Dialog title={'第 '+review+' 课词语'} className="word-dialog" close={()=>setReview(0)}>
+              <LessonWords number={review} compact/>
+            </Dialog>}
+          </div>
+          <div className="lesson-actions">
+            <span>预习不计分</span>
+            <button className="primary-action" onClick={switchMode}>{index||heard?'继续听辨':'开始听辨'}<ArrowRight/></button>
+          </div>
+        </> : q ? <>
           <div className="mini-check lesson-stage">
             <h2>{prompt}</h2>
             <div className="ear-play">
@@ -99,7 +133,8 @@ export function ListeningDesk({chapter}: {chapter: number}) {
             </div>
           </div>
           <div className="lesson-actions">
-            {picked ? <a href={'#learn/'+(q.id+1)} className="text-link">回看第 {q.id+1} 课</a> : <span>先听，再选</span>}
+            {picked ? <a href={'#learn/'+(q.id+1)} className="text-link">回看第 {q.id+1} 课</a> :
+              <button className="text-link" onClick={switchMode}>听前预习</button>}
             <button className="primary-action" disabled={!picked} onClick={next}>{index===count-1?'看结果':'下一题'}<ArrowRight/></button>
           </div>
         </> : <div className="lesson-stage course-done ear-result" aria-live="polite">

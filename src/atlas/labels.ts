@@ -13,6 +13,7 @@ export const palette:Record<ThemeId,Color>={
   ukiyo:{ink:'#132d4c',halo:'#fff1d4',pin:'#1c3c58',red:'#9e2e14',redInk:'#fffae7',sea:'#c3e4eb',island:'#0c293f'},
   glass:{ink:'#183448',halo:'#f7ffff',pin:'#155477',red:'#144c7e',redInk:'#fff',sea:'#15476a',island:'#104768'},
   yozakura:{ink:'#ffe9c7',halo:'#131e2b',pin:'#ffe4bb',red:'#f4ae9f',redInk:'#231b1c',sea:'#91b4c9',island:'#f8dfa9'},
+  anime:{ink:'#102d54',halo:'#fffef9',pin:'#15365c',red:'#bb382d',redInk:'#fffefa',sea:'#174476',island:'#f3c987'},
 };
 const seas: [string,number,number,number,number][]=[
   ['日本海',135.34,39.55,0,1.7],['太平洋',141.1,32.7,0,1.6],

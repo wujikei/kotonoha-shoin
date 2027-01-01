@@ -9,7 +9,7 @@ import { PhotoCredit, PlateCredit } from '../atlas/Photography';
 import { fronts, imagePath, type Chapter as Field, type Term } from '../atlas/field';
 import { unpack, useData, type Row } from '../atlas/gazetteer';
 import { exchanges, talkLink } from '../atlas/exchanges';
-import { echoes } from '../data/echoes';
+import { echoes, echoWords } from '../data/echoes';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { alongURL, bindStory, pairing } from '../data/lantern';
 import calls from '../data/calls.json';
@@ -50,6 +50,7 @@ function Sample({number,title,line:[text,reading,translation],href,label,preview
   const [listening,hear]=useState(false);
   const [slow,slowDown]=useState(false);
   const [art,show]=useState(false);
+  const [studying,study]=useState(true);
   const chapter=chapterOf(number);
   const start=modules[chapter-1].start;
   const match=text.indexOf(key);
@@ -88,6 +89,19 @@ function Sample({number,title,line:[text,reading,translation],href,label,preview
       <article>
         <div className="lesson-kicker"><i/>课外一句<span/>第 {number} 课 · {syllabus[number-1][0]}</div>
         <h1>{title}</h1>
+        <div className="echo-study">
+          <div><span>听前词语</span>
+            <button className="text-link" aria-expanded={studying} onClick={()=>study(!studying)}>{studying?'收起词解':'再看词解'}</button>
+          </div>
+          {studying && <ul>{echoWords[number-1].map(([word,kana,gloss])=>
+            <li key={word}>
+              <button lang="ja" aria-label={'听读：'+word} onClick={()=>speakJapanese(kana,{rate:slow?.76:1})}>
+                <Volume2/><span>{word}{word!==kana&&<small>{kana}</small>}</span>
+              </button>
+              <span>{gloss}</span>
+            </li>
+          )}</ul>}
+        </div>
         <h2>{question}</h2>
         <div className="echo-ear">
           <button className="primary-action" onClick={()=>listening?stopJapaneseSpeech():listen(slow)}>

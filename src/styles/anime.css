@@ -1,0 +1,125 @@
+@font-face {
+  font-family:Cinema;
+  font-weight:440;
+  font-display:swap;
+  src:url('/fonts/cinema.woff2') format('woff2');
+}
+[data-swatch=anime] {grid-column:1/-1}
+[data-swatch=anime] .room-art {aspect-ratio:4.8}
+[data-swatch=anime] .room-art img {object-position:50% 62%}
+[data-swatch=anime] .room-art strong {background:linear-gradient(90deg,#032d6385,transparent);color:white;padding:18px 34px;font:440 30px/1.35 Cinema,var(--font-display);letter-spacing:.16em}
+[data-theme=anime] .masthead {background:#f9fcffed;backdrop-filter:blur(12px)}
+[data-theme=anime] .leaves i:first-child {background:#ffd7a0}
+[data-theme=anime] .leaves i:nth-child(2) {background:#db4935}
+[data-theme=anime] .leaves i:last-child {background:#2685dc}
+[data-theme=anime] .home>.feature {
+  --scene-height:clamp(520px,45vw,840px);
+  --scene-gutter:max(var(--gutter),(100vw - 1460px)/2);
+  position:relative;isolation:isolate;width:100%;max-width:none;display:grid;grid-template-columns:1fr;
+  grid-template-rows:var(--scene-height) auto;gap:0;margin:0 auto clamp(26px,3vw,54px);
+}
+[data-theme=anime] .feature-copy {
+  grid-area:1 / 1;z-index:2;pointer-events:none;color:#fff;
+  margin-left:calc(var(--scene-gutter) + 1.6%);padding:0;
+  max-width:min(560px,46vw);text-shadow:0 2px 18px #00214d47;
+}
+[data-theme=anime] .feature-copy a {pointer-events:auto;text-shadow:none}
+[data-theme=anime] .feature-copy .lesson-kicker {color:#f5fbff;font-size:14px;letter-spacing:.15em}
+[data-theme=anime] .feature-copy .lesson-kicker i {background:#ffc984}
+[data-theme=anime] .feature-copy .lesson-kicker span {background:#fffc}
+[data-theme=anime] .feature h1 {font:440 clamp(57px,5.7vw,112px)/1.2 Cinema,var(--font-serif-jp);letter-spacing:.12em;margin-block:clamp(18px,1.5vw,36px)}
+[data-theme=anime] .feature h1 span {display:block}
+[data-theme=anime] .feature h1 span+span {font-size:1.28em;letter-spacing:.17em;margin-top:0}
+[data-theme=anime] .feature h1 b {color:#ffd49e;font-weight:inherit;margin-left:-.14em}
+[data-theme=anime] .feature-copy>p {color:#f7fdff;max-width:27em;letter-spacing:.08em;text-shadow:0 1px 8px #002a56}
+[data-theme=anime] .feature-buttons .primary-action {background:#fffdf8;color:#124776;letter-spacing:.07em;box-shadow:0 8px 22px -10px #08254473}
+[data-theme=anime] .feature-buttons .primary-action:hover {background:#fff0da;color:#9d3325}
+[data-theme=anime] .feature-buttons .text-link {color:white;text-shadow:0 1px 6px #14385d}
+[data-theme=anime] .feature-buttons .text-link:hover {color:#ffddab}
+[data-theme=anime] .frontispiece {grid-area:1/1/3;align-self:stretch;--horizon:70%}
+[data-theme=anime] .frontispiece[data-picture=ame] {--horizon:66%}
+[data-theme=anime] .frontispiece[data-picture=yuu] {--horizon:74%}
+[data-theme=anime] .frontispiece[data-picture=haru] {--horizon:73%}
+[data-theme=anime] .frontispiece[data-picture=aki] {--horizon:80%}
+[data-theme=anime] .frontispiece[data-picture=otogi] {--horizon:83%}
+[data-theme=anime] .frontispiece[data-picture=kissaten] {--horizon:78%}
+[data-theme=anime] .frontispiece .hero-art {display:block;width:100%;height:var(--scene-height);aspect-ratio:auto;border:0;border-radius:0;background:#10568d;isolation:isolate;overflow:hidden}
+[data-theme=anime] .hero-art img {object-fit:cover;object-position:var(--horizon) center}
+[data-theme=anime] .hero-art:hover img {transform:none}
+[data-theme=anime] .hero-art::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#062849bc 0%,#0928548f 27%,#102c570c 63%,transparent);pointer-events:none}
+[data-theme=anime] [data-picture=ao] .hero-art::after {background:linear-gradient(90deg,#032d65ab,#07326962 32%,transparent 59%),linear-gradient(25deg,#001d4c61,transparent 48%)}
+[data-theme=anime] .art-open {z-index:1;bottom:24px;right:var(--scene-gutter);color:#fff;border:1px solid #ffffff87;background:#05284670;backdrop-filter:blur(9px);border-radius:2px;min-height:42px}
+[data-theme=anime] .hero-art:hover .art-open {color:#fff;background:#073252de}
+[data-theme=anime] .frontispiece figcaption {margin:0 var(--scene-gutter);display:grid;grid-template-columns:1fr auto 1fr;gap:22px;min-height:76px;padding:9px 0;border-bottom:1px solid var(--border-hairline)}
+[data-theme=anime] .frontispiece .art-controls {justify-self:end}
+.film-line {display:flex;align-items:center;gap:14px;color:var(--ink-primary);min-height:48px}
+.film-line svg {width:19px;color:var(--accent-primary);flex-shrink:0}
+.film-line span {font:500 18px/1.55 var(--font-display);letter-spacing:.045em;text-wrap:balance}
+.film-line small {padding-left:14px;border-left:1px solid var(--border-hairline);color:var(--ink-secondary);line-height:1.6;font-size:13px}
+.film-line:hover span {color:var(--accent-primary)}
+.sun-motes {position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.sun-motes i {position:absolute;top:64%;left:56%;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 5px 1px #ffe29c,0 0 16px 3px #ffbc38;opacity:0}
+.sun-motes i:nth-child(2) {top:70%;left:59%;animation-delay:-3s}
+.sun-motes i:nth-child(3) {top:56%;left:69%;animation-delay:-4.5s}
+.sun-motes i:nth-child(4) {top:54%;left:86%;animation-delay:-2s}
+.sun-motes i:nth-child(5) {top:82%;left:81%;animation-delay:-1s}
+[data-theme=anime] .exercise img,[data-theme=anime] .studio-posters img {object-position:68% center}
+[data-theme=anime] .chapter-cover img {object-position:72% center}
+@keyframes sun-glint {
+  0%,80%,100% {opacity:0;transform:scale(.4)}
+  89% {opacity:.92;transform:scale(1.15)}
+}
+@keyframes still-cut {
+  from {opacity:.58;transform:scale(1.026)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sun-motes i {animation-name:sun-glint;animation-duration:6s;animation-iteration-count:infinite}
+  [data-theme=anime][data-ambient=true] .hero-art img {animation:still-cut 1.5s var(--ease-atelier)}
+}
+@media(max-width:1000px) {
+  [data-theme=anime] .feature-copy {margin-left:var(--gutter);max-width:52vw}
+  [data-theme=anime] .feature h1 {font-size:5.9vw}
+  [data-theme=anime] .frontispiece figcaption {grid-template-columns:1fr auto;gap:4px}
+  [data-theme=anime] .frontispiece figcaption>span {display:none}
+  .film-line {gap:9px;justify-self:start;text-align:left}
+  .film-line span {font-size:16px}
+}
+@media(max-width:760px) {
+  [data-swatch=anime] .room-art {aspect-ratio:2.5}
+  [data-swatch=anime] .room-art strong {font-size:22px;padding:10px 14px}
+  [data-theme=anime] .home>.feature {--scene-height:clamp(450px,65svh,600px)}
+  [data-theme=anime] .feature-copy {align-self:start;max-width:none;margin:0;padding:clamp(30px,5svh,58px) var(--gutter) 0;height:100%;position:relative}
+  [data-theme=anime] .feature-copy .lesson-kicker {letter-spacing:.05em;font-size:12px}
+  [data-theme=anime] .feature h1 {font-size:clamp(36px,10vw,59px);margin:19px 0 0 -.04em;letter-spacing:.07em}
+  [data-theme=anime] .feature h1 span+span {font-size:1.24em;letter-spacing:.1em;margin-top:3px}
+  [data-theme=anime] .feature-copy>p {position:absolute;bottom:82px;max-width:70%;font-size:14px;line-height:1.7;letter-spacing:.02em}
+  [data-theme=anime] .feature-buttons {margin:0;position:absolute;bottom:22px;gap:18px}
+  [data-theme=anime] .feature-buttons .primary-action {gap:17px;font-size:14px;padding:11px 18px}
+  [data-theme=anime] .feature-buttons .text-link {font-size:14px}
+  [data-theme=anime] .frontispiece {--horizon:69%}
+  [data-theme=anime] .frontispiece .hero-art::after {
+    background:linear-gradient(0deg,#041d3cf5,transparent 35%),linear-gradient(142deg,#092b56d1 0%,#092b5677 32%,transparent 64%);
+  }
+  [data-theme=anime] .art-open {bottom:24px;right:var(--gutter);font-size:0;gap:0;padding:12px}
+  [data-theme=anime] .art-open svg {width:19px;height:19px}
+  [data-theme=anime] .frontispiece figcaption {grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:8px 0;min-height:78px}
+  .film-line {display:grid;grid-template-columns:18px 1fr;gap:2px 8px;max-width:100%}
+  .film-line span {font-size:14px;letter-spacing:0;line-height:1.5}
+  .film-line small {grid-column:2;padding:0;border:0;font-size:12px}
+  [data-theme=anime] .art-controls {gap:1px}
+  [data-theme=anime] .art-controls button {min-width:36px}
+}
+@media(max-width:430px) {
+  [data-theme=anime] .art-controls .art-index-trigger span {display:none}
+  [data-theme=anime] .art-controls .art-index-trigger svg {width:17px}
+}
+@media(max-width:355px) {
+  [data-theme=anime] .feature-buttons {gap:12px}
+  [data-theme=anime] .feature-buttons .primary-action {gap:10px;padding-inline:13px}
+}
+@media(max-height:790px) and (min-width:761px) {
+  .theme-gallery .room-samples {gap:12px 16px;padding-top:16px}
+  .theme-gallery .room-art {max-height:17vh}
+  .theme-gallery .room-art strong {padding-block:8px;font-size:24px}
+  .theme-gallery .room-controls {padding-block:8px}
+}

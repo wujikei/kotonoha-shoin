@@ -44,7 +44,7 @@ export function emptyProfile(): StudyProfile {
     conjugationSolved: 0, shadowingRecorded: 0, passagesRead: [],
     fsrsCards: {}, customVocabIds: [], mistakes: {},
     ritualOrder: [...defaultOrder],
-    lessons: [], listeningBest: {}, currentLesson: 1, lessonSteps: {}, savedWords: {},
+    lessons: [], listeningBest: {}, currentLesson: 1, lessonSteps: {}, wordLessons: [], savedWords: {},
     favorites: [], atlasPins: [], atlasLines: [], atlasReplies: [], atlasVoices: [], echoes: [], lastBook: '', bookPages: {}, bookmarks: {}, readerSize: 21, vertical: false,
   };
 }
@@ -59,7 +59,7 @@ export function readProfile(raw: string): StudyProfile {
   if (!record(data) || !record(data.fsrsCards) || !Array.isArray(data.kanaMastered) || !Array.isArray(data.stampedDates)) throw Error('无效的学习记录');
   const p: StudyProfile = { ...emptyProfile(), ...data };
   if (
-    !['washi', 'glass', 'ukiyo', 'yozakura'].includes(p.theme) ||
+    !['washi', 'glass', 'ukiyo', 'yozakura', 'anime'].includes(p.theme) ||
     !['all', 'unknown', 'hover', 'none'].includes(p.furiganaMode) ||
     !record(p.covers) || !Object.values(p.covers).every(v => typeof v === 'string') ||
     ![p.vertical,p.ambient,p.soundEnabled].every(v=>typeof v==='boolean') ||
@@ -73,7 +73,7 @@ export function readProfile(raw: string): StudyProfile {
     !Number.isFinite(p.desiredRetention) || p.desiredRetention <= 0 || p.desiredRetention >= 1 ||
     ![p.kanaMastered, p.contrastSets, p.customVocabIds, p.stampedDates, p.favorites, p.atlasPins, p.atlasLines, p.atlasReplies, p.atlasVoices, p.passagesRead, p.ritualOrder].every(
       a => Array.isArray(a) && a.every(x => typeof x === 'string')
-    ) || ![p.lessons,p.echoes].every(a=>Array.isArray(a) && a.every(n=>integer(n) && n>=1 && n<=syllabus.length)) ||
+    ) || ![p.lessons,p.echoes,p.wordLessons].every(a=>Array.isArray(a) && a.every(n=>integer(n) && n>=1 && n<=syllabus.length)) ||
     ![...p.atlasPins,...p.atlasLines,...p.atlasReplies].every(k => /^\d{5}$/.test(k)) ||
     !p.atlasVoices.every(k => /^\d{5}:[01]$/.test(k)) ||
     !p.stampedDates.every(date) ||
@@ -89,6 +89,7 @@ export function readProfile(raw: string): StudyProfile {
   ) throw Error('学习记录的字段不完整');
   if (data.todaySeconds === undefined) p.todaySeconds = p.todayMinutes * 60;
   p.lessons = [...new Set(p.lessons)];
+  p.wordLessons = [...new Set(p.wordLessons)];
   p.echoes = [...new Set(p.echoes)];
   p.atlasLines = [...new Set(p.atlasLines)];
   p.atlasReplies = [...new Set(p.atlasReplies)];

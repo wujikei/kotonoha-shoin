@@ -196,8 +196,11 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
         return { ...attendance(p), mistakes, xp: p.xp + (correct ? 25 : 5) };
       });
     },
-    setLesson: (lesson, step) => setProfile(p => p.currentLesson === lesson && p.lessonSteps[lesson] === step ? p : {
-      ...p, currentLesson: lesson, lessonSteps: { ...p.lessonSteps, [lesson]: step },
+    setLesson: (lesson, step, studiedWords) => setProfile(p => {
+      const learned = studiedWords && !p.wordLessons.includes(lesson);
+      if (p.currentLesson === lesson && p.lessonSteps[lesson] === step && !learned) return p;
+      return { ...p, currentLesson: lesson, lessonSteps: { ...p.lessonSteps, [lesson]: step },
+        wordLessons: learned ? [...p.wordLessons, lesson] : p.wordLessons };
     }),
     markContrast: group => setProfile(p => p.contrastSets.includes(group) ? p : {
       ...attendance(p), contrastSets: [...p.contrastSets, group],

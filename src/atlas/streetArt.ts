@@ -7,6 +7,10 @@ type Ink={
   avenue:string; main:string; lane:string; foot:string; rail:string; edge:string; shadow:string;
 };
 const prints:Record<ThemeId,Ink>={
+  anime:{
+    roof:'#fff5e8',shrine:'#e75a41',civic:'#789dd5',water:'#55b9de',park:'#a8d694',forest:'#4a9682',sand:'#ffda95',
+    avenue:'#dc8166',main:'#ffe0a3',lane:'#fffefa',foot:'#507683',rail:'#37548c',edge:'#536e89',shadow:'#1f3f72',
+  },
   washi:{
     roof:'#fdf4e2',shrine:'#ce5843',civic:'#77a2a6',water:'#74b4be',park:'#91b676',forest:'#658c65',sand:'#f6d696',
     avenue:'#cc8453',main:'#ffe6ac',lane:'#fffbe5',foot:'#6e765e',rail:'#5a6267',edge:'#8b8067',shadow:'#31333b',

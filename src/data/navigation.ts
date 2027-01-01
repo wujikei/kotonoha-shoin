@@ -11,14 +11,16 @@ export const studios = [
 
 const choices = [...studios, { id:'reading', title:'分级短文', ja:'読み物', text:'读一篇日常小故事', print:152477 }] as const;
 const key = (id: string) => 'ritual-' + (id === 'morphology' ? 'conjugation' : id);
-const plates: Record<Exclude<ThemeId,'washi'>,number[]> = {
+const plates: Record<Exclude<ThemeId,'washi'>,(number|string)[]> = {
+  anime: ['haru','kissaten','ame','ao','aki','yuu','otogi'],
   ukiyo: [111654,152477,103244,97307,111658,118800,103266],
   yozakura: [152491,103360,103356,121618,152490,156858,147411],
   glass: [106968,97307,103266,111643,152477,103244,152497],
 };
+export const scenePath = (name:number|string) => typeof name==='number' ? '/prints/'+name+'.jpg' : '/themes/'+name+'.png';
 export function plate(theme:ThemeId, id:string) {
   const index = choices.findIndex(s=>s.id===id);
-  return theme==='washi' ? choices[index].print : plates[theme][index];
+  return scenePath(theme==='washi' ? choices[index].print : plates[theme][index]);
 }
 export const defaultOrder = choices.map(studio => key(studio.id));
 export function practiceOrder(order: string[]) {

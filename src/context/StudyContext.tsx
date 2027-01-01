@@ -27,7 +27,7 @@ export interface StudyContextValue {
   exportProfileJSON: () => string;
   importProfileJSON: (raw: string) => boolean;
   resetProfile: () => void;
-  setLesson: (lesson: number, step: number) => void;
+  setLesson: (lesson: number, step: number, studiedWords: boolean) => void;
   markContrast: (group: string) => void;
   markEcho: (lesson:number) => void;
   recordListening: (chapter: number, score: number) => void;

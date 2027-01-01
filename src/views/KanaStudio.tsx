@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 import { DAKUON_ROWS, SEION_KANA, SURVIVAL_PHRASES, YOON_ROWS } from '../data/kanaData';
 import { getRoute, go } from '../data/navigation';
@@ -12,9 +12,11 @@ import { kanaPairs, pairName } from '../data/kanaPairs';
 import { KanaPairDesk } from './KanaPairDesk';
 import { WritingPad } from '../components/japanese/WritingPad';
 import { StudioHeading } from '../components/ui/StudyTools';
+import { Dialog } from '../components/ui/Dialog';
 import type { KanaChar, MorphemeToken } from '../types';
 import '../styles/kana.css';
 
+const RowWords = lazy(()=>import('./LessonWords').then(m=>({default:m.LessonWords})));
 const tabs = { basic:'清音', variants:'浊音与拗音', pairs:'形近字', quiz:'听音选字', phrases:'旅行日语' };
 type Script = 'hiragana' | 'katakana';
 const main = SEION_KANA;
@@ -40,6 +42,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   const [selected,select] = useState(main.find(k => k.romaji === getRoute().rest[0]) ?? main[0]);
   const [expanded,toggle] = useState(!getRoute().rest[0]);
   const [roman,showRoman] = useState(true);
+  const [rowWords,showWords] = useState(false);
   const detail = useRef<HTMLElement>(null);
   const { sampleWord:sample, hiragana:hira } = selected;
   const char = selected[script];
@@ -125,11 +128,17 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
         {hira !== 'を' && <PitchAccentView pitch={sample.pitch} compact showParticle={hira !== 'し'} />}
       </div>
       <div className="button-row">
+        <button className="text-link kana-row-words" onClick={()=>{stopJapaneseSpeech();showWords(true);}}>用这行读词</button>
         <button className="text-link" disabled={saved} onClick={() => enqueueCardToFSRS(wordKey,{
           word:sample.word, reading:sample.reading, meaning:sample.meaning, example:'', translation:'',
         })}>{saved ? <><Check />已加入复习</> : '把例词加入复习'}</button>
         <a className="text-link" href={'#learn/' + lesson}>第 {lesson} 课<ArrowRight /></a>
       </div>
+      {rowWords&&<Dialog title={'第 '+lesson+' 课 · 从「'+hira+'」读起'} className="word-dialog" close={()=>showWords(false)}>
+        <Suspense fallback={<div className="loading-paper">正在打开本行词语…</div>}>
+          <RowWords number={lesson} compact focusKana={hira}/>
+        </Suspense>
+      </Dialog>}
       <a className="lexicon-credit" href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer">笔顺 · KanjiVG / Ulrich Apel · CC BY-SA 3.0</a>
     </section>
   </div>;

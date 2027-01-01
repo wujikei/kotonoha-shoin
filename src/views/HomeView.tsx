@@ -50,7 +50,7 @@ export function HomeView() {
       </div>
       <div className="exercise-row">
         {practiceOrder(profile.ritualOrder).slice(0, 3).map(s => <a className="exercise" key={s.id} href={'#' + s.path}>
-          <div className="print-window"><img src={'/prints/' + plate(profile.theme,s.id) + '.jpg'} loading="lazy" alt="" /></div>
+          <div className="print-window"><img src={plate(profile.theme,s.id)} loading="lazy" fetchPriority="low" decoding="async" alt="" /></div>
           <span><strong>{s.title}</strong>
             <small>{s.id === 'fsrs' && due ? '有 ' + due + ' 个词等你复习' : s.text}</small>
           </span>

@@ -53,7 +53,7 @@ export function PracticeIndex() {
     <header className="section-title"><h1>练习室</h1><span lang="ja">練習帳</span></header>
     <div className="studio-posters">
       {studios.map(s => <a key={s.id} href={'#' + s.id} onMouseEnter={() => prefetch(s.id)}>
-        <div className="print-window"><img src={'/prints/' + plate(profile.theme,s.id) + '.jpg'} alt="" /></div>
+        <div className="print-window"><img src={plate(profile.theme,s.id)} alt="" /></div>
         <div><h2>{s.title}</h2><p>{s.text}</p></div>
       </a>)}
     </div>

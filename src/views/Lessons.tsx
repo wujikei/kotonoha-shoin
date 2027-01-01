@@ -2,6 +2,7 @@ import { lazy, useLayoutEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Headphones, BookOpen } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
+import { scenePath } from '../data/navigation';
 import { LessonDesk } from './LessonDesk';
 import { ListeningDesk } from './ListeningDesk';
 import '../styles/lessons.css';
@@ -9,6 +10,7 @@ import '../styles/lessons.css';
 const Echo = lazy(()=>import('./Echo'));
 
 const covers = {
+  anime: ['ao','haru','yuu','ame','kissaten','aki','aoiro','otogi'],
   washi: [154158,154155,154138,154134,154180,154162,154145,154172],
   ukiyo: [111654,111658,103244,152477,126087,120228,118800,125879],
   yozakura: [152491,154136,103356,154132,154144,121618,154182,154189],
@@ -60,7 +62,7 @@ export function Lessons({ route }: { route: string[] }) {
     <div className="syllabus">
       <section key={chapter}>
         <div className="chapter-cover">
-          <img src={'/prints/' + covers[profile.theme][chapter-1] + '.jpg'} alt=""/>
+          <img src={scenePath(covers[profile.theme][chapter-1])} alt=""/>
           <h2>{group.title}</h2><p lang="ja">{group.ja}</p>
           <span>{goals[chapter-1]}</span>
         </div>

@@ -37,3 +37,15 @@ for face,name,glyphs in [('sans-sc','imprint',ui),('serif-sc','titles',heads)]:
     assert glyphs <= set(TTFont(path).getBestCmap()), glyphs-set(TTFont(path).getBestCmap())
     lines = (src/(face+'-ofl.txt')).read_text('utf-8').splitlines()
     (out/(name+'-OFL.txt')).write_text('\n'.join(line.rstrip() for line in lines)+'\n','utf-8',newline='\n')
+
+cinema = 'はじめてのきょう日本語。言葉書院二次元夏坂道夕暮一頁雨上がり駅図画海空雲光'
+font = TTFont(src/'jp.ttf',recalcTimestamp=False)
+sub = subset.Subsetter()
+sub.populate(text=cinema)
+sub.subset(font)
+font = instantiateVariableFont(font,{'wght':440},inplace=True)
+font.flavor = 'woff2'
+font.save(out/'cinema.woff2')
+assert set(map(ord,cinema)) <= set(font.getBestCmap())
+lines = (src/'jp-ofl.txt').read_text('utf-8').splitlines()
+(out/'cinema-OFL.txt').write_text('\n'.join(line.rstrip() for line in lines)+'\n','utf-8',newline='\n')

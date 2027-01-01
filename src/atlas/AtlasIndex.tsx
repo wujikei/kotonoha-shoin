@@ -9,6 +9,7 @@ import { currentRead, type Term } from './field';
 
 const covers={
   washi:['22','2613'],ukiyo:['22','47'],glass:['26','2549'],yozakura:['01','1074'],
+  anime:['37','1800'],
 };
 const distinct=[['06323','24343'],['30362','40544'],['01644','20481']];
 

@@ -36,7 +36,9 @@
 .kana-example button svg {width:17px;height:17px;color:var(--accent-primary)}
 .kana-example b {font:600 23px var(--font-display)}
 .kana-example .pitch-accent {margin-left:auto}
-.kana-selected .button-row {justify-content:space-between}
+.kana-selected .button-row {justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.kana-selected .button-row .text-link {min-height:42px}
+.kana-row-words {color:var(--accent-primary)}
 .variant-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-right:1px solid var(--border-hairline);border-top:1px solid var(--border-hairline)}
 .variant-grid.trios {grid-template-columns:repeat(3,minmax(0,1fr))}
 .variant-grid button {min-height:80px}

@@ -13,10 +13,11 @@ import { shuffle } from '../lib/quiz';
 import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { lessonData, type Lesson } from '../data/lessonData';
 import { LessonPlate } from './LessonPlate';
+import { LessonWords } from './LessonWords';
 import { SEION_KANA } from '../data/kanaData';
 
 const BrushRoom=lazy(()=>import('../components/japanese/BrushRoom').then(m=>({default:m.BrushRoom})));
-const names = ['认一认', '跟着读', '辨一辨', '选一选', '排一排'];
+const names = ['认一认', '学词语', '跟着读', '辨一辨', '选一选', '排一排'];
 
 function WriteKana({char,paths,romaji,kata}:{char:string;paths:string[];romaji:string;kata:string}){
   const [open,show]=useState(false);
@@ -211,24 +212,29 @@ function Assemble({ lesson, pass }: { lesson: Lesson; pass: () => void }) {
 export function LessonDesk({ number }: { number: number }) {
   const { profile, setLesson, finishLesson } = useStudy();
   const lesson = lessonData[number - 1];
+  // Keep the five stored checkpoints: older learners visit the word sheet before resuming their exact question.
   const [step, move] = useState(Math.min(4, profile.lessonSteps[number] ?? 0));
+  const [words, showWords] = useState(step > 0 && !profile.wordLessons.includes(number));
+  const [peek, setPeek] = useState(false);
+  const stage = words ? 1 : step ? step+1 : 0;
   const [passed, setPassed] = useState(false);
   const [title] = syllabus[number - 1];
   const chapter = chapterOf(number);
   const chapterDone = !modules[chapter] || modules[chapter].start === number + 1;
   const next = syllabus[number] ? number + 1 : 1;
-  const needsAnswer = step >= 2;
+  const needsAnswer = !words && step >= 2;
   const remember = useEffectEvent(setLesson);
   useEffect(() => {
-    if (step < 5) remember(number, step);
+    if (step < 5) remember(number, step, step > 0 && !words);
     window.scrollTo({ top: 0, behavior: 'instant' });
     return stopJapaneseSpeech;
-  }, [step, number]);
+  }, [step, words, number]);
   const pass = () => { playTactileSound('correct', profile.soundEnabled); setPassed(true); };
-  const update = (n: number) => {
-    if (n === 5) finishLesson(number, next);
+  const update = (index: number) => {
+    if (index === names.length) finishLesson(number, next);
     setPassed(false);
-    move(n);
+    showWords(index === 1);
+    move(index < 2 ? index : index-1);
   };
   return <div className="content-rail lesson-desk">
     <div className="desk-bar">
@@ -239,15 +245,19 @@ export function LessonDesk({ number }: { number: number }) {
       <header>
         <div className="lesson-kicker"><i />第 {number} 课</div>
         <h1>{title}</h1>
-        <ol>{names.map((name,i) => <li key={name}><button disabled={step <= i} aria-current={step === i ? 'step' : undefined}
-          onClick={() => update(i)}><span>{step > i ? <Check /> : i + 1}</span>{name}</button></li>)}</ol>
+        <ol>{names.map((name,i) => <li key={name}><button disabled={stage <= i} aria-current={stage === i ? 'step' : undefined}
+          onClick={() => update(i)}><span>{stage > i ? <Check /> : i + 1}</span>{name}</button></li>)}</ol>
       </header>
       <section className="lesson-sheet">
-        <div key={step} className="lesson-stage">
+        <div key={stage} className="lesson-stage">
           {step === 0 && <StudyTiles lesson={lesson} number={number} />}
-          {step === 1 && <Model lesson={lesson} number={number} />}
-          {(step === 2 || step === 3) && <Question quiz={lesson.quiz[step - 2]} pass={pass} />}
-          {step === 4 && <Assemble lesson={lesson} pass={pass} />}
+          {words && <LessonWords number={number}/>}
+          {stage === 2 && <Model lesson={lesson} number={number} />}
+          {(stage === 3 || stage === 4) && <Question quiz={lesson.quiz[step - 2]} pass={pass} />}
+          {stage === 5 && <Assemble lesson={lesson} pass={pass} />}
+          {needsAnswer && step<5 && <button className="text-link word-lookup" aria-haspopup="dialog"
+            onClick={()=>setPeek(true)}><BookOpen/>翻看本课词语</button>}
+          {peek && <Dialog title="本课词语" className="word-dialog" close={()=>setPeek(false)}><LessonWords number={number} compact/></Dialog>}
           {step === 5 && <div className="course-done">
             <div className="hanko-seal">済</div>
             <h2>第 {number} 课完成</h2>
@@ -263,10 +273,10 @@ export function LessonDesk({ number }: { number: number }) {
           </div>}
         </div>
         {step < 5 && <div className="lesson-actions" role="group" aria-label="课内导航">
-          {step ? <button className="text-link" onClick={() => update(step - 1)}><ArrowLeft />上一步</button>
-            : <span>第 {step + 1} / 5 步</span>}
+          {stage ? <button className="text-link" onClick={() => update(stage - 1)}><ArrowLeft />上一步</button>
+            : <span>第 1 / {names.length} 步</span>}
           <button className="primary-action" disabled={needsAnswer && !passed}
-            onClick={() => update(step + 1)}>{step === 4 ? '完成本课' : '下一步'}<ArrowRight /></button>
+            onClick={() => update(words ? step+1 : stage+1)}>{stage === 5 ? '完成本课' : words&&step>1 ? '回到'+names[step+1] : '下一步'}<ArrowRight /></button>
         </div>}
       </section>
     </div>

@@ -59,6 +59,21 @@
   --accent-cool:#344888;
   --radius-card:12px;
 }
+[data-theme=anime] {
+  --bg-canvas:#f6fbff;
+  --bg-surface:#f4f9fe;
+  --bg-elevated:#fff;
+  --bg-subtle:#e4f1fa;
+  --bg-inverse:#123761;
+  --ink-primary:#122f52;
+  --ink-secondary:#345777;
+  --ink-muted:#516b85;
+  --ink-inverse:#fff;
+  --accent-primary:#175ea3;
+  --accent-secondary:#af4032;
+  --accent-cool:#146572;
+  --font-display:Kaisei,var(--font-serif-jp);
+}
 [data-theme=yozakura] {
   color-scheme:dark;
   --bg-canvas:#0d151f;
@@ -179,6 +194,15 @@ a:hover .print-window img,button.print-window:hover img {transform:scale(1.045)}
 .preferences {padding:0 28px 28px}
 .preferences h3 {font-weight:600;margin:24px 0 12px}
 .preferences p {font-size:13px;color:var(--ink-secondary);margin:12px 0 20px}
+.voice-picker {border-top:1px solid var(--border-hairline);margin-block:20px 24px;padding-top:1px}
+.voice-picker:first-child {margin:0;border:0}
+.voice-picker p {font-size:14px;color:var(--ink-secondary);line-height:1.8;margin-block:12px}
+.voice-picker .choices {display:flex;flex-wrap:wrap;gap:8px}
+.voice-picker .choices button {flex:1 0 auto;min-height:44px;border:1px solid var(--border-hairline)}
+.voice-picker .choices button:first-child:not(:disabled) {background:var(--accent-primary);color:var(--ink-inverse);border-color:transparent}
+.voice-picker .choices button:first-child:not(:disabled):hover {filter:brightness(.9)}
+.voice-download {display:flex;gap:16px;align-items:center;font-variant-numeric:tabular-nums;margin-top:12px;font-size:14px;color:var(--accent-primary)}
+.voice-download progress {flex:1;min-width:0;height:6px;accent-color:var(--accent-primary)}
 @keyframes appear {from{opacity:0}}
 @keyframes arrive {from{opacity:.3;transform:translateY(9px)}}
 @media (max-width:1080px) {

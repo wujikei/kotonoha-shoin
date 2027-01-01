@@ -3,6 +3,7 @@
 @import "./styles/base.css";
 @import "./styles/home.css";
 @import "./styles/exhibitions.css";
+@import "./styles/anime.css";
 
 /* Typography Helpers */
 .font-display {

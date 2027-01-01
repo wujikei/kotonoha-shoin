@@ -1,10 +1,27 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type PointerEvent, type TouchEvent } from 'react';
-import { ArrowLeft, ArrowRight, Expand, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Expand, LayoutGrid, Square, Volume2 } from 'lucide-react';
 import { exhibition, plateSizes, plateURL } from '../../data/gallery';
-import { stopJapaneseSpeech } from '../../lib/audio';
+import { speakJapanese, stopJapaneseSpeech } from '../../lib/audio';
 import { useStudy } from '../../context/StudyContext';
 
 const PictureRoom = lazy(() => import('./PictureRoom'));
+
+function SpokenCaption({line:[jp,zh]}:{line:[string,string,string?]}) {
+  const [playing,play]=useState(false);
+  const [meaning,show]=useState(false);
+  useEffect(()=>stopJapaneseSpeech,[]);
+  function listen(){
+    if(playing)return stopJapaneseSpeech();
+    const finish=()=>play(false);
+    show(true);
+    speakJapanese(jp,{onEnd:finish,onError:finish,onCancel:finish});
+    play(true);
+  }
+  return <button className="film-line" onClick={listen} aria-label={(playing?'停止':'听一句')+'：'+jp}>
+    {playing?<Square/>:<Volume2/>}<span lang="ja">{jp}</span>
+    <small aria-live="polite">{meaning?zh:'听一句'}</small>
+  </button>;
+}
 
 function refraction(e:PointerEvent<HTMLButtonElement>, focus=50) {
   const lens = e.currentTarget.querySelector<HTMLElement>('.glass-lens');
@@ -75,16 +92,18 @@ export function ArtLesson() {
     <button className="print-window hero-art" aria-label={'看画学词：' + item.name} {...swipe}
       onPointerMove={profile.theme==='glass' && profile.ambient ? e=>refraction(e,item.focus) : undefined}
       onClick={() => show('study')}>
-      <img key={item.id} src={plateURL(item)} srcSet={plateSizes(item)}
-        sizes={profile.theme==='yozakura'?'100vw':'(max-width: 760px) 92vw, min(54vw, 880px)'}
+      <img src={plateURL(item)} srcSet={plateSizes(item)} decoding="async"
+        sizes={profile.theme==='yozakura'||profile.theme==='anime'?'100vw':'(max-width: 760px) 92vw, min(54vw, 880px)'}
         style={item.focus ? { objectPosition:'50% '+item.focus+'%' } : undefined}
         alt={item.alt} fetchPriority="high" />
       {profile.ambient && item.id==='sakura' && <span className="petals" aria-hidden="true"><i/><i/><i/><i/><i/><i/></span>}
       {profile.ambient && profile.theme==='glass' && <span key={'lens'+item.id} aria-hidden="true" className="glass-lens"/>}
+      {profile.ambient && profile.theme==='anime' && <span className="sun-motes" aria-hidden="true"><i/><i/><i/><i/><i/></span>}
       <span className="art-open"><Expand />看画学词</span>
     </button>
     <figcaption>
       <span lang="ja">{item.artist}<i> / </i>{item.name}</span>
+      {profile.theme==='anime'&&<SpokenCaption key={item.id} line={item.examples[0]}/>}
       {controls}
     </figcaption>
     {view && <Suspense fallback={null}>

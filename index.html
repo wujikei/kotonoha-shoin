@@ -13,10 +13,10 @@
       try {
         const {theme:t,covers} = JSON.parse(localStorage.getItem('kotonoha_atelier_profile_v1') || '{}');
         customCover = !!covers?.[t];
-        if (['washi','glass','ukiyo','yozakura'].includes(t)) document.documentElement.dataset.theme = t;
+        if (['washi','glass','ukiyo','yozakura','anime'].includes(t)) document.documentElement.dataset.theme = t;
       } catch {}
       const firstFont = document.createElement('link');
-      const faces = { washi:'shu', ukiyo:'kaisei', glass:'zen', yozakura:'nocturne' };
+      const faces = { washi:'shu', ukiyo:'kaisei', glass:'zen', yozakura:'nocturne', anime:'cinema' };
       firstFont.rel = 'preload'; firstFont.as = 'font'; firstFont.crossOrigin = 'anonymous';
       firstFont.href = '/fonts/' + faces[document.documentElement.dataset.theme] + '.woff2';
       document.head.append(firstFont);
@@ -64,7 +64,7 @@
           l.imageSrcset = '/prints/111652.jpg 900w, /prints/111652-print.jpg 3400w';
           l.imageSizes = '(max-width: 760px) 92vw, min(54vw, 880px)';
         } else {
-          l.href = theme === 'yozakura' ? '/themes/yozakura.png' : '/images/hero-' + theme + '.jpg';
+          l.href = theme === 'anime' ? '/themes/ao.png' : theme === 'yozakura' ? '/themes/yozakura.png' : '/images/hero-' + theme + '.jpg';
         }
         document.head.append(l);
       }
