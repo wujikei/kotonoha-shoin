@@ -7,6 +7,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>言の葉・書院 | 日语学习与原文阅读</title>
     <script>
+      const published = document.querySelector('meta[name="shoin-edition"]')?.content;
+      async function checkEdition() {
+        if (!published || !navigator.onLine) return;
+        const url = new URL(location.href);
+        try {
+          const response = await fetch('/edition.txt?' + Date.now(), {cache:'no-store'});
+          if (!response.ok || location.href !== url.href) return;
+          const latest = (await response.text()).trim();
+          if (!/^[a-f0-9]{40}$/.test(latest) || published === latest ||
+              url.searchParams.get('edition') === latest || location.href !== url.href) return;
+          url.searchParams.set('edition',latest);
+          location.replace(url);
+        } catch {}
+      }
+      addEventListener('error', event => {
+        const el = event.target;
+        if (!(el instanceof HTMLScriptElement && el.type === 'module' && el.src)) return;
+        const retry = document.getElementById('reopen');
+        if (retry) retry.hidden = false;
+        checkEdition();
+      }, true);
       let customCover = false;
       try {
         const {theme:t,covers} = JSON.parse(localStorage.getItem('kotonoha_atelier_profile_v1') || '{}');
@@ -91,7 +112,12 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="reopen" class="loading-paper" hidden>
+        <p>暂时没能打开书院。</p>
+        <button class="button-outline" onclick="location.reload()">重新打开这一页</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

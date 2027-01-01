@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { BookOpen, Bookmark, Map as AtlasIcon, CheckCheck, House, Layers3, Search, SlidersHorizontal } from 'lucide-react';
 import { StudyProvider } from './context/StudyProvider';
 import { useStudy } from './context/StudyContext';
@@ -43,7 +43,27 @@ const mobile = [
   ['reading', '阅读', BookOpen], ['atlas', '风土', AtlasIcon], ['vault', '记录', Bookmark],
 ] as const;
 
-function prefetch(section: NavSection) {
+declare function checkEdition(): Promise<void>;
+
+class PageBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
+  state = {failed: false};
+
+  static getDerivedStateFromError() { return {failed: true}; }
+
+  componentDidCatch(error: Error) {
+    if (/import|module|preload/i.test(error?.message)) void checkEdition();
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="loading-paper" role="alert">
+      <p>这一页暂时没能打开。</p>
+      <button className="button-outline" onClick={()=>location.reload()}>重新打开这一页</button>
+    </div>;
+  }
+}
+
+function prefetch(section: NavSection | 'search') {
   if (section in loaders) loaders[section as keyof typeof loaders]().catch(() => {});
 }
 
@@ -151,14 +171,14 @@ function Shell() {
         <div className="top-actions">
           <GalleryTrigger open={()=>setPanel('gallery')} />
           <button className="icon-button" title="搜索（Ctrl + K）" aria-label="搜索"
-            onMouseEnter={loaders.search} onClick={() => setPanel('search')}><Search /></button>
+            onMouseEnter={() => prefetch('search')} onClick={() => setPanel('search')}><Search /></button>
           <button className="icon-button" title="主题、注音与声音" aria-label="显示与声音"
             onClick={() => setPanel('settings')}><SlidersHorizontal /></button>
         </div>
       </div>
     </header>
     <main tabIndex={-1} id="main" key={page}>
-      <Suspense fallback={<div className="loading-paper" role="status">正在打开{sections[section]}…</div>}>
+      <PageBoundary><Suspense fallback={<div className="loading-paper" role="status">正在打开{sections[section]}…</div>}>
         <div className={inStudio || section === 'vault' ? 'content-rail studio-view section-pad' : 'route-body'}>
           {inStudio && <nav className="studio-nav" aria-label="练习室">
             {studios.map(s => <a key={s.id} href={'#' + s.id} aria-current={section === s.id ? 'page' : undefined}
@@ -166,7 +186,7 @@ function Shell() {
           </nav>}
           <View {...route} />
         </div>
-      </Suspense>
+      </Suspense></PageBoundary>
     </main>
     <footer className="content-rail site-foot">
       <a href="#home" lang="ja">言の葉・書院</a>
@@ -182,7 +202,7 @@ function Shell() {
     <SpeechNotice />
     {panel === 'settings' && <Preferences close={close} gallery={()=>setPanel('gallery')} />}
     {panel === 'gallery' && <ThemeGallery close={close} />}
-    {panel === 'search' && <Suspense fallback={null}><SearchPanel close={close} /></Suspense>}
+    {panel === 'search' && <PageBoundary><Suspense fallback={null}><SearchPanel close={close} /></Suspense></PageBoundary>}
   </div>;
 }
 

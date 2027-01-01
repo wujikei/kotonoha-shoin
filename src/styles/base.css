@@ -148,7 +148,7 @@ input::-webkit-search-cancel-button {cursor:pointer}
 .site-foot {margin-top:78px;padding-block:28px;gap:32px;border-top:1px solid var(--border-hairline);font-size:13px;color:var(--ink-secondary)}
 .site-foot a:first-child {font:600 17px var(--font-display);margin-right:auto;letter-spacing:.1em}
 .site-foot a:hover,.text-link:hover,.button-outline:hover:not(:disabled) {color:var(--accent-primary)}
-.loading-paper {min-height:48vh;display:grid;place-content:center;color:var(--ink-muted);animation:appear .2s .2s backwards}
+.loading-paper:not([hidden]) {min-height:48vh;display:grid;place-content:center;gap:16px;text-align:center;color:var(--ink-muted);animation:appear .2s .2s backwards}
 .storage-warning {background:var(--accent-primary-soft);padding:12px 4vw;text-align:center}
 .section-pad {padding-top:clamp(32px,4vw,64px)}
 .section-title {gap:20px;align-items:baseline;margin-bottom:28px}
