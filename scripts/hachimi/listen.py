@@ -135,8 +135,16 @@ if __name__ == "__main__":
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--speed", type=int, default=100)
     parser.add_argument("--dictionary", type=Path)
+    parser.add_argument("--speaker", action="store_true")
     args = parser.parse_args()
     dictionary = json.loads(args.dictionary.read_bytes()) if args.dictionary else None
     listener = Listener("cpu" if args.cpu else "cuda")
     for f in args.folders:
         transcribe(listener, f, args.limit, args.batch, args.speed, dictionary)
+    if args.speaker:
+        del listener
+        if not args.cpu:
+            torch.cuda.empty_cache()
+        from samevoice import review
+
+        review(args.folders, args.cpu, args.limit, args.batch)

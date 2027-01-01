@@ -126,13 +126,22 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--bind", choices=VOLUMES)
+    p.add_argument("--retakes", type=Path, help="Append replacement blocks for these take IDs only")
     p.add_argument("--index", nargs="*", choices=VOLUMES)
     a = p.parse_args()
+    if a.retakes and not a.bind:
+        p.error("--retakes requires --bind")
     if a.bind:
         bank = read("reference/items")
         subset = {k: r for k, r in bank.items() if in_volume(k, r["reading"]) == a.bind}
         selection = read("reference/best-" + a.bind)
-        rows = assemble(subset, selection, a.bind, a.root / "public/diction" / a.bind)
+        rows = {}
+        if a.retakes:
+            rows = read("reference/index-" + a.bind)
+            if rows.keys() != {r["reading"] for r in subset.values()}:
+                raise ValueError("Word list changed; rebind the complete volume")
+            subset = {k: subset[k] for k in read_file(a.retakes)}
+        rows.update(assemble(subset, selection, a.bind, a.root / "public/diction" / a.bind))
         store(Path("reference"), "index-" + a.bind, rows)
     if a.index is not None:
         index(a.root, a.index)

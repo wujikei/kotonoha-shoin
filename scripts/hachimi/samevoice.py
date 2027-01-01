@@ -73,15 +73,9 @@ def compare(encoder, refs, directory, limit, batch):
 
 
 @torch.inference_mode()
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("folders", nargs="+")
-    p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--batch", type=int, default=24)
-    p.add_argument("--cpu", action="store_true")
-    a = p.parse_args()
+def review(folders, cpu=False, limit=0, batch=24):
     torch.set_num_threads(3)
-    encoder = load("cpu" if a.cpu else "cuda")
+    encoder = load("cpu" if cpu else "cuda")
     refs = torch.cat(
         [
             features(encoder, [f + ".wav"])
@@ -94,9 +88,14 @@ def main():
         ]
     )
     print("reference matrix", np.round((refs @ refs.T).cpu().numpy(), 2), flush=True)
-    for directory in a.folders:
-        compare(encoder, refs, directory, a.limit, a.batch)
+    for directory in folders:
+        compare(encoder, refs, directory, limit, batch)
 
 
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("folders", nargs="+")
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--batch", type=int, default=24)
+    p.add_argument("--cpu", action="store_true")
+    review(**vars(p.parse_args()))

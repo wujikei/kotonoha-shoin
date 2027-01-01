@@ -46,28 +46,35 @@ python choose.py --takes first --retake again --threshold 0.55 --mode alt
 
 在工作目录运行 `python lexicon.py --root ../.. --output reference`。除了普通词条，还有汉字、熟语、日中辨析和例句；先去掉与主录音重复的读音。索引保留原词形，实际读法见 `particles.json` 和 `examples.json`。同形词不要只靠语音识别猜读法。
 
-以「な行」的第一轮为例：
+可用 PowerShell 7 执行 `./bind-shelves.ps1 -Groups n -Python ./env/Scripts/python.exe` 依次录制、校听并复录。`-Groups` 接受按所需顺序串联的卷号。若想暂停，在工作目录创建 `shelf.stop`，当前命令结束后退出；移走这个标记再用原参数继续。若变更了录制参数或日文台本，请用新目录，不能把旧录音当作新结果。
+
+分步制作时，以「な行」的第一轮为例：
 
 ```sh
 python speak.py reference/words-n-short.json shelfn --offline --size 0.6B --batch 40 --decode 5 --capacity 176 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
 python speak.py reference/words-n-phrase.json shelfn --offline --size 0.6B --batch 26 --decode 4 --capacity 224 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
 python speak.py reference/words-n-long.json shelfn --offline --size 0.6B --batch 16 --decode 2 --capacity 316 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
-python listen.py --dictionary reference/items.json --batch 20 shelfn
-python proof.py n shelfn --out encore-n --threshold 0.57 --variant kata
+python listen.py --dictionary reference/items.json --speaker --batch 20 shelfn
+python proof.py n shelfn --speaker --out encore-n --threshold 0.57 --variant kata
 ```
 
 后续把 `words-n` 换成下表“输入”，将 `shelfn` 换成新目录并再次合成和校读，空分组可跳过。不要同时运行多轮 GPU 推理。最后一行的命令每次都更新 `reference/best-n.json`，分数越低越好。
 
 | 输入 → 目录 | 修改 | 选片命令 |
 | --- | --- | --- |
-| encore-n → utan | 引导 19，温度 0.77 | `python proof.py n shelfn utan --out mirror-n --threshold 0.88 --variant context` |
-| mirror-n → akin | 引导 20，温度 0.83 | `python proof.py n shelfn utan akin --out final-n --threshold 1.55 --variant head` |
-| final-n → main | 1.7B、引导 20，温度 0.74，三个长度的 batch/decode/capacity 用 8/4/202、6/3/272、5/2/364 | `python proof.py n shelfn utan akin main` |
+| encore-n → utan | 引导 19，温度 0.77 | `python proof.py n shelfn utan --speaker --out mirror-n --threshold 0.88 --variant context` |
+| mirror-n → akin | 引导 20，温度 0.83 | `python proof.py n shelfn utan akin --speaker --out final-n --threshold 1.55 --variant head` |
+| final-n → main | 1.7B、引导 20，温度 0.74，三个长度的 batch/decode/capacity 用 8/4/202、6/3/272、5/2/364 | `python proof.py n shelfn utan akin main --speaker` |
+
+`--speaker` 在双路识别之外核对四段音色参考和有声部分的音高分布。它把可疑词重新放入候选队列，不给成品升降调，也不保证读音一定正确。优先复听 `best-卷号.json` 最后一栏非零、或第三栏明显偏高的条目；同音异义词、短促的拟声词、连读和助词尤其需要人工核对。
 
 复听、补录后 `python bindery.py --root ../.. --bind n`。封卷按实际音频长度划分，不切开一个词，每个音频片段从完整 FLAC 文件头开始。封装后解码回 24 kHz、16 位单声道 PCM，对比所有采样值。制作其余各卷时分别用 a、k、s、t、h、m、r、x 代替 n；x 是例句。全部到齐后运行 `python bindery.py --root ../.. --index a k s t n h m r x`，逐条检查是否能落到一条已有录音。回到仓库根目录运行 `node scripts/media.mjs pack dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`，上传清单对应的新卷到 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1)，并单独核对服务器上的大小和 SHA-256。媒体与清单应先于依赖它们的网页发布。
 
+原卷已经上线时，可在 `--bind n` 后加 `--retakes reference/diff-n.json`（补录 ID 的 JSON 数组）。此时仅追加替换片段，旧版页面仍能按旧地址播放；必须保留原版 `reference/index-n.json` 和已发布的数据块。按上面的 `--index` 重建所有已完成卷的索引。
+
 ## 试听检查
 
+- `python scripts/verify-dictionary-media.py --decode`：不需要模型，逐片解码并核对 FLAC 内的原始 PCM 摘要、偏移、时长、索引版本。全卷装齐后加 `--complete` 检查词典每种读音的去向。
 - `node scripts/verify-data.cjs`：核对同音字、104 格与三张整表的 PCM、课程及选项、每个可点击的切词、全书段落及时间边界。
 - 启动站点后，安装 Python Playwright 和 Chromium，运行 `python scripts/verify-kana-audio.py`、`python scripts/verify-review-audio.py`。前者对比整表并检查打断、切换字形和失败重试，在线版比较解码后的 PCM 时还使用 ffmpeg。后者从学习记录打开摘词，检查是否真的播放对应的句子。
 - 读者自行导入的文字不会进入制作清单。手动制作单页录音的工具另见 `public/reading-voice/`、`src/lib/readingVoice.ts` 和[发布仓库](https://github.com/wujikei/wujikei.github.io)。普通点读不载入这个推理引擎。

@@ -8,6 +8,7 @@ from anchors import katakana
 from choose import entries, rank
 from lexicon import VOLUMES, in_volume, store
 from planning import read
+from timbre import penalty, profiles
 
 
 def prompt(row, mode):
@@ -20,13 +21,29 @@ def prompt(row, mode):
     return text + "。"
 
 
-def selection(items, names):
+def selection(items, names, speaker=False):
     chosen = {}
     for name in names:
+        if speaker:
+            voices = {k: sum(s) / len(s) for k, *s in entries(name, "voice") if k in items}
+            pitch = profiles(name, voices)
         for key, heard, phones, stats, target, scores in entries(name, "checks"):
             if key not in items or items[key]["target"] != target:
                 continue
             take = rank(target, name, scores, stats)
+            if speaker and take:
+                similarity = voices[key]
+                risk = penalty(target, similarity, pitch[key])
+                score, _, quality, *_ = take
+                take = (
+                    round(score + risk + 3 * (0.97 - similarity), 6),
+                    name,
+                    round(quality + risk, 5),
+                    scores,
+                    stats,
+                    round(similarity, 6),
+                    risk,
+                )
             if take and (key not in chosen or take < chosen[key]):
                 chosen[key] = take
     return chosen
@@ -59,7 +76,7 @@ def prepare(args):
     else:
         keys = {k for k, row in all_rows.items() if in_volume(k, row["reading"]) == args.volume}
     items = {k: all_rows[k] for k in sorted(keys)}
-    best = selection(items, args.takes)
+    best = selection(items, args.takes, args.speaker)
     report(items, best)
     folder = Path("reference")
     store(folder, "best-" + args.volume, best)
@@ -83,6 +100,7 @@ if __name__ == "__main__":
     p.add_argument("volume", choices=(*VOLUMES, "bench"))
     p.add_argument("takes", nargs="+")
     p.add_argument("--out")
+    p.add_argument("--speaker", action="store_true")
     p.add_argument("--threshold", type=float, default=0.55)
     p.add_argument("--variant", choices=("hira", "kata", "context", "head"), default="kata")
     prepare(p.parse_args())
