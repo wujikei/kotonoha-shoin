@@ -48,6 +48,10 @@ with sync_playwright() as p:
             page.get_by_role("button", name=label, exact=True).click()
         table = page.locator(".kana-grid button" if n == 46 else ".variant-grid button")
         expect(table).to_have_count(n)
+        title = "濁音" if n == 25 else label
+        page.wait_for_function(
+            "path => performance.getEntriesByType('resource').some(r=>r.name.endsWith(path) && r.responseEnd)",
+            arg="/voices/" + keys["五十音・" + title] + ".zip", timeout=60000)
         page.wait_for_load_state("networkidle", timeout=60000)
         for i in range(n):
             cell = table.nth(i)

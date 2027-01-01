@@ -174,8 +174,8 @@ export function speakJapanese(
   const controller = new AbortController();
   let objectURL = '';
   let finished = false;
-  let frame = 0;
-  // Excerpt boundaries run on the paint clock. A hidden tab could play past the requested line.
+  let cueTimer = 0;
+  // A hidden tab may throttle timers past the end of the requested line.
   const hide = () => { if (document.hidden) stopJapaneseSpeech(); };
   if (options.interval) document.addEventListener('visibilitychange', hide);
   const clearCues = () => {
@@ -183,7 +183,7 @@ export function speakJapanese(
     controller.abort();
     if (objectURL) URL.revokeObjectURL(objectURL);
     if (options.interval) document.removeEventListener('visibilitychange', hide);
-    cancelAnimationFrame(frame);
+    window.clearTimeout(cueTimer);
     cues?.mark(-1);
   };
   onCancel = () => { clearCues(); options.onCancel?.(); };
@@ -273,7 +273,12 @@ export function speakJapanese(
             previous = unit;
           }
         }
-        frame = requestAnimationFrame(tick);
+        // Reading the media clock again at each boundary accounts for buffering and slow playback.
+        const next = Math.min(cues?.starts.find(ms=>ms>time) ?? Infinity, interval?.[1] ?? Infinity);
+        if (Number.isFinite(next)) {
+          const wait = audio.paused ? 250 : (next-time) / audio.playbackRate;
+          cueTimer = window.setTimeout(tick, Math.max(10, wait));
+        }
       };
       tick();
     };

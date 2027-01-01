@@ -42,7 +42,7 @@
 .lesson-desk {max-width:1160px}
 .desk-bar {display:flex;align-items:center;justify-content:space-between;color:var(--ink-secondary);font-size:14px;margin:20px 0 40px}
 .desk-grid {display:grid;grid-template-columns:26% minmax(0,1fr);gap:6%;align-items:start}
-.desk-grid h1 {font:600 clamp(32px,2.7vw,44px)/1.4 var(--font-display);margin:14px 0 30px;letter-spacing:.04em}
+.desk-grid h1 {font:600 clamp(32px,2.7vw,44px)/1.4 var(--font-display);margin:14px 0 30px;letter-spacing:.04em;text-wrap:balance}
 .desk-grid ol {position:relative}
 .desk-grid ol::before {content:"";position:absolute;left:15px;top:23px;bottom:23px;width:1px;background:var(--border-hairline)}
 .desk-grid ol li button {position:relative;display:flex;align-items:center;gap:18px;width:100%;padding:11px 0;font-size:16px;letter-spacing:.04em}
@@ -118,6 +118,12 @@
 .mini-check button[data-result=right] {color:var(--accent-cool);background:color-mix(in srgb,var(--accent-cool) 9%,transparent);border-color:currentColor}
 .mini-check button[data-result=wrong] {color:var(--accent-primary);background:var(--accent-primary-soft);border-color:currentColor}
 .mini-check [role=status] {min-height:66px}
+.check-echo {display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px}
+.check-echo button {min-height:44px;max-width:100%;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 0;text-align:left}
+.check-echo svg {width:17px;flex:none;color:var(--accent-primary)}
+.check-echo b {font:600 20px/1.5 var(--font-display);overflow-wrap:anywhere}
+.check-echo small {color:var(--ink-secondary);font-size:13px}
+.check-echo button[aria-pressed=true] b {color:var(--accent-primary)}
 .puzzle-pieces,.tile-tray {display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:26px 0}
 .tile-tray {padding:20px 0;border-bottom:1px solid var(--border-hairline)}
 .tile-tray i {height:62px;width:62px;border-bottom:2px solid var(--border-strong);background:var(--bg-subtle)}
@@ -143,6 +149,7 @@
   .syllabus section a b {display:none}
   .syllabus section a svg {margin-left:auto}
   .desk-grid {grid-template-columns:24% minmax(0,1fr);gap:4%}
+  .desk-grid h1 {font-size:clamp(26px,3.6vw,32px)}
   .sound-tiles {gap:7px}
   .tile-notes {gap:18px}
   .model-sheet {gap:22px}
@@ -259,6 +266,11 @@
 .word-intro h2,.word-variations h3 {font:600 24px/1.35 var(--font-display);letter-spacing:.06em;margin-bottom:10px}
 .word-intro p {font-size:16px;line-height:1.85;color:var(--ink-secondary);text-wrap:pretty}
 .word-tools {display:flex;align-items:center;flex-wrap:wrap;gap:0 22px;padding-block:6px}
+.lesson-stage>.word-study .word-tools {
+  position:sticky;top:var(--bar);z-index:1;background:var(--bg-canvas)
+}
+.word-list li {scroll-margin-block:70px 86px}
+.word-dialog .word-list li {scroll-margin-block:88px 12px}
 .word-tools button {min-height:42px;font-size:14px}
 .word-tools button:last-child {margin-left:auto}
 .word-tools [aria-pressed=true] {color:var(--accent-primary);text-decoration:underline;text-underline-offset:5px}
@@ -271,6 +283,11 @@
 .word-sound svg,.word-variations svg,.word-save svg {width:18px;height:18px;flex-shrink:0;color:var(--accent-primary)}
 .word-sound b,.word-variations b {display:block;font:600 clamp(21px,3.7cqw,29px)/1.42 var(--font-display);letter-spacing:.03em;overflow-wrap:anywhere}
 .word-sound small,.word-variations small {display:block;font:500 15px/1.65 var(--font-sans-jp);letter-spacing:.035em;color:var(--ink-secondary);margin-top:3px}
+.word-sound small [data-now=true] {
+  color:var(--accent-primary);
+  text-decoration:underline 2px;
+  text-underline-offset:4px;
+}
 .word-note {padding:13px 0}
 .word-note strong {font-size:16px;font-weight:600}
 .word-note p,.word-variations span span {font-size:14px;line-height:1.72;color:var(--ink-secondary);margin-top:5px}

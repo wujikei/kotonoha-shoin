@@ -34,6 +34,8 @@ assert.deepEqual(Object.keys(writingHints).sort(),glyphs.sort());
 for(const k of SEION_KANA)assert(k.strokesHira.length&&k.strokesKata.length,k.hiragana);
 const {lessonData}=require('../src/data/lessonData.ts');
 const {wordPages}=require('../src/data/lessonWords.ts');
+const {soundChoice}=require('../src/data/lessonChoice.ts');
+const wordCues=require('../src/data/wordCues.json');
 const {earTraining}=require('../src/data/earTraining.ts');
 const {segments}=require('../src/data/sentenceParts.ts');
 const cues=require('../src/data/lessonsCues.json');
@@ -270,12 +272,38 @@ for(const [index,{model,reading}] of lessonData.entries()){
     assert(word && core[r] && meaning && note,'word '+n+': '+word+' / '+r);
     studied.add(word);
     studied.add(r);
+    if (n<=15) {
+      const units=r.match(/[ぁ-ゔー][ゃゅょぁぃぅぇぉ]?/g);
+      assert.equal(units?.join(''),r);
+      if (units.length>1) {
+        const beats=wordCues[r];
+        assert.equal(beats?.length,units.length,'word cues: '+r);
+        const ms=(readFileSync('public/voices/'+core[r]+'.wav').length-44)/48;
+        assert(beats.every((t,i)=>Number.isInteger(t)&&t>=0&&t<ms&&(!i||beats[i-1]<t)),r);
+      }
+    }
   }
   assert(core[ear[0]],'listening '+n);
   if(n<=10) for (const r of [reading,ear[1],...page.words.map(w=>w[1]),page.variation?.[0]||'']){
     for(const c of r.match(/[ぁ-ん]/g)||[]) assert(kana.has(c),'new sound '+c+' in '+r+' at lesson '+n);
   }
+  const examples=[...studied,model,reading,ear[0],ear[1]];
+  for (const [,answer,b,c,,hint] of lesson.quiz) {
+    if (hint) {
+      const voice=hint[1]??reading;
+      assert(hint[0] && examples.includes(voice) && core[voice], 'unseen hint '+n+': '+voice);
+    } else {
+      for (const option of [answer,b,c]) {
+        const entry=soundChoice(n,option);
+        assert(entry?.note && core[entry.voice], 'missing feedback '+n+': '+option);
+      }
+    }
+  }
   for(const question of [...lesson.quiz,ear.slice(2)]) {
+    for (const part of question[0].match(/[ぁ-ゖァ-ヶー々一-鿿]+/g)??[]) {
+      if (/[ぁ-ゖァ-ヶー々]/.test(part))
+        assert(examples.some(s=>s.includes(part)), 'unseen prompt '+n+': '+part);
+    }
     const options=question.slice(1,4);
     unique(options,'duplicate options '+n);
     for (const option of options) {

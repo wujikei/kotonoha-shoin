@@ -12,6 +12,14 @@ with sync_playwright() as pw:
     page.set_default_navigation_timeout(60000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    page.add_init_script("""
+        window.voices = [];
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function(...args) {
+          voices.push(this);
+          return play.apply(this, args);
+        };
+    """)
     page.goto(base+'#kana/ku')
     table = page.locator('.kana-grid button')
     expect(table).to_have_count(46)
@@ -27,6 +35,15 @@ with sync_playwright() as pw:
     page.goto(base+'#learn/1')
     advance = page.locator('.lesson-actions .primary-action')
     advance.click()
+    slow = page.locator('.word-tools').get_by_text('慢速', exact=True)
+    slow.click()
+    page.get_by_text('连听 4 个词',exact=True).click()
+    page.wait_for_function("document.querySelector('.word-sound [data-now=true]')?.textContent==='お'")
+    expect(page.locator('.word-list li[data-playing=true] b')).to_have_text('青')
+    page.wait_for_function("document.querySelector('.word-sound [data-now=true]')?.textContent==='え'")
+    slow.click()
+    expect(page.locator('.word-sound [data-now=true]')).to_have_count(0)
+    assert page.evaluate('voices.at(-1).paused')
     page.get_by_text('遮住词义',exact=True).click()
     page.locator('.show-gloss').first.click()
     expect(page.locator('.word-note')).to_have_count(1)
@@ -65,6 +82,32 @@ with sync_playwright() as pw:
     expect(page.locator('.mini-check h2')).to_contain_text('脸')
     page.reload()
     expect(page.locator('.mini-check h2')).to_contain_text('脸')
+    choices = page.locator('.check-options button')
+    feedback = page.locator('.mini-check [role=status]')
+    choices.filter(has_text='こえ').click()
+    expect(advance).to_be_disabled()
+    expect(feedback).to_contain_text('声音')
+    expect(feedback).not_to_contain_text('かお')
+    replay = page.locator('.check-echo button')
+    expect(replay).to_have_count(1)
+    replay.click()
+    page.wait_for_function("voices.length && !voices.at(-1).paused")
+    choices.filter(has_text='かお').click()
+    assert page.evaluate('voices.at(-1).paused')
+    expect(advance).to_be_enabled()
+    expect(page.locator('.check-echo b')).to_have_text(['こえ','かお'])
+    page.goto(base+'#learn/10')
+    for _ in range(3):
+        advance.click()
+    choices.filter(has_text='一拍').click()
+    expect(feedback).to_contain_text('鼻音')
+    expect(advance).to_be_disabled()
+    expect(replay).to_have_text('再听一次')
+    replay.click()
+    page.wait_for_function("!voices.at(-1).paused")
+    choices.filter(has_text='两拍').click()
+    expect(advance).to_be_enabled()
+    expect(feedback).to_contain_text('ほ 一拍')
     page.goto(base+'#learn/26')
     advance.click()
     compare = page.locator('.word-contrast')
@@ -76,4 +119,4 @@ with sync_playwright() as pw:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors,errors
     browser.close()
-    print(engine.name,'OK: 46 row anchors, reveal/save, chapter preview, legacy question resume')
+    print(engine.name,'OK: 46 row anchors, timed beats, replay, clues, compare, chapter preview and legacy resume')

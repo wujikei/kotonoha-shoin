@@ -72,6 +72,10 @@ python proof.py n shelfn --speaker --out encore-n --threshold 0.57 --variant kat
 
 原卷已经上线时，可在 `--bind n` 后加 `--retakes reference/diff-n.json`（补录 ID 的 JSON 数组）。此时仅追加替换片段，旧版页面仍能按旧地址播放；必须保留原版 `reference/index-n.json` 和已发布的数据块。按上面的 `--index` 重建所有已完成卷的索引。
 
+## 入门词表的音拍
+
+完成课程录音后，执行 `python wordbeats.py --root ../.. --cpu` 生成前十五课词表的 `wordCues.json`。它对齐的是最终交付给读者的整词 WAV。相邻元音、鼻音和长音的人工边界按录音文件 ID 保存，换录音后须重新复听。单拍词不切分。
+
 ## 试听检查
 
 - `python scripts/verify-dictionary-media.py --decode`：不需要模型，逐片解码并核对 FLAC 内的原始 PCM 摘要、偏移、时长、索引版本。全卷装齐后加 `--complete` 检查词典每种读音的去向。

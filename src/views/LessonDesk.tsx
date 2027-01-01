@@ -14,6 +14,7 @@ import { chapterOf, modules, syllabus } from '../data/syllabus';
 import { lessonData, type Lesson } from '../data/lessonData';
 import { LessonPlate } from './LessonPlate';
 import { LessonWords } from './LessonWords';
+import { soundChoice, tileVoice } from '../data/lessonChoice';
 import { SEION_KANA } from '../data/kanaData';
 
 const BrushRoom=lazy(()=>import('../components/japanese/BrushRoom').then(m=>({default:m.BrushRoom})));
@@ -38,7 +39,7 @@ function StudyTiles({ lesson, number }: { lesson: Lesson; number: number }) {
   function say(i: number) {
     const value = lesson.tiles[i][0];
     select(i);
-    speakJapanese(value === 'は' && number >= 16 ? 'わ' : value, { rate: 0.85 });
+    speakJapanese(tileVoice(number, value), { rate: 0.85 });
   }
   return <>
     <p className="lesson-tip">{lesson.tip}</p>
@@ -154,26 +155,54 @@ function Model({ lesson, number }: { lesson: Lesson; number: number }) {
   </div>;
 }
 
-function Question({ quiz, pass }: { quiz: Lesson['quiz'][number]; pass: () => void }) {
-  const [prompt, answer, b, c, reason] = quiz;
+function Question({ number, quiz, pass }: { number:number; quiz: Lesson['quiz'][number]; pass: () => void }) {
+  const [prompt, answer, b, c, reason, clue] = quiz;
   const [options] = useState(() => shuffle([answer, b, c]));
   const [pick, choose] = useState('');
   const { profile } = useStudy();
+  const [retry, remember] = useState('');
+  const [playing, play] = useState('');
   const correct = pick === answer;
+  const replay = clue ? {voice:clue[1] ?? lessonData[number-1].reading, note:clue[0]} : soundChoice(number, pick);
+  function listen(voice:string) {
+    stopJapaneseSpeech();
+    if (playing === voice) return;
+    const finish=()=>play('');
+    speakJapanese(voice, {rate:.85, onEnd:finish, onCancel:finish, onError:finish});
+    play(voice);
+  }
+  function example(title:string, voice:string, tag?:string) {
+    return <button onClick={()=>listen(voice)} aria-pressed={playing===voice}>
+      {playing===voice ? <Square/> : <Volume2/>}
+      <b lang={clue?'zh-CN':'ja'}>{title}</b>{tag && <small>{tag}</small>}
+    </button>;
+  }
+  const previous = correct && retry && !clue ? soundChoice(number, retry) : undefined;
   return <div className="mini-check">
     <h2>{prompt}</h2>
     <div className="check-options">{options.map((option,i) =>
       <button key={option} disabled={correct} data-result={option !== pick ? '' : correct ? 'right' : 'wrong'}
         onClick={() => {
+          stopJapaneseSpeech();
           choose(option);
           if (option === answer) pass();
-          else playTactileSound('soft-error', profile.soundEnabled);
+          else {
+            remember(option);
+            playTactileSound('soft-error', profile.soundEnabled);
+          }
         }}>
         <small>{'ABC'[i]}</small>{option}
         {option === pick && (correct ? <Check /> : <X />)}
       </button>)}
     </div>
-    <p role="status" className="lesson-tip">{pick && <><b>{correct ? '答对了。' : '再试一次。'}</b>{reason}</>}</p>
+    <p role="status" className="lesson-tip">{pick && <>
+      <b>{correct ? '答对了。' : '再试一次。'}</b>
+      {correct ? reason : clue ? clue[0] : <>「<span lang="ja">{pick}</span>」：{replay?.note}</>}
+    </>}</p>
+    {pick && replay && <div className="check-echo">
+      {previous && example(retry, previous.voice, '刚才选的')}
+      {example(clue ? '再听一次' : pick, replay.voice, previous ? '本题答案' : undefined)}
+    </div>}
   </div>;
 }
 
@@ -253,10 +282,10 @@ export function LessonDesk({ number }: { number: number }) {
           {step === 0 && <StudyTiles lesson={lesson} number={number} />}
           {words && <LessonWords number={number}/>}
           {stage === 2 && <Model lesson={lesson} number={number} />}
-          {(stage === 3 || stage === 4) && <Question quiz={lesson.quiz[step - 2]} pass={pass} />}
+          {(stage === 3 || stage === 4) && <Question number={number} quiz={lesson.quiz[step - 2]} pass={pass} />}
           {stage === 5 && <Assemble lesson={lesson} pass={pass} />}
           {needsAnswer && step<5 && <button className="text-link word-lookup" aria-haspopup="dialog"
-            onClick={()=>setPeek(true)}><BookOpen/>翻看本课词语</button>}
+            onClick={()=>{stopJapaneseSpeech();setPeek(true);}}><BookOpen/>翻看本课词语</button>}
           {peek && <Dialog title="本课词语" className="word-dialog" close={()=>setPeek(false)}><LessonWords number={number} compact/></Dialog>}
           {step === 5 && <div className="course-done">
             <div className="hanko-seal">済</div>
