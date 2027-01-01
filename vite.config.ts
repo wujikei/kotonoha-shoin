@@ -23,8 +23,8 @@ export default defineConfig({
     name: 'atelier-content',
     transformIndexHtml(html, {bundle}) {
       if (!bundle) return html;
-      const prefetched=new Set<string>();
       function graph(name:string) {
+        const prefetched=new Set<string>();
         const files:string[]=[];
         function visit(key:string) {
           const part=bundle![key];
@@ -56,7 +56,10 @@ export default defineConfig({
           }
         };
         prime(${graph('Atlas')},'high');
-        if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
+        addEventListener('DOMContentLoaded', () => {
+          if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
+          if (location.hash === '#atlas') prime(${graph('AtlasIndex')},'low');
+        },{once:true});
       }
     </script>`);
     },

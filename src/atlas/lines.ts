@@ -1,4 +1,6 @@
 import { inGroup } from './venues';
+import { hosted } from '../lib/online';
+import gridIndex from './venueCells.json';
 import { getData, unpack, type City, type Era, type Layer, type Row, type Spot, type Topic } from './gazetteer';
 import { contains, overlaps, palette, type Altitude, type Rect } from './labels';
 import { lift, project, unproject, type Point, type Viewport } from './space';
@@ -9,6 +11,8 @@ type Curve = {bounds:Rect;points:Float64Array};
 export type Outline = {id:string;name:string;anchor?:Point;parts:Curve[];bounds:Rect};
 export type Scene={layer:Layer;split?:boolean;roadLines?:Point[][];muted?:boolean;group?:string;street?:boolean;path?:(City|Spot)[];spread?:Map<string,number>;lessons?:Record<string,{title:string}>;wards?:Set<string>;era:Era;selected?:City;spot?:Spot};
 type Bounds=Record<string,Rect>;
+const districts:Record<string,number[][]>=gridIndex;
+const square=(point:Spot)=>Math.floor(point.x/32)*2048+Math.floor(point.y/32);
 
 function decode(raw:Pack):Outline[] {
   return raw.filter(a=>a[2].length).map(([id,label,rings,anchor])=>{
@@ -201,6 +205,7 @@ function riverAt(screen:Point,pt:Point,view:Viewport,altitude:Altitude,streams:O
 
 export function collection(invalidate:()=>void,fail:()=>void) {
   const pending=new Set<string>();
+  const whole=new Set<string>();
   const cache=new Map<string,unknown>();
   const abort=new AbortController();
   let modern:Outline[]=[],past:Outline[]=[],pref:Outline[]=[];
@@ -208,7 +213,7 @@ export function collection(invalidate:()=>void,fail:()=>void) {
   let points=new Map<string,Spot>();
   let latest:Viewport;
   let elevation:Altitude;
-  function read<R,T>(path:string,transform:(value:R)=>T):T|undefined {
+  function read<R,T>(path:string,transform:(value:R)=>T,priority:RequestPriority='auto'):T|undefined {
     if(cache.has(path)) {
       const record=cache.get(path) as T;
       cache.delete(path);cache.set(path,record);
@@ -216,16 +221,22 @@ export function collection(invalidate:()=>void,fail:()=>void) {
     }
     if(!pending.has(path)) {
       pending.add(path);
-      getData<R>(path,abort.signal).then(data=>{
+      getData<R>(path,abort.signal,priority).then(data=>{
         if(abort.signal.aborted)return;
         cache.set(path,transform(data));
         pending.delete(path);
         if(cache.size>54)cache.delete(cache.keys().next().value!);
         invalidate();
-      }).catch(()=>{if(!abort.signal.aborted)fail();});
+      }).catch(()=>{
+        if(abort.signal.aborted)return;
+        if(path.startsWith('venue-cells/')) {
+          whole.add(path.split('/')[1].slice(0,2));
+          invalidate();
+        } else fail();
+      });
     }
   }
-  const shapes=(path:string)=>read(path,decode)??[];
+  const shapes=(path:string)=>read(path,decode,path.startsWith('period/2026/')?'low':'auto')??[];
   function areas(year:Era,box:Rect,v:Viewport,priority?:string) {
     const limits=read('period/'+year+'/bounds',(d:Bounds)=>d);
     if(!limits)return [];
@@ -238,7 +249,7 @@ export function collection(invalidate:()=>void,fail:()=>void) {
   function marks(topic:Topic,path:string) {
     return read(path,(rows:Row[])=>rows.map(row=>unpack(topic,row)))??[];
   }
-  function render(ctx:CanvasRenderingContext2D,view:Viewport,theme:ThemeId,scene:Scene,altitude:Altitude,today?:CanvasRenderingContext2D) {
+  function render(ctx:CanvasRenderingContext2D,view:Viewport,theme:ThemeId,scene:Scene,altitude:Altitude,today?:CanvasRenderingContext2D,moving=false) {
     const box=bounds(view),k=view.scale,layer=scene.layer;
     latest=view;elevation=altitude;
     const ids=k>=.82?areas(2026,box,view,scene.selected?.pref):[];
@@ -269,16 +280,33 @@ export function collection(invalidate:()=>void,fail:()=>void) {
       const keep=(p:Spot)=>p.x>=box[0]&&p.x<=box[2]&&p.y>=box[1]&&p.y<=box[3]&&inGroup(p.detail,scene.group);
       if(k<3.2) spots=marks('venues','overview/venues').filter(keep);
       else for(const pid of ids.slice(0,6)){
+        const cells=hosted && scene.street && !whole.has(pid) && !cache.has('venues/'+pid) && districts[pid];
+        if(cells){
+          const active:[number,Spot][]=[];
+          for(const [i,rect] of cells.entries()){
+            if(!overlaps(rect as Rect,box,0))continue;
+            const file='venue-cells/'+pid+'-'+i;
+            if(moving&&!cache.has(file))continue;
+            const batch=read<[number,Row][],[number,Spot][]>(file,
+              rows=>rows.map(([n,row])=>[n,unpack('venues',row)]),'low');
+            if(batch)for(const pair of batch)if(keep(pair[1]))active.push(pair);
+          }
+          // Preserve collision tie-breaks from the original prefecture ledger across cell boundaries.
+          active.sort(([i,a],[j,b])=>square(a)-square(b)||i-j);
+          for(const [,point] of active)spots.push(point);
+          continue;
+        }
+        if(moving&&scene.street&&!cache.has('venues/'+pid))continue;
         const group=read<Row[],Map<number,Spot[]>>('venues/'+pid,rows=>{
           const grid=new Map<number,Spot[]>();
           for(const row of rows){
             const point=unpack('venues',row);
-            const id=Math.floor(point.x/32)*2048+Math.floor(point.y/32);
+            const id=square(point);
             if(!grid.has(id))grid.set(id,[]);
             grid.get(id)!.push(point);
           }
           return grid;
-        });
+        },scene.street?'low':'auto');
         if(!group)continue;
         for(let x=Math.floor(box[0]/32);x<=box[2]/32;x++)
           for(let y=Math.floor(box[1]/32);y<=box[3]/32;y++){

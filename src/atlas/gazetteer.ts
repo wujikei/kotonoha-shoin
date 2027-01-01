@@ -86,8 +86,8 @@ export function link(city?:string,layer:Layer='places',detail?:string|number) {
 }
 export function spotLink(spot:Spot){return spot.plate?link(spot.cid):link(spot.cid,spot.topic,spot.id);}
 
-export async function getData<T>(file:string,signal?:AbortSignal):Promise<T> {
-  const req=await fetch('/atlas/'+file+'.json',{signal});
+export async function getData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='auto'):Promise<T> {
+  const req=await fetch('/atlas/'+file+'.json',{signal,priority});
   if (!req.ok) throw Error(file);
   return req.json();
 }

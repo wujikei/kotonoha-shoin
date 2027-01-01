@@ -94,7 +94,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
     let hover='',drawn=false,painted='';
     let exclude:Rect[]=[];
     let previous=false,level=-1;
-    let dwell=0,lastHint=0;
+    let dwell=0,lastHint=0,settling=0;
     let hint:Point|undefined;
     const layout=()=>{
       const rect=overlay.getBoundingClientRect();
@@ -112,25 +112,30 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         // Suspense can detach refs while the last paint is still queued.
         if(labels.current!==overlay)return;
         const scene=position();
+        const roads=streetLayer();
         const key=[view.x,view.y,view.scale,view.tilt,view.rotation,scene.layer,scene.era,scene.group,scene.muted].join();
         if(key!==painted) {
           tip.hidden=true;
           clearTimeout(dwell);
           hint=undefined;
+          clearTimeout(settling);
+          settling=hosted && roads && view.scale>=5 ? window.setTimeout(()=>{
+            settling=0;
+            orbit.redraw();
+          },185) : 0;
         }
         painted=key;
-        const roads=streetLayer();
         scene.street=roads&&scene.layer==='places'&&view.scale>=85;
         const next=roads&&view.scale>=detailAt[0]?view.scale>=82?2:1:0;
         if(level!==next){streetMode(next>0);closeMode(next>1);level=next;}
         ctx.resetTransform();
         ctx.clearRect(0,0,overlay.width,overlay.height);
-        if(actual.draw(view,roads,destination,scene.spot??scene.selected,zoomAnchor,hint)&&!drawn){drawn=true;confirm(true);}
+        if(actual.draw(view,roads,destination,scene.spot??scene.selected,zoomAnchor,hint,!!settling)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
         scene.split=!!old.current;
         const ink=old.current?sheet(old.current,overlay,view.ratio,actual.inkOptions):ctx;
         const today=now.current?sheet(now.current,overlay,view.ratio,actual.inkOptions):undefined;
-        const {spots,history,periodTarget,modern,modernTarget}=features.render(ink,view,theme,scene,actual.altitude,today);
+        const {spots,history,periodTarget,modern,modernTarget}=features.render(ink,view,theme,scene,actual.altitude,today,!!settling);
         hits=paintLabels(ink,view,theme,actual.altitude,db,scene,hover,exclude,spots,history,periodTarget);
         if(today){
           paintLabels(today,view,theme,actual.altitude,db,scene,hover,exclude,[],modern,modernTarget);
@@ -242,6 +247,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
     return ()=>{
       if (orbit.view) stored.current=orbit.overview?undefined:{...orbit.view};
       clearTimeout(dwell);
+      clearTimeout(settling);
       buttons.disconnect();controls.disconnect();orbit.dispose();actual.dispose();features.dispose();
     };
   },[theme,mode,db,attempt]);

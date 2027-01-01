@@ -15,6 +15,7 @@ function Graph({profile,city}:{profile:number[];city:City}) {
     function paint() {
       const ratio=window.devicePixelRatio||1;
       const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
       canvas.width=w*ratio;canvas.height=h*ratio;
       ctx.scale(ratio,ratio);
       const x=(i:number)=>2+i*(w-4)/256,y=(a:number)=>h-6-(a-min)/(max-min)*(h-22);

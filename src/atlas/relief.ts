@@ -223,7 +223,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     refresh();
   }).catch(()=>{if (!abort.signal.aborted) onFailure();});
 
-  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number},zoomAnchor?:Point,hint?:Point) {
+  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number},zoomAnchor?:Point,hint?:Point,moving=false) {
     const shown:Tile[]=[];
     const waiting:Tile[]=[];
     const density=view.scale*Math.min(2,view.ratio);
@@ -260,9 +260,13 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
       }
     }
     const distance=(t:Tile)=>Math.abs(view.x-t.x-t.span/2)+Math.abs(view.y-t.y-t.span/2);
+    const target=destination??view;
+    const [aimX,aimY]=zoomAnchor??[target.x,target.y];
     waiting.sort((a,b)=>a.level-b.level||distance(a)-distance(b));
     for(const t of waiting) {
       if (pending.size>=6) break;
+      // Finish the exact patch under the pointer first. Neighbours may leave the viewport on the next wheel event.
+      if (moving && t.level>=10 && (aimX<t.x || aimX>=t.x+t.span || aimY<t.y || aimY>=t.y+t.span)) continue;
       // Leave bandwidth for buildings instead of starting six multi-megabyte elevation requests.
       if (t.level===10 && hosted && medium++>=(roads?1:3)) continue;
       if (t.level===12 && hosted && fine++>=2) break;
@@ -283,7 +287,6 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     const enabled=roads&&view.scale>=detailAt[0];
     if (relief) relief.draw(view,shown,datum,theme==='yozakura',wash,enabled);
     else flat(overlay,view,shown);
-    const target=destination??view;
     const centered=!!focus&&Math.abs(target.x-focus.x)<.02&&Math.abs(target.y-focus.y)<.02;
     if(roads&&(centered||Math.max(view.scale,target.scale)>=detailAt[0]))city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
     const approach=zoomAnchor?{...target,x:zoomAnchor[0],y:zoomAnchor[1]}:target;

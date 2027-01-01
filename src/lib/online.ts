@@ -1,5 +1,5 @@
 const hosted=globalThis.origin==='https://wujikei.github.io';
-export function shelf(volume:'books'|'views'|'woodcuts'|'relief'|'streets'|'voice') {
+export function shelf(volume:'books'|'views'|'exhibits'|'woodcuts'|'relief'|'streets'|'voice') {
   const version = volume === 'voice' ? 'v2-' : 'v1-';
   return hosted?'https://raw.githubusercontent.com/wujikei/wujikei.github.io/'+version+volume:'';
 }

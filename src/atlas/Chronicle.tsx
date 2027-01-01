@@ -1,4 +1,5 @@
 import { Aerial } from './Aerial';
+import { shelf } from '../lib/online';
 import { useState } from 'react';
 import { ArrowUpRight, Volume2 } from 'lucide-react';
 import { speakJapanese } from '../lib/audio';
@@ -60,7 +61,7 @@ export function People({area}:{area:LocalFacts}) {
     {area.people.length>8&&<input type="search" className="area-query" value={search} placeholder="姓名、假名或职业" onChange={e=>{ask(e.target.value);expand(6);}}/>}
     <div className="portrait-gallery">{matches.slice(0,limit).map(([id,name,kana,year,job,img])=>
       <a href={'https://www.ndl.go.jp/portrait/datas/'+id} key={id} lang="ja" target="_blank" rel="noreferrer">
-        {img===1&&<img src={'/atlas/people/'+id+'.jpg'} loading="lazy" alt={name}/>}
+        {img===1&&<img src={shelf('exhibits')+'/atlas/people/'+id+'.jpg'} loading="lazy" alt={name}/>}
         <span><b>{name}</b><small>{kana}</small><small>{year}</small><em>{job}</em></span>
         <ArrowUpRight/>
       </a>)}</div>
