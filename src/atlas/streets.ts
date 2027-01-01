@@ -42,17 +42,19 @@ function visible(view:Viewport) {
   return tiles.sort((a,b)=>distance(a)-distance(b)||a.tier-b.tier);
 }
 
-function approach(destination:Camera|undefined,centered:boolean) {
+function approach(destination:Camera|undefined,centered:boolean,saveData:boolean) {
   if(!destination)return [];
   const tiles:Address[]=[];
   for(const tier of [3,2,1,0]){
-    const early=destination.scale<[5,10,16,20][tier];
-    if(early&&!(centered&&tier===3))continue;
+    const early=destination.scale<(saveData?detailAt:[5,10,16,12])[tier];
+    if(early&&!(centered&&!saveData&&tier===3))continue;
     const x=destination.x/spans[tier],y=destination.y/spans[tier];
-    const margin=early?0:tier===3?.38:.12;
+    const margin=early?.2:tier===3?.38:.12;
+    const focus=(tx:number,ty:number)=>({tier,tx,ty,key:tier+'/'+tx+'/'+ty});
+    tiles.push(focus(Math.floor(x),Math.floor(y)));
     for(let tx=Math.floor(x-margin);tx<=x+margin;tx++)
       for(let ty=Math.floor(y-margin);ty<=y+margin;ty++)
-        tiles.push({tier,tx,ty,key:tier+'/'+tx+'/'+ty});
+        if(tx!==Math.floor(x)||ty!==Math.floor(y))tiles.push(focus(tx,ty));
   }
   return tiles;
 }
@@ -229,7 +231,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   const saveData=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
   function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number,destination:Camera|undefined,centered:boolean) {
     const wanted=view?visible(view):[];
-    const ahead=approach(destination,centered&&!saveData);
+    const ahead=approach(destination,centered,!!saveData);
     const signature=ahead.map(a=>a.key).join()+'|'+wanted.map(a=>a.key).join();
     if(last!==signature) {
       last=signature;

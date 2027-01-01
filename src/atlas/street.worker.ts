@@ -140,7 +140,7 @@ async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Ar
   const page=await remember(pages,path,28,async()=>{
     let payload=firstPage?.path===path ? await firstPage.data : null;
     if(!payload){
-      const response=await fetch(path,{priority:tier===3?'high':'auto'});
+      const response=await fetch(path,{priority:tier===3?'high':'auto',cache:'force-cache'});
       if(!response.ok)throw Error('Street page '+response.status);
       payload=await response.arrayBuffer();
     }

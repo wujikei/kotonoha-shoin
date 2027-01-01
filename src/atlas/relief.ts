@@ -1,8 +1,9 @@
 import { installed } from '../lib/pocket';
+import { hosted } from '../lib/online';
 import { arrival } from './arrival';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
-import { clamp, lift, project, unproject, type Camera, type Viewport } from './space';
+import { clamp, lift, project, unproject, type Camera, type Point, type Viewport } from './space';
 
 import { program } from './gl';
 import { detailAt } from './streetGrid';
@@ -14,7 +15,6 @@ interface Tile {
   cover?: Uint8Array;
   texture?:WebGLTexture;
   bitmap?: HTMLCanvasElement;
-  active?:boolean;
   failed?:boolean;
 }
 function edgeAt(level:number){return level===12?1026:514;}
@@ -168,7 +168,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
   const ready=new Set<Tile>();
   const abort=new AbortController();
   let level=6;
-  let pending=0;
+  const pending=new Set<Tile>();
   let datum=0;
   let city: ReturnType<typeof streets>|undefined;
 
@@ -201,10 +201,10 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     t.texture=undefined;t.bitmap=undefined;t.data=undefined;t.cover=undefined;
     ready.delete(t);
   };
-  worker.onmessage=({data}:{data:{id:string;pixels?:Uint8ClampedArray;cover?:Uint8Array}})=>{
-    pending--;
+  worker.onmessage=({data}:{data:{id:string;pixels?:Uint8ClampedArray;cover?:Uint8Array;cancelled?:boolean}})=>{
     const t=index.get(data.id)!;
-    t.active=false;
+    pending.delete(t);
+    if (data.cancelled) return refresh();
     if (!data.pixels) { t.failed=true; onFailure(); }
     else { t.data=data.pixels;t.cover=data.cover; ready.add(t); }
     refresh();
@@ -222,27 +222,48 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     refresh();
   }).catch(()=>{if (!abort.signal.aborted) onFailure();});
 
-  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number}) {
+  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number},zoomAnchor?:Point) {
     const shown:Tile[]=[];
     const waiting:Tile[]=[];
     const density=view.scale*Math.min(2,view.ratio);
     const local=Math.max(6.8,view.w/170,view.h/(185*Math.cos(view.tilt)));
     level=density<.43?6:density<1.65?8:view.scale<local||!installed('ground')?10:12;
+    const radius=.5*view.scale*(Math.abs(Math.cos(view.rotation))+Math.abs(Math.sin(view.rotation)));
+    const rise=4096*lift(view);
+    const vertical=Math.cos(view.tilt);
+    const top=view.scale>14 ? -rise : 0;
+    const frame=[[-30,top-30],[view.w+30,top-30],[-30,view.h+rise+30],[view.w+30,view.h+rise+30]]
+      .map(([x,y])=>unproject(view,x,y));
+    const xs=frame.map(p=>p[0]),ys=frame.map(p=>p[1]);
+    const west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...ys),south=Math.max(...ys);
     for(const t of tiles) {
       if (t.level>level || t.failed) continue;
+      // Test both pairs of separating axes; a distant coarse tile can be hundreds of kilometres wide.
+      if (t.x>east||t.x+t.span<west||t.y>south||t.y+t.span<north) continue;
       const [x,y]=project(view,t.x+t.span/2,t.y+t.span/2);
-      const margin=t.span*view.scale*.72+30;
-      if(x< -margin || x>view.w+margin || y< -margin || y>view.h+margin+4000*lift(view)) continue;
+      const half=t.span*radius;
+      if (x< -half-30 || x>view.w+half+30 || y<top-half*vertical-30 || y>view.h+rise+half*vertical+30) continue;
       if(t.data) {
         shown.push(t);
         ready.delete(t);ready.add(t);
-      } else if (!t.active) waiting.push(t);
+      } else if (!pending.has(t)) waiting.push(t);
+    }
+    let fine=0;
+    for(const t of pending) {
+      if(t.level!==12)continue;
+      fine++;
+      const margin=t.span*.1;
+      if (hosted && (level<12 || t.x>east+margin || t.x+t.span<west-margin || t.y>south+margin || t.y+t.span<north-margin)) {
+        worker.postMessage({abort:t.id});
+      }
     }
     const distance=(t:Tile)=>Math.abs(view.x-t.x-t.span/2)+Math.abs(view.y-t.y-t.span/2);
     waiting.sort((a,b)=>a.level-b.level||distance(a)-distance(b));
-    for(const t of waiting.slice(0,Math.max(0,6-pending))) {
-      t.active=true;
-      pending++;
+    for(const t of waiting) {
+      if (pending.size>=6) break;
+      // Leave bandwidth for buildings instead of starting six multi-megabyte elevation requests.
+      if (t.level===12 && hosted && fine++>=2) break;
+      pending.add(t);
       const first=t.level===6 ? arrival('land','/atlas/terrain/'+t.id+'.dat') : undefined;
       worker.postMessage({id:t.id,theme,mode,port:first?.port},first?[first.port]:[]);
     }
@@ -262,7 +283,8 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     const target=destination??view;
     const centered=!!focus&&Math.abs(target.x-focus.x)<.02&&Math.abs(target.y-focus.y)<.02;
     if(roads&&(centered||Math.max(view.scale,target.scale)>=detailAt[0]))city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
-    city?.draw(enabled?view:undefined,surface,datum,roads?target:undefined,roads&&centered);
+    const approach=zoomAnchor?{...target,x:zoomAnchor[0],y:zoomAnchor[1]}:target;
+    city?.draw(enabled?view:undefined,surface,datum,roads?approach:undefined,roads&&centered);
     return shown.length>0;
   }
 

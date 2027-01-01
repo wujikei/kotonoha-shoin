@@ -25,8 +25,8 @@
         if (event?.oldURL.includes('#atlas')) return;
         const city = location.hash.match(/^#atlas\/(\d{5})$/)?.[1];
         if (city && location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData) {
-          const prime = (path) => ({
-            path, data: fetch(path, { priority: 'high' }).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
+          const prime = (path,cache='default') => ({
+            path, data: fetch(path, { priority: 'high',cache }).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
           });
           const book = window.atlasPages ??= fetch('/atlas/streets/pages.json', { priority:'high' })
             .then(r=>r.json()).catch(()=>{ delete window.atlasPages; return null; });
@@ -35,7 +35,7 @@
             if (!start || location.hash !== '#atlas/' + city || window.atlasArrival?.city === city) return;
             window.atlasArrival = {
               city,
-              street: prime('/kotonoha-shoin/' + index.version + '/3/' + start[0] + '.dat'),
+              street: prime('/kotonoha-shoin/' + index.version + '/3/' + start[0] + '.dat','force-cache'),
               land: prime('/atlas/terrain/6/' + start[1] + '.dat')
             };
           });

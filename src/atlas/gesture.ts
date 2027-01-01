@@ -2,7 +2,7 @@ import { clamp, fit, initial, unproject, xy, type Camera, type Point, type Viewp
 
 type Inputs={
   resize:(v:Viewport)=>void;
-  paint:(v:Viewport,destination?:Camera)=>void;
+  paint:(v:Viewport,destination?:Camera,zoomAnchor?:Point)=>void;
   target:(point:Point,touch:boolean)=>void;
   hover:(pt?:Point)=>boolean;
   motion:()=>boolean;
@@ -23,6 +23,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   let active=false;
   let frame=0;
   let animation:{start:number;from:Camera;to:Camera;duration:number}|undefined;
+  let zoomAnchor:Point|undefined;
   let pressed:Point|undefined,dragged=false,overview=!stored;
   let lastTap:Point|undefined,tapTime=0;
   let tap:{point:Point;touch:boolean}|undefined;
@@ -51,7 +52,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
       if (t<1) redraw();
       else animation=undefined;
     }
-    if(view)events.paint(view,animation?.to);
+    if(view)events.paint(view,animation?.to,zoomAnchor);
   }
   function redraw() {
     if(active&&!frame&&!signal.aborted) frame=requestAnimationFrame(render);
@@ -83,6 +84,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
   }
   function move(camera:Camera,transition=0) {
     animation=undefined;
+    zoomAnchor=undefined;
     overview=false;
     fitted=undefined;
     const to=trim(camera);
@@ -99,6 +101,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
     const z=clamp((animation?.to.scale??view.scale)*k,min,1080);
     const ratio=1-view.scale/z;
     move({...view,scale:z,x:view.x+(anchor[0]-view.x)*ratio,y:view.y+(anchor[1]-view.y)*ratio},duration);
+    if (k>1) zoomAnchor=anchor;
   }
   function reset() {
     const target=initial(view.w,view.h);
@@ -131,6 +134,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
     const changed={...view,rotation:view.rotation+twist,scale:clamp(view.scale*ratio,min,1080)};
     const b=unproject(changed,...to);
     move({...changed,x:view.x+a[0]-b[0],y:view.y+a[1]-b[1]});
+    if (ratio>1) zoomAnchor=a;
   }
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0) return;

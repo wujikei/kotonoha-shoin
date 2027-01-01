@@ -1,22 +1,17 @@
 import type { BaseMap } from './cover';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, PanelsTopLeft } from 'lucide-react';
-import { OldRoad } from './OldRoad';
 import { folioLink, itinerary } from './folio';
 import { Directory, type FindState } from './Directory';
 import { Distribution } from './Distribution';
 import { findFilter, findLink } from './lookup';
 import { useIndex } from './useIndex';
 import { exchanges, topics, talkLink } from './exchanges';
-import { Talk } from './Talk';
 import { encounters, intents, stops as voiceStops, voiceLink } from './encounters';
-import { LessonWalk } from './LessonWalk';
-import { Walk, WalkIndex } from './Walks';
 import { trails, trailLink } from './trails';
 import { AtlasIndex } from './AtlasIndex';
 import { Railway } from './RailNames';
 import { MapNotes } from './MapNotes';
-import { CityArticle } from './CityArticle';
 import { compareRoute, gazetteer, layers, link, unpack, useData, years, type City, type Gazetteer, type Layer, type RawLocations, type Row, type StationNames } from './gazetteer';
 import { streetTag } from './venues';
 import { isPost, postLink, useRoad } from './postRoads';
@@ -26,6 +21,12 @@ import './atlas.css';
 import './journal.css';
 
 const Voices=lazy(()=>import('./Voices'));
+const CityArticle=lazy(()=>import('./CityArticle').then(m=>({default:m.CityArticle})));
+const OldRoad=lazy(()=>import('./OldRoad').then(m=>({default:m.OldRoad})));
+const Talk=lazy(()=>import('./Talk').then(m=>({default:m.Talk})));
+const LessonWalk=lazy(()=>import('./LessonWalk').then(m=>({default:m.LessonWalk})));
+const Walk=lazy(()=>import('./Walks').then(m=>({default:m.Walk})));
+const WalkIndex=lazy(()=>import('./Walks').then(m=>({default:m.WalkIndex})));
 const Daily=lazy(()=>import('./Daily'));
 
 type Select=(city?:City)=>void;

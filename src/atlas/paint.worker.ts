@@ -121,10 +121,11 @@ function feather(id:string,pixels:Uint8ClampedArray,theme:ThemeId) {
   }
 }
 
-async function tile(path:string,id:string,channels:number,port?:MessagePort) {
+async function tile(path:string,id:string,channels:number,signal:AbortSignal,port?:MessagePort) {
   let buffer=port ? await incoming(port) : null;
   if(!buffer){
-    const response=await fetch((id.startsWith('12/')?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat');
+    const fine=id.startsWith('12/');
+    const response=await fetch((fine?shelf('relief'):'')+'/atlas/'+path+'/'+id+'.dat',{signal,priority:fine?'low':'auto'});
     if(!response.ok)throw Error('tile');
     buffer=await response.arrayBuffer();
   }
@@ -135,16 +136,22 @@ async function tile(path:string,id:string,channels:number,port?:MessagePort) {
 }
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
-worker.onmessage=async ({data}:{data:{id:string;theme:ThemeId;mode:BaseMap;port?:MessagePort}})=>{
+const pending=new Map<string,AbortController>();
+worker.onmessage=async ({data}:{data:{abort:string}|{id:string;theme:ThemeId;mode:BaseMap;port?:MessagePort}})=>{
+  if ('abort' in data) return pending.get(data.abort)?.abort();
   const {id,theme,mode}=data;
+  const controller=new AbortController();
+  pending.set(id,controller);
   try {
-    const [source,extra]=await Promise.all([tile('terrain',id,4,data.port),mode!=='terrain'?tile(mode,id,1):undefined]);
+    const [source,extra]=await Promise.all([tile('terrain',id,4,controller.signal,data.port),mode!=='terrain'?tile(mode,id,1,controller.signal):undefined]);
     const weight=id.startsWith('6/')?1.02:id.startsWith('8/')?.62:.205;
     const pixels=colorize(source,theme,mode,extra,weight);
     if(id.startsWith('6/'))feather(id,pixels,theme);
     const cover=mode==='cover'?extra:undefined;
     worker.postMessage({id,theme,pixels,cover},cover?[pixels.buffer,cover.buffer]:[pixels.buffer]);
   } catch {
-    worker.postMessage({id,theme});
+    worker.postMessage({id,theme,cancelled:controller.signal.aborted});
+  } finally {
+    pending.delete(id);
   }
 };
