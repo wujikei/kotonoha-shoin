@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Square, Volume2 } from 'lucide-react';
 import starts from '../data/kanaCues.json';
+import variantStarts from '../data/variantCues.json';
 import { DAKUON_ROWS, SEION_KANA, SURVIVAL_PHRASES, YOON_ROWS } from '../data/kanaData';
 import { getRoute, go } from '../data/navigation';
 import { useStudy } from '../context/StudyContext';
@@ -38,12 +39,37 @@ function ScriptSwitch({ script, change }: { script: Script; change: (s: Script) 
   </div>;
 }
 
+function KanaTrack({title, times, first, count, row, glyph, mark, expand}:{
+  title:string; times:number[]; first:number; count:number; row:string;
+  glyph?:string; mark:(i:number)=>void; expand?:()=>void;
+}) {
+  const [listening,listen]=useState<'row'|'all'>();
+  useEffect(()=>()=>stopJapaneseSpeech(),[]);
+  function sequence(range:'row'|'all') {
+    if (listening===range) return stopJapaneseSpeech();
+    const done=()=>listen(undefined);
+    expand?.();
+    speakJapanese(title,{
+      recording:localSpeech(title),
+      interval:range==='row'?[times[first],times[first+count]??Infinity]:undefined,
+      cues:{starts:times,mark},onCancel:done,onEnd:done,
+    });
+    listen(range);
+  }
+  return <div className="kana-listen">
+    <span>哈基米 <span lang="ja">{listening && glyph}</span></span>
+    <button onClick={()=>sequence('row')}>{listening==='row'?<Square/>:<Volume2/>}
+      {listening==='row'?'停止本行':'听'+row}</button>
+    <button onClick={()=>sequence('all')}>{listening==='all'?<Square/>:<Volume2/>}
+      {listening==='all'?'停止连读':'连读 '+times.length+' 音'}</button>
+  </div>;
+}
+
 function KanaDesk({ script, change }: { script: Script; change: (s: Script) => void }) {
   const { profile,toggleKanaMastered,enqueueCardToFSRS } = useStudy();
   const [selected,select] = useState(main.find(k => k.romaji === getRoute().rest[0]) ?? main[0]);
   const [expanded,toggle] = useState(!getRoute().rest[0]);
   const [roman,showRoman] = useState(true);
-  const [listening,listen]=useState<'row'|'all'>();
   const [sounding,mark]=useState(-1);
   const [rowWords,showWords] = useState(false);
   const detail = useRef<HTMLElement>(null);
@@ -57,20 +83,6 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   const index = main.indexOf(selected);
   const lesson = grid.find(r => r.row === selected.row)?.lesson ?? 10;
 
-  useEffect(()=>()=>stopJapaneseSpeech(),[]);
-  function sequence(range:'row'|'all') {
-    if(listening===range) return stopJapaneseSpeech();
-    const first=main.findIndex(k=>k.row===selected.row);
-    const next=main.findIndex((k,i)=>i>first && k.row!==selected.row);
-    const done=()=>listen(undefined);
-    toggle(true);
-    speakJapanese('五十音・清音',{
-      recording:localSpeech('五十音・清音'),
-      interval:range==='row'?[starts[first],starts[next]??Infinity]:undefined,
-      cues:{starts,mark},onCancel:done,onEnd:done,
-    });
-    listen(range);
-  }
   function choose(k: KanaChar, fromTable = false) {
     select(k);
     speakJapanese(k.hiragana);
@@ -96,13 +108,9 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
         </button>
         <span className="text-caption">已掌握 {profile.kanaMastered.length} / 46</span>
       </div>
-      <div className="kana-listen">
-        <span>哈基米 <span lang="ja">{listening && main[sounding]?.[script]}</span></span>
-        <button onClick={()=>sequence('row')}>{listening==='row'?<Square/>:<Volume2/>}
-          {listening==='row'?'停止本行':'听'+selected.row}</button>
-        <button onClick={()=>sequence('all')}>{listening==='all'?<Square/>:<Volume2/>}
-          {listening==='all'?'停止连读':'连读 46 音'}</button>
-      </div>
+      <KanaTrack title="五十音・清音" times={starts} row={selected.row}
+        first={main.findIndex(k=>k.row===selected.row)} count={main.filter(k=>k.row===selected.row).length}
+        glyph={main[sounding]?.[script]} mark={mark} expand={()=>toggle(true)} />
       <div className={'kana-table' + (expanded ? ' open' : '')}>
         <div className="kana-grid">
           <span></span>{vowels.map(v => <span key={v}>{v}</span>)}
@@ -178,18 +186,26 @@ const variants = [
 function Variants({ script, change }: { script: Script; change: (s: Script) => void }) {
   const [chosen,select] = useState(getRoute().rest[1]??'');
   const [tab,set] = useState(()=>YOON_ROWS.some(row=>row.items.some(k=>k.hira===chosen))?1:0);
+  const [sounding,mark] = useState(-1);
   const current = variants[tab];
+  const kind = tab ? '拗音' : '濁音';
+  const cells = current.rows.flatMap(row=>row.items);
+  const width = current.rows[0].items.length;
+  const group = Math.max(0,current.rows.findIndex(row=>row.items.some(k=>k.hira===chosen)));
+  const playing = cells[sounding];
   return <div className="workbench">
     <div>
       <div className="button-row mb-5 justify-between">
-        <div className="choices">{variants.map((v,i) => <button key={v.name} aria-pressed={tab === i} onClick={() => set(i)}>{v.name}</button>)}</div>
+        <div className="choices">{variants.map((v,i) => <button key={v.name} aria-pressed={tab === i} onClick={() => { stopJapaneseSpeech();set(i); }}>{v.name}</button>)}</div>
         <ScriptSwitch script={script} change={change}/>
       </div>
+      <KanaTrack title={'五十音・'+kind} times={variantStarts[kind]} row={current.rows[group].row.split(' ')[0]}
+        first={group*width} count={width} mark={mark} glyph={script==='hiragana'?playing?.hira:playing?.kata}/>
       <div className={tab ? 'variant-grid trios' : 'variant-grid'}>
-        {current.rows.flatMap(row => row.items.map(k => <button key={k.hira} lang="ja" aria-pressed={k.hira === chosen}
+        {cells.map(k => <button key={k.hira} lang="ja" aria-pressed={k.hira === (playing?.hira ?? chosen)}
           onClick={() => { select(k.hira); speakJapanese(k.hira); }}>
           <b>{script === 'hiragana' ? k.hira : k.kata}</b><small>{k.romaji}</small>
-        </button>))}
+        </button>)}
       </div>
     </div>
     <aside className="studio-aside"><h2>{current.name}</h2>
