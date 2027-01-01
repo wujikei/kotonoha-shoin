@@ -248,12 +248,13 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
         ready.delete(t);ready.add(t);
       } else if (!pending.has(t)) waiting.push(t);
     }
-    let fine=0;
+    let fine=0,medium=0;
     for(const t of pending) {
-      if(t.level!==12)continue;
-      fine++;
+      if(t.level<10)continue;
+      if(t.level===12)fine++;
+      else medium++;
       const margin=t.span*.1;
-      if (hosted && (level<12 || t.x>east+margin || t.x+t.span<west-margin || t.y>south+margin || t.y+t.span<north-margin)) {
+      if (hosted && (level<t.level || t.x>east+margin || t.x+t.span<west-margin || t.y>south+margin || t.y+t.span<north-margin)) {
         worker.postMessage({abort:t.id});
       }
     }
@@ -262,6 +263,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     for(const t of waiting) {
       if (pending.size>=6) break;
       // Leave bandwidth for buildings instead of starting six multi-megabyte elevation requests.
+      if (t.level===10 && hosted && medium++>=(roads?1:3)) continue;
       if (t.level===12 && hosted && fine++>=2) break;
       pending.add(t);
       const first=t.level===6 ? arrival('land','/atlas/terrain/'+t.id+'.dat') : undefined;

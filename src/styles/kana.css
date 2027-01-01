@@ -4,6 +4,14 @@
 .kana-actions label,.roman-switch {display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:14px}
 .kana-actions input,.roman-switch input {width:16px;height:16px;accent-color:var(--accent-primary)}
 .kana-actions .kana-index-toggle {display:none}
+.kana-listen,.kana-listen button {display:flex;align-items:center;gap:6px}
+.kana-listen {border-block:1px solid var(--border-hairline);font-size:13px;gap:clamp(6px,2vw,18px);color:var(--ink-secondary)}
+.kana-listen>span {margin-right:auto;white-space:nowrap}
+.kana-listen [lang] {font:600 18px var(--font-display);color:var(--accent-primary)}
+.kana-listen button {min-height:42px;white-space:nowrap;color:var(--accent-primary)}
+.kana-listen button:hover {text-decoration:underline;text-underline-offset:4px}
+.kana-listen svg {width:16px;height:16px}
+.kana-listen .lucide-square {fill:currentColor;scale:.72}
 .kana-grid {display:grid;grid-template-columns:54px repeat(5,minmax(0,1fr));margin-bottom:14px}
 .kana-grid span,.kana-grid a,.table-notes {display:grid;place-items:center;font-size:13px;color:var(--ink-muted);border-bottom:1px solid var(--border-hairline)}
 .kana-grid a:hover {color:var(--accent-primary)}

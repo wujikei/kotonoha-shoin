@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Square, Volume2 } from 'lucide-react';
+import starts from '../data/kanaCues.json';
 import { DAKUON_ROWS, SEION_KANA, SURVIVAL_PHRASES, YOON_ROWS } from '../data/kanaData';
 import { getRoute, go } from '../data/navigation';
 import { useStudy } from '../context/StudyContext';
-import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
+import { localSpeech, playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { shuffle } from '../lib/quiz';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
@@ -40,6 +41,8 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   const [selected,select] = useState(main.find(k => k.romaji === getRoute().rest[0]) ?? main[0]);
   const [expanded,toggle] = useState(!getRoute().rest[0]);
   const [roman,showRoman] = useState(true);
+  const [listening,listen]=useState<'row'|'all'>();
+  const [sounding,mark]=useState(-1);
   const detail = useRef<HTMLElement>(null);
   const { sampleWord:sample, hiragana:hira } = selected;
   const char = selected[script];
@@ -51,9 +54,23 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
   const index = main.indexOf(selected);
   const lesson = grid.find(r => r.row === selected.row)?.lesson ?? 10;
 
+  useEffect(()=>()=>stopJapaneseSpeech(),[]);
+  function sequence(range:'row'|'all') {
+    if(listening===range) return stopJapaneseSpeech();
+    const first=main.findIndex(k=>k.row===selected.row);
+    const next=main.findIndex((k,i)=>i>first && k.row!==selected.row);
+    const done=()=>listen(undefined);
+    toggle(true);
+    speakJapanese('五十音・清音',{
+      recording:localSpeech('五十音・清音'),
+      interval:range==='row'?[starts[first],starts[next]??Infinity]:undefined,
+      cues:{starts,mark},onCancel:done,onEnd:done,
+    });
+    listen(range);
+  }
   function choose(k: KanaChar, fromTable = false) {
     select(k);
-    speakJapanese(k.hiragana,{rate:.9});
+    speakJapanese(k.hiragana);
     if (fromTable && matchMedia('(max-width:900px)').matches) {
       toggle(false);
       requestAnimationFrame(() => document.querySelector('.kana-work')?.scrollIntoView({block:'start'}));
@@ -62,7 +79,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
     }
   }
   function cell(k: KanaChar) {
-    return <button key={k.hiragana} aria-pressed={selected === k} lang="ja" onClick={() => choose(k,true)}>
+    return <button key={k.hiragana} aria-pressed={(main[sounding]??selected) === k} lang="ja" onClick={() => choose(k,true)}>
       <b>{k[script]}</b>
       {roman && <small>{k.romaji}</small>}
       {profile.kanaMastered.includes(k.hiragana) && <i aria-label="已掌握"/>}
@@ -75,6 +92,13 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
           {expanded ? '收起字表' : '展开字表'}
         </button>
         <span className="text-caption">已掌握 {profile.kanaMastered.length} / 46</span>
+      </div>
+      <div className="kana-listen">
+        <span>哈基米 <span lang="ja">{listening && main[sounding]?.[script]}</span></span>
+        <button onClick={()=>sequence('row')}>{listening==='row'?<Square/>:<Volume2/>}
+          {listening==='row'?'停止本行':'听'+selected.row}</button>
+        <button onClick={()=>sequence('all')}>{listening==='all'?<Square/>:<Volume2/>}
+          {listening==='all'?'停止连读':'连读 46 音'}</button>
       </div>
       <div className={'kana-table' + (expanded ? ' open' : '')}>
         <div className="kana-grid">
@@ -95,7 +119,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
     <section className="kana-selected" ref={detail}>
       <div className="kana-ribbon">
         <button className="icon-button" aria-label="上一个假名" onClick={() => choose(main[(index+45)%46])}><ChevronLeft /></button>
-        <button lang="ja" className="read-letter" aria-label={'朗读' + char} onClick={() => speakJapanese(hira,{rate:.85})}>
+        <button lang="ja" className="read-letter" aria-label={'朗读' + char} onClick={() => speakJapanese(hira)}>
           <b>{char}</b><span>{pickLabel(selected)}</span><Volume2 />
         </button>
         <button className="icon-button" aria-label="下一个假名" onClick={() => choose(main[(index+1)%46])}><ChevronRight /></button>

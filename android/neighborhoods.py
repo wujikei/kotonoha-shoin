@@ -15,9 +15,10 @@ RADIUS = 420
 
 def windows(level, metres=RADIUS):
     groups = defaultdict(lambda: defaultdict(list))
-    span, unit = (8, 2048) if level == 2 else (4, 4096)
+    span = (64, 32, 8, 4)[level]
+    unit = (512, 1024, 2048, 4096)[level]
     side = 128 // span
-    extra = 0 if level == 2 else .15 * span
+    extra = .15 * span if level == 3 else 0
     gazetteer = json.loads((PUBLIC / 'atlas/gazetteer.json').read_bytes())
     for code, _, _, _, _, lng, lat, _ in gazetteer['places']:
         x = (lng + 180) * 65536 / 360

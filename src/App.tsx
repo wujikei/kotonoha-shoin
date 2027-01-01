@@ -165,7 +165,8 @@ function Shell() {
     <footer className="content-rail site-foot">
       <a href="#home" lang="ja">言の葉・書院</a>
       <a href="#learn">课程目录</a><a href="#reading">阅读</a><a href="#vault/settings">记录与备份</a>
-      <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">语音：VOICEVOX Nemo</a>
+      <a href="https://github.com/Hajimi0721owo/HachiMic" target="_blank" rel="noreferrer">五十音：哈基米 · HachiMic（AI 合成）</a>
+      <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">其他语音：VOICEVOX Nemo</a>
     </footer>
     <nav className="mobile-nav" aria-label="手机导航">
       {mobile.map(([s, label, Icon]) => <a key={s} href={'#'+s} onPointerDown={() => prefetch(s)}

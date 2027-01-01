@@ -81,6 +81,7 @@ type Header={table:Uint32Array;full?:ArrayBuffer};
 let index: AtlasIndex;
 const headers=new Map<string,Promise<Header>>();
 const pages=new Map<string,Promise<ArrayBuffer>>();
+const inFlight=new Map<string,{request:AbortController;tiles:Set<string>}>();
 let firstPage:{path:string;data:Promise<ArrayBuffer|null>}|undefined;
 const active=new Set<string>();
 const delivered=new Set<string>();
@@ -129,7 +130,7 @@ async function original(tier:number,bundle:number,id:number,side:number) {
   return new Uint8Array(data,data.byteLength===end-start?0:start,end-start);
 }
 
-async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Array,id:number,side:number) {
+async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Array,id:number,side:number,key:string) {
   const x=id%side,y=Math.floor(id/side);
   const layout=flags[Math.floor(y/2)*(side/2)+Math.floor(x/2)];
   if(!(layout & 1<<((y%2)*2+x%2)))return;
@@ -137,23 +138,31 @@ async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Ar
   const first=id-(y%width)*side-x%width;
   const slot=(y%width)*width+x%width;
   const path='/kotonoha-shoin/'+version+'/'+tier+'/'+bundle+'/'+first+'.dat';
-  const page=await remember(pages,path,28,async()=>{
+  const page=remember(pages,path,28,async()=>{
     let payload=firstPage?.path===path ? await firstPage.data : null;
     if(!payload){
-      const response=await fetch(path,{priority:tier===3?'high':'auto',cache:'force-cache'});
-      if(!response.ok)throw Error('Street page '+response.status);
-      payload=await response.arrayBuffer();
+      const request=new AbortController();
+      inFlight.set(path,{request,tiles:new Set([key])});
+      try {
+        const response=await fetch(path,{signal:request.signal,priority:tier===3?'high':'auto',cache:'force-cache'});
+        if(!response.ok)throw Error('Street page '+response.status);
+        payload=await response.arrayBuffer();
+      } finally {
+        if(inFlight.get(path)?.request===request)inFlight.delete(path);
+      }
     }
     const table=new Uint32Array(payload,0,width*width+1);
     if(table[0]!==table.byteLength||table[width*width]!==payload.byteLength)throw Error('Invalid street page');
     return payload;
   });
-  const [lo,hi]=new Uint32Array(page,slot*4,2);
-  return new Uint8Array(page,lo,hi-lo);
+  inFlight.get(path)?.tiles.add(key);
+  const body=await page;
+  const [lo,hi]=new Uint32Array(body,slot*4,2);
+  return new Uint8Array(body,lo,hi-lo);
 }
 
 const decoded=new Map<string,Uint8Array>();
-async function read({tier,tx,ty}:Address) {
+async function read({tier,tx,ty,key}:Address) {
   const side=128/spans[tier];
   const bundle=Math.floor(tx/side)*512+Math.floor(ty/side);
   const id=(ty%side)*side+tx%side;
@@ -164,8 +173,9 @@ async function read({tier,tx,ty}:Address) {
       let flags=decoded.get(entry);
       if(!flags)decoded.set(entry,flags=bytes(entry));
       try {
-        return await streetPage(index.version,tier,bundle,flags,id,side);
-      } catch {
+        return await streetPage(index.version,tier,bundle,flags,id,side,key);
+      } catch(error) {
+        if(error instanceof DOMException&&error.name==='AbortError')throw error;
         // The edition may have changed while an older tab still has its street directory.
         return original(tier,bundle,id,side);
       }
@@ -194,24 +204,28 @@ async function load(tile:Address,gpu:boolean) {
   }
 }
 function schedule(gpu:boolean) {
-  while(waiting.length&&active.size<5)void load(waiting.shift()!,gpu);
+  while(waiting.length&&active.size<('blocks' in index&&waiting[0].tier<2?2:5))void load(waiting.shift()!,gpu);
 }
 
-// One town centre can straddle four large street pages. Send whole buildings in their
-// original tile coordinates so each regular mesh can replace its section independently.
+// A town centre can straddle four large street pages. Use original coordinates
+// so each full mesh can replace its own section without redrawing its neighbours.
 async function openDoor({port,path}:NonNullable<ReadRequest['door']>,gpu:boolean) {
   const bytes=await incoming(port);
-  if (!bytes || bytes.byteLength<4 || new DataView(bytes).getUint32(0)!==0x4b544131) return;
+  if (!bytes || bytes.byteLength<4) return;
   const view=new DataView(bytes);
-  for(let i=4;i+8<=bytes.byteLength;) {
+  const format=view.getUint32(0);
+  if(format!==0x4b544131 && format!==0x4b544132)return;
+  const layers=format===0x4b544132;
+  for(let i=4;i+(layers?9:8)<=bytes.byteLength;) {
+    const tier=layers?view.getUint8(i++):3;
     const tx=view.getUint16(i,true),ty=view.getUint16(i+2,true),length=view.getUint32(i+4,true);
     i+=8;
-    if(!length||i+length>bytes.byteLength)return;
-    const key='3/'+tx+'/'+ty;
+    if(tier>3||!length||i+length>bytes.byteLength)return;
+    const key=tier+'/'+tx+'/'+ty;
     if(!delivered.has(key)){
       const raw=unzlibSync(new Uint8Array(bytes,i,length));
       const data=tessellate(new Int16Array(raw.buffer,raw.byteOffset,raw.length/2),gpu);
-      const door={path,address:{tier:3,tx,ty,key}};
+      const door={path,address:{tier,tx,ty,key}};
       worker.postMessage({key,data,door},{transfer:[(data.raw??data.mesh).buffer]});
     }
     i+=length;
@@ -223,6 +237,12 @@ worker.onmessage=({data}:MessageEvent<ReadRequest>)=>{
   if(data.door)void openDoor(data.door,data.gpu).catch(()=>{ /* Full tiles still arrive normally. */ });
   if(data.index)index=data.index;
   needed=new Set(data.tiles.map(t=>t.key));
+  // A page can carry up to sixteen neighbours. Retain it if any is still in view.
+  for(const [path,{request,tiles}] of inFlight){
+    if([...tiles].some(key=>needed.has(key)))continue;
+    pages.delete(path);
+    request.abort();
+  }
   // A mesh can already be on its way to the next frame when another viewport arrives.
   for(const key of delivered)if(!needed.has(key))delivered.delete(key);
   waiting=data.tiles.filter(t=>!active.has(t.key)&&!delivered.has(t.key));
