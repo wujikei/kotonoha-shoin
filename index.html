@@ -22,12 +22,14 @@
       document.head.append(firstFont);
       function openAtlas(event) {
         if (!/^#atlas(?:\/|$)/.test(location.hash)) return;
-        if (event?.oldURL.includes('#atlas')) return;
         const city = location.hash.match(/^#atlas\/(\d{5})$/)?.[1];
         if (city && location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData) {
           const prime = (path,cache='default') => ({
             path, data: fetch(path, { priority: 'high',cache }).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
           });
+          if (window.atlasDoor?.city !== city) {
+            window.atlasDoor = {city,...prime('/atlas/arrival/' + city + '.dat')};
+          }
           const book = window.atlasPages ??= fetch('/atlas/streets/pages.json', { priority:'high' })
             .then(r=>r.json()).catch(()=>{ delete window.atlasPages; return null; });
           book.then(index=>{
@@ -40,6 +42,7 @@
             };
           });
         }
+        if (event?.oldURL.includes('#atlas')) return;
         const files = ['gazetteer'];
         if (!location.hash.startsWith('#atlas/day')) {
           files.push('terrain');

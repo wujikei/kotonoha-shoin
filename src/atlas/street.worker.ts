@@ -197,8 +197,30 @@ function schedule(gpu:boolean) {
   while(waiting.length&&active.size<5)void load(waiting.shift()!,gpu);
 }
 
+// One town centre can straddle four large street pages. Send whole buildings in their
+// original tile coordinates so each regular mesh can replace its section independently.
+async function openDoor({port,path}:NonNullable<ReadRequest['door']>,gpu:boolean) {
+  const bytes=await incoming(port);
+  if (!bytes || bytes.byteLength<4 || new DataView(bytes).getUint32(0)!==0x4b544131) return;
+  const view=new DataView(bytes);
+  for(let i=4;i+8<=bytes.byteLength;) {
+    const tx=view.getUint16(i,true),ty=view.getUint16(i+2,true),length=view.getUint32(i+4,true);
+    i+=8;
+    if(!length||i+length>bytes.byteLength)return;
+    const key='3/'+tx+'/'+ty;
+    if(!delivered.has(key)){
+      const raw=unzlibSync(new Uint8Array(bytes,i,length));
+      const data=tessellate(new Int16Array(raw.buffer,raw.byteOffset,raw.length/2),gpu);
+      const door={path,address:{tier:3,tx,ty,key}};
+      worker.postMessage({key,data,door},{transfer:[(data.raw??data.mesh).buffer]});
+    }
+    i+=length;
+  }
+}
+
 worker.onmessage=({data}:MessageEvent<ReadRequest>)=>{
   if(data.first)firstPage={path:data.first.path,data:incoming(data.first.port)};
+  if(data.door)void openDoor(data.door,data.gpu).catch(()=>{ /* Full tiles still arrive normally. */ });
   if(data.index)index=data.index;
   needed=new Set(data.tiles.map(t=>t.key));
   // A mesh can already be on its way to the next frame when another viewport arrives.

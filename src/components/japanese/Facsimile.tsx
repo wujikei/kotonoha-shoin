@@ -1,4 +1,4 @@
-import { shelf } from '../../lib/online';
+import { hosted, shelf } from '../../lib/online';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight, Check, ExternalLink, Minus, Plus, Volume2 } from 'lucide-react';
 import type { Book } from '../../data/library';
@@ -72,7 +72,20 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
   const [failed, fail] = useState(false);
   const drag = useRef<{x:number;y:number;left:number;top:number} | null>(null);
   const anchor = useRef({ x:.5,y:.5 });
-  const src = (book.id==='bunsho'&&n>1?shelf('books'):'') + '/facsimile/' + book.id + '/' + String(n).padStart(3,'0') + '.jpg';
+  function original(number:number) {
+    const remote=book.id==='bunsho'&&number>1 || book.id.startsWith('e-')&&number>2;
+    return (remote?shelf('books'):'')+'/facsimile/'+book.id+'/'+String(number).padStart(3,'0')+'.jpg';
+  }
+  const src=original(n);
+  function pageReady() {
+    ready(n);
+    fail(false);
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    if (!hosted || n>=book.meta.pages || connection?.saveData) return;
+    const next=new Image();
+    next.fetchPriority='low';
+    next.src=original(n+1);
+  }
   const numbers = hasOCR && n >= 11 && n <= 156 ? [n*2-22,n*2-21].filter(i=>i>0 && i<=290) : [];
   useLayoutEffect(()=>{
     if (view==='detail') return;
@@ -128,7 +141,7 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
       onDoubleClick={e=>view==='spread'?scale(2.35,e.clientX,e.clientY):select('spread')}>
       <img src={src} key={n} alt={'《'+book.title+'》'+edition+'，第 '+n+' 幅'} draggable={false}
         style={{width:width+'px'}} width={imageWidth} height={imageHeight} decoding="async"
-        onLoad={()=>{ready(n);fail(false);}} onError={()=>fail(true)}/>
+        onLoad={pageReady} onError={()=>fail(true)}/>
       {loaded!==n && <span role="status">{failed?'影印图未能载入。':'正在展开第 '+n+' 幅…'}</span>}
     </div>
     <div className="scan-footer">

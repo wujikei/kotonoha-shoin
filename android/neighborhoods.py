@@ -13,7 +13,7 @@ DEST = CACHE / 'centres'
 RADIUS = 420
 
 
-def windows(level):
+def windows(level, metres=RADIUS):
     groups = defaultdict(lambda: defaultdict(list))
     span, unit = (8, 2048) if level == 2 else (4, 4096)
     side = 128 // span
@@ -22,7 +22,7 @@ def windows(level):
     for code, _, _, _, _, lng, lat, _ in gazetteer['places']:
         x = (lng + 180) * 65536 / 360
         y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) * 32768
-        radius = RADIUS / (611.496 * math.cos(math.radians(lat)))
+        radius = metres / (611.496 * math.cos(math.radians(lat)))
         reach = radius + extra
         for a in range(int((x-reach)/span), int((x+reach)/span)+1):
             for b in range(int((y-reach)/span), int((y+reach)/span)+1):
