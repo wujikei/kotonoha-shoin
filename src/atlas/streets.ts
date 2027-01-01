@@ -53,6 +53,7 @@ function approach(destination:Camera|undefined,centered:boolean,saveData:boolean
     const margin=early?.2:tier===3?.38:.12;
     const focus=(tx:number,ty:number)=>({tier,tx,ty,key:tier+'/'+tx+'/'+ty});
     tiles.push(focus(Math.floor(x),Math.floor(y)));
+    if(early&&hosted&&window.atlasDoor)continue;
     for(let tx=Math.floor(x-margin);tx<=x+margin;tx++)
       for(let ty=Math.floor(y-margin);ty<=y+margin;ty++)
         if(tx!==Math.floor(x)||ty!==Math.floor(y))tiles.push(focus(tx,ty));
