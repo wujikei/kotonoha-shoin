@@ -6,6 +6,7 @@ import re
 import statistics
 import subprocess
 import time
+from pathlib import Path
 from urllib.request import urlopen
 from websockets.sync.client import connect
 
@@ -125,11 +126,12 @@ def checks():
           const data=new Uint8Array(await response.arrayBuffer());
           return response.status===206 && data.length===9 && data.every((b,i)=>b===full[400+i]);
         })()""" % json.dumps(url)), url
+    speech = json.loads((Path(__file__).resolve().parents[1] / 'src/data/speech.json').read_bytes())
     assert js("""new Promise(resolve=>{
-        const a=new Audio('/voices/00049446ddc4e3.flac');
+        const a=new Audio('/voices/%s.flac');
         a.onended=()=>resolve(a.duration>.5);a.onerror=()=>resolve(false);a.play();
         setTimeout(()=>resolve(false),8000);
-    })""")
+    })""" % speech['ねこのて'])
     print('Byte ranges and lossless audio OK', flush=True)
     visit('#learn/1', "!!document.querySelector('.lesson-stage')")
     if js("!!document.querySelector('.course-done')"):

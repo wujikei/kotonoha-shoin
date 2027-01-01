@@ -20,6 +20,7 @@ const groups={
   local:['atlas/album'],
   woodcuts:['atlas/prints'],
   voice:['voices'],
+  ...Object.fromEntries(Array.from('akstnhmrx',id=>['dict-'+id,['diction/'+id]])),
 };
 const [mode,...options]=process.argv.slice(2);
 const direct=mode==='restore' && options.includes('--no-cache');
@@ -28,7 +29,9 @@ const retired='scripts/retired-media.json';
 const earlier=JSON.parse(readFileSync(retired,'utf8'));
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const index=existsSync(catalog)?JSON.parse(readFileSync(catalog,'utf8')):{};
-const ids=selected.length?[...new Set(selected)]:Object.keys(groups);
+const ids=selected.length?[...new Set(selected)]:Object.keys(groups).filter(id=>
+  !id.startsWith('dict-')||index[id]||(mode==='pack'&&existsSync('public/'+groups[id][0]))
+);
 if(!['pack','verify','restore'].includes(mode)||ids.some(id=>!Object.hasOwn(groups,id)))throw Error('Usage: node scripts/media.mjs pack|restore|verify [group ...] (restore: --no-cache)');
 mkdirSync(cache,{recursive:true});
 

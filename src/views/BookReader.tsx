@@ -3,8 +3,10 @@ import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLe
 import { useStudy } from '../context/StudyContext';
 import { bookURL, companions, type Edition, type Book, type BookPage } from '../data/library';
 import { Dialog } from '../components/ui/Dialog';
-import { alongURL, isNarrated, pageStarts } from '../data/lantern';
-import { RubyPicker } from '../components/ui/Preferences';
+import { alongURL, isNarrated, pageStarts, pageTracks } from '../data/lantern';
+import { stories } from '../data/recordedStories';
+import { RubyPicker, VoicePicker } from '../components/ui/Preferences';
+import { usePageVoice } from '../lib/readingVoice';
 import { Dictionary } from '../components/japanese/Dictionary';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 
@@ -86,7 +88,7 @@ function renderLine(line: string, mode: string, known: Set<string>, match: strin
   return nodes;
 }
 
-type Sheet = 'toc' | 'settings' | 'search' | 'marks' | 'source' | 'lookup' | 'note';
+type Sheet = 'toc' | 'settings' | 'search' | 'marks' | 'source' | 'lookup' | 'note' | 'voice';
 
 function Contents({ pages, current, go }: { pages: BookPage[]; current: number; go: (n: number) => void }) {
   const chapters=useMemo(()=>pages.flatMap((p,i)=>p.start?[{title:p.title,i,head:p.title.split('　')[0]}]:[]),[pages]);
@@ -191,6 +193,10 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   const textRef = useRef<HTMLDivElement>(null);
   const {pages,pending,needsText,failed,reload}=useBookPages(book,edition,page,sheet==='search');
   const current = pages[page];
+  const included = useMemo(()=>isNarrated(book.id) && !book.local
+    ? pageTracks(stories[book.id], book.id, page, current.lines.map(plain)) : undefined,[book,page,current]);
+  const script = useMemo(()=>included || scan ? [] : current.lines.map(voiced),[included,scan,current]);
+  const voice = usePageVoice('《'+book.title+'》第 '+(page+1)+' 页',script);
   const connections = places[book.id] ?? [];
   const near = connections.filter(([,,p])=>!p || p===page+1 || pages[Number(p)-1]?.title===current.title && current.title!=='本文');
   const twin=book.id==='ugetsu' && /^(現代語訳|校注)　/.test(current.title)
@@ -258,17 +264,32 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     text.addEventListener('wheel',wheel,{passive:false});
     return ()=>text.removeEventListener('wheel',wheel);
   },[vertical,page,ocr,pending]);
-  function listen(i: number) {
-    while (i<current.lines.length && !voiced(current.lines[i]).trim()) i++;
-    if (i >= current.lines.length) { play(null); return; }
+  function listen(i: number, device:boolean) {
+    if (included) {
+      const take = included[i];
+      if (!take) { play(null); return; }
+      play(take.lines[0]);
+      speakJapanese('', {
+        rate, excerpt:take.voice, interval:take.interval,
+        cues:{starts:take.starts, mark:n=>{ if (n>=0) play(take.lines[n]); }},
+        onEnd:()=>listen(i+1,false), onError:()=>play(null), onCancel:()=>play(null),
+      });
+      return;
+    }
+    if (device) while (i<script.length && !script[i].trim()) i++;
+    const take = device ? undefined : voice.clips?.[i];
+    const line = take?.line ?? i;
+    if (device ? i >= script.length : !take) { play(null); return; }
     stopJapaneseSpeech();
-    play(i);
-    const s = voiced(current.lines[i]);
-    speakJapanese(s,{ rate, onEnd:() => listen(i + 1), onError:() => play(null), onCancel:() => play(null) });
+    play(line);
+    speakJapanese(script[line], {
+      rate, recording:take?.recording, deviceNarration:device,
+      onEnd:() => listen(i + 1,device), onError:() => play(null), onCancel:() => play(null),
+    });
   }
-  const icon = (label: string, child: ReactNode, action: () => void, active = false) =>
-    <button className="icon-button" title={label} aria-label={label} data-active={active} onClick={action}>{child}</button>;
-  const title = {note:'底本原注 · '+(note?.label??''),toc:'目录与跳页', settings:'阅读设置', search:'书内搜索', marks:'本书书签', source:'版本与出处', lookup:'日中查词'};
+  const icon = (label: string, child: ReactNode, action: () => void, active = false, disabled = false) =>
+    <button className="icon-button" title={label} aria-label={label} data-active={active} onClick={action} disabled={disabled}>{child}</button>;
+  const title = {voice:'本页朗读',note:'底本原注 · '+(note?.label??''),toc:'目录与跳页', settings:'阅读设置', search:'书内搜索', marks:'本书书签', source:'版本与出处', lookup:'日中查词'};
   const status=failed ? <div role="alert" className="empty-shelf"><p>取书失败，阅读进度已保留。</p>
     <button className="button-outline" onClick={reload}>重新载入</button></div>
     : <p role="status" className="loading-paper">{needsText?'正在展开全书索引…':'正在翻到第 '+(page+1)+' 页…'}</p>;
@@ -318,7 +339,13 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
           <span lang="ja">{current.title === '本文' ? book.title : current.title}</span>
           <div>
             {!scan && !pending && icon(playing === null ? '朗读此页' : '停止朗读',playing === null ? <Volume2 /> : <Square />,
-              () => playing === null ? listen(0) : stop(),playing !== null)}
+              () => {
+                if (playing!==null) return stop();
+                if (included) return listen(0,false);
+                const device = voice.choice === 'system';
+                if (!device && !voice.clips) return open('voice');
+                listen(0,device);
+              },playing !== null, playing===null && !included && voice.checking && voice.choice!=='system')}
             {icon(marked ? '移除此页书签' : '添加此页书签',<Bookmark fill={marked ? 'currentColor' : 'none'} />,
               () => toggleBookmark(book.id,page), marked)}
           </div>
@@ -382,6 +409,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     </nav>
     {sheet && <Dialog title={title[sheet]} close={() => open(null)} className="reader-dialog">
       <div className="reader-panel">
+        {sheet==='voice'&&<VoicePicker page={voice.page} ready={!!voice.clips} checking={voice.checking} start={device=>{open(null);listen(0,device);}}/>}
         {sheet==='note'&&note&&<>
           <p lang="ja" className="endnote-pane">{renderLine(note.line,furiganaMode,knownBases,'')}</p>
           <p>第 {note.page+1} 页 · {pages[note.page].title}</p>
@@ -407,7 +435,10 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
           <h3>底本振假名</h3><RubyPicker />
           <h3>下一次朗读速度</h3>
           <div className="choices">{[0.7,0.85,1,1.2].map(r => <button key={r} aria-pressed={rate===r} onClick={() => speed(r)}>{r} ×</button>)}</div>
-          <p>保留原文注音。未标音的字由设备日语语音朗读，古语与人名读法可能有出入。</p>
+          {included ? <p>全书已配哈基米录音。点页首的扬声器听本页，或从伴读进入逐句对照。</p> : <>
+            <VoicePicker page={voice.page} ready={!!voice.clips} checking={voice.checking} start={device=>{open(null);listen(0,device);}}/>
+            <p>依底本注音朗读。未标音的古语和人名读法可能有出入。</p>
+          </>}
         </>}
         {sheet === 'marks' && <>
           <button className="button-outline" onClick={() => toggleBookmark(book.id,page)}>

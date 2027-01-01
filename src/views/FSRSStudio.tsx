@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronRight, Plus, Volume2 } from 'lucide-react';
 import { VOCAB_DECK, PITCH_MINIMAL_PAIRS } from '../data/vocabData';
+import { spokenToken } from '../data/lines';
+import { recordedLine } from '../data/recordedStories';
 import { getRoute } from '../data/navigation';
 import { levels, type FSRSRating, type JLPTLevel, type MorphemeToken, type SavedWord, type VocabItem } from '../types';
 import { useReviewTime } from '../lib/useReviewTime';
 import { useStudy } from '../context/StudyContext';
 import { createNewFSRSCard, previewFSRSOptions, sampleForgettingCurve } from '../lib/fsrs';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
+import { usePageVoice } from '../lib/readingVoice';
+import { Dialog } from '../components/ui/Dialog';
+import { VoicePicker } from '../components/ui/Preferences';
 import { loadIndex, type Definition } from '../lib/lookup';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { InteractiveText } from '../components/japanese/InteractiveText';
@@ -23,7 +28,36 @@ type Tab = keyof typeof tabs;
 const dayTime = Intl.DateTimeFormat('zh-CN',{ month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
 
 function pronunciation(item: Item) {
-  speakJapanese(item.reading.replace(/^[〜～]/,''), {rate:0.86});
+  const label = item.id.startsWith('travel-') || item.id.startsWith('story-yamanashi-') ? item.word
+    : item.id.startsWith('read-') ? spokenToken({surface:item.word,reading:item.reading})
+      : item.reading.replace(/^[〜～]/,'') || item.reading;
+  speakJapanese(label, {rate:0.86});
+}
+
+function ExampleSound({text}:{text:string}) {
+  const [open, show] = useState(false);
+  const excerpt = useMemo(() => recordedLine(text), [text]);
+  const lines = useMemo(() => excerpt ? [] : [text], [excerpt,text]);
+  const {page,clips,checking} = usePageVoice('摘录例句',lines);
+  const play = (device=false, i=0) => {
+    show(false);
+    if (device) return speakJapanese(text,{deviceNarration:true});
+    if (excerpt) return speakJapanese(text,excerpt);
+    if (clips) {
+      if (clips[i]) speakJapanese(text,{recording:clips[i].recording,onEnd:()=>play(false,i+1)});
+      return;
+    }
+    speakJapanese(text,{onMissing:()=>show(true)});
+  };
+  return <>
+    <button className="icon-button" aria-label="听例句" onClick={()=>play()}><Volume2 /></button>
+    {open && <Dialog title="摘录例句" close={()=>show(false)}>
+      <div className="preferences">
+        <p lang="ja">{text}</p>
+        <VoicePicker unit="例句" page={page} checking={checking} ready={!!clips} start={play}/>
+      </div>
+    </Dialog>}
+  </>;
 }
 
 function turnCard() {
@@ -300,9 +334,9 @@ function Review({ items, selected, start, changeTab }: {
           <p>{detail.nuance}</p>
         </>}
         {item.example && <div className="recall-example">
-          <button className="icon-button" aria-label="听例句" onClick={() => speakJapanese(item.example)}><Volume2 /></button>
+          <ExampleSound key={item.id} text={item.example}/>
           {detail ? <InteractiveText tokens={detail.example.tokens} furiganaMode={profile.furiganaMode} knownBases={knownBases}
-            onSelectToken={inspect} selectedIndex={token ? detail.example.tokens.indexOf(token) : null} size="lg" /> :
+            onSelectToken={t=>{inspect(t);speakJapanese(spokenToken(t));}} selectedIndex={token ? detail.example.tokens.indexOf(token) : null} size="lg" /> :
             <p lang="ja">{item.example}</p>}
           <p>{item.translation}</p>
           {token && <p role="status"><b>{token.base}</b>　{token.reading}　{token.meaning} {token.grammarNote}</p>}

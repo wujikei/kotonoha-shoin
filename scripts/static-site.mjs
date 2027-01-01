@@ -11,7 +11,8 @@ const mime = {
   '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8',
   '.svg':'image/svg+xml', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.gif':'image/gif',
   '.webp':'image/webp', '.avif':'image/avif', '.ico':'image/x-icon', '.woff2':'font/woff2', '.woff':'font/woff',
-  '.wav':'audio/wav', '.mp3':'audio/mpeg', '.dat':'application/octet-stream', '.pdf':'application/pdf',
+  '.wav':'audio/wav', '.flac':'audio/flac', '.mp3':'audio/mpeg', '.dat':'application/octet-stream', '.pdf':'application/pdf',
+  '.wasm':'application/wasm',
 };
 const text = new Set(['.html','.js','.css','.json','.txt','.svg']);
 
@@ -77,6 +78,10 @@ export function site(root) {
       'Accept-Ranges':'bytes', 'Last-Modified':modified, ETag:etag,
       'Cache-Control':immutable?'public, max-age=31536000, immutable':'no-cache',
     };
+    if (ext==='.html'||ext==='.js') {
+      headers['Cross-Origin-Embedder-Policy']='credentialless';
+      headers['Cross-Origin-Opener-Policy']='same-origin';
+    }
     if (text.has(ext)) headers.Vary='Accept-Encoding';
     if (gzipOK) headers['Content-Encoding']='gzip';
     const known=req.headers['if-none-match'];

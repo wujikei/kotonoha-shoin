@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight, Check, ExternalLink, Minus, Plus, Volume2 } from 'lucide-react';
 import type { Book } from '../../data/library';
 import { pictureStories, type PictureStory } from '../../data/ehon';
-import { tokens, textOf } from '../../data/lines';
+import { spokenToken, tokens, textOf } from '../../data/lines';
 import { useStudy } from '../../context/StudyContext';
 import { speakJapanese } from '../../lib/audio';
 import { InteractiveText } from './InteractiveText';
@@ -38,7 +38,7 @@ function Caption({story,n}:{story:PictureStory; n:number}) {
     <small>{story.level} · 看图读句</small>
     <InteractiveText className="caption-words" tokens={line} furiganaMode={profile.furiganaMode}
       knownBases={knownBases} selectedIndex={index} onSelectToken={(token,i)=>{
-        speakJapanese(token.reading,{rate:.85}); choose(index===i?null:i);
+        speakJapanese(spokenToken(token),{rate:.85}); choose(index===i?null:i);
       }}/>
     <div className="caption-controls">
       <button className="text-link" onClick={()=>speakJapanese(sentence)}><Volume2/>听例句</button>

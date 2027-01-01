@@ -26,18 +26,41 @@ for(const {key,stops,cover:[pid,id],shelf,book} of trails){
 }
 console.log('OK',trails.length,'trails,',trails.flatMap(t=>t.stops).length,'stations,',Object.keys(fields).length,'features');
 
-const {SEION_KANA}=require('../src/data/kanaData.ts');
+const {SEION_KANA,DAKUON_ROWS,YOON_ROWS}=require('../src/data/kanaData.ts');
 const {writingHints}=require('../src/data/writingHints.ts');
 const glyphs=SEION_KANA.flatMap(k=>[k.hiragana,k.katakana]);
 assert.equal(glyphs.length,92);
 assert.deepEqual(Object.keys(writingHints).sort(),glyphs.sort());
 for(const k of SEION_KANA)assert(k.strokesHira.length&&k.strokesKata.length,k.hiragana);
 const {lessonData}=require('../src/data/lessonData.ts');
+const {wordPages}=require('../src/data/lessonWords.ts');
+const {earTraining}=require('../src/data/earTraining.ts');
 const {segments}=require('../src/data/sentenceParts.ts');
 const cues=require('../src/data/lessonsCues.json');
 const plates=require('../src/data/lessonPlates.json');
 const clips=require('../src/data/lessonClips.json');
 const core=require('../src/data/speech.json');
+const tableCues=require('../src/data/kanaCues.json');
+const variantCues=require('../src/data/variantCues.json');
+function checkKanaTrack(name, starts, cells) {
+  assert.equal(starts.length,cells.length);
+  const file=readFileSync('public/voices/'+core['五十音・'+name]+'.wav');
+  for(const [n,{hira,kata}] of cells.entries()) {
+    assert.equal(core[hira],core[kata],hira);
+    const raw=readFileSync('public/voices/'+core[hira]+'.wav').subarray(44);
+    const start=44+starts[n]*48;
+    const stop=n+1<starts.length?44+starts[n+1]*48:file.length;
+    assert(start+raw.length<=stop);
+    assert(file.subarray(start,start+raw.length).equals(raw),hira);
+    assert(!file.subarray(start+raw.length,stop).some(x=>x!==0),hira);
+  }
+}
+checkKanaTrack('清音',tableCues,SEION_KANA.map(k=>({hira:k.hiragana,kata:k.katakana})));
+checkKanaTrack('濁音',variantCues.濁音,DAKUON_ROWS.flatMap(r=>r.items));
+checkKanaTrack('拗音',variantCues.拗音,YOON_ROWS.flatMap(r=>r.items));
+assert.equal(core['お'],core['を']);
+assert.equal(core['ぢ'],core['じ']);
+assert.equal(core['づ'],core['ず']);
 const labels=new Set(Object.keys(core));
 const recordings=new Set(Object.values(core));
 for (let n=0;n<32;n++){
@@ -73,6 +96,7 @@ const towns=new Set(places.map(p=>p[0]));
     assert(x>=0&&y>=0&&x+w<=6048&&y+h<=4032);
     for (const [c,u,v,a,b] of panel.letters) assert(u>=x&&v>=y&&u+a<=x+w&&v+b<=y+h,c);
     for (const [label] of [print,echo,word]) assert(labels.has(label),'Missing reading: '+label);
+    assert(labels.has(word[1]) && labels.has(word[3]), 'Missing saved example: '+word[0]);
     if (walk) assert(towns.has(walk[0]),walk[1]);
   }
   console.log('OK 8 full facsimiles, 20 illustrated puns, 121 aligned characters');
@@ -82,6 +106,32 @@ const {exchanges,topics}=require('../src/atlas/exchanges.ts');
 const waveforms=require('../src/data/sampleWaves.json');
 const {SHADOWING_DIALOGUES}=require('../src/data/immersionData.ts');
 const voices=Object.assign({},core,...Array.from({length:32},(_,i)=>require('../src/data/extraSpeech/'+i+'.json')));
+{
+  const {spokenToken,textOf}=require('../src/data/lines.ts');
+  const {READING_PASSAGES}=require('../src/data/immersionData.ts');
+  const {CURATED_LITERATURE}=require('../src/data/literatureCorpus.ts');
+  const {stories}=require('../src/data/stories.ts');
+  const {VOCAB_DECK}=require('../src/data/vocabData.ts');
+  const {JLPT_QUESTIONS}=require('../src/data/jlptData.ts');
+  const {SURVIVAL_PHRASES}=require('../src/data/kanaData.ts');
+  for (const p of SURVIVAL_PHRASES) assert(voices[p.japanese],p.japanese);
+  const lines = [
+    ...SHADOWING_DIALOGUES.flatMap(d=>d.lines.map(l=>l.tokens)),
+    ...[...stories,...READING_PASSAGES,...CURATED_LITERATURE].flatMap(s=>s.paragraphs.map(p=>p.tokens)),
+    ...VOCAB_DECK.map(v=>v.example.tokens),
+    ...JLPT_QUESTIONS.filter(q=>q.passage).map(q=>q.passage),
+  ];
+  let count=0;
+  for (const line of lines) {
+    assert(voices[textOf(line)],'Missing sentence: '+textOf(line));
+    for (const t of line) {
+      if(t.pos==='punct')continue;
+      assert(voices[spokenToken(t)],'Missing point reading: '+t.surface+' ('+spokenToken(t)+')');
+      count++;
+    }
+  }
+  console.log('OK',count,'selectable words and',lines.length,'sentences');
+}
 const {kanaPairs,pairName,pairVoice}=require('../src/data/kanaPairs.ts');
 unique(kanaPairs.map(pairName),'kana contrasts');
 const gapWords=[];
@@ -192,8 +242,47 @@ for(const [id,chapter] of Object.entries(fields)){
 }
 console.log('OK',prefs.length,'city conversations, field audio and glossary');
 assert.equal(plates.length,lessonData.length);
+assert.equal(wordPages.length,lessonData.length);
+assert.equal(earTraining.length,lessonData.length);
+const kana=new Set();
 for(const [index,{model,reading}] of lessonData.entries()){
   const n=index+1;
+  const lesson=lessonData[index], page=wordPages[index], ear=earTraining[index];
+  const studied=new Set();
+  for (const [form,r,note] of page.contrast??[]) {
+    assert(core[r] && note,'missing comparison '+n+': '+form+' / '+r);
+    studied.add(form);
+    studied.add(r);
+  }
+  const puzzle=lesson.pieces.join('');
+  assert(page.lead && page.listening && page.words.length>=4, 'missing word study: '+n);
+  unique(page.words.map(w=>w[0]), 'duplicate words in lesson '+n);
+  if(puzzle!==model && puzzle!==reading && n!==11) assert(page.variation, 'unexplained puzzle '+n);
+  if(page.variation) assert(core[page.variation[0]] && page.variation[1], 'variation '+n);
+  for (const [tile] of lesson.tiles) {
+    studied.add(tile);
+    if(n<=10){
+      kana.add(tile);
+      assert(page.words.some(([word,r])=>word===tile||r.includes(tile)), 'no example for '+tile);
+    }
+  }
+  for(const [word,r,meaning,note] of page.words){
+    assert(word && core[r] && meaning && note,'word '+n+': '+word+' / '+r);
+    studied.add(word);
+    studied.add(r);
+  }
+  assert(core[ear[0]],'listening '+n);
+  if(n<=10) for (const r of [reading,ear[1],...page.words.map(w=>w[1]),page.variation?.[0]||'']){
+    for(const c of r.match(/[ぁ-ん]/g)||[]) assert(kana.has(c),'new sound '+c+' in '+r+' at lesson '+n);
+  }
+  for(const question of [...lesson.quiz,ear.slice(2)]) {
+    const options=question.slice(1,4);
+    unique(options,'duplicate options '+n);
+    for (const option of options) {
+      const form=option.replace(/[。・]/g,'');
+      if(/[ぁ-んァ-ン]/.test(form)) assert(studied.has(form),'unseen choice '+n+': '+option);
+    }
+  }
   const parts=segments(n,reading);
   const starts=cues[reading];
   assert(core[reading],reading);
@@ -227,12 +316,13 @@ for(const [index,{model,reading}] of lessonData.entries()){
 console.log('OK',lessonData.length,'illustrated lessons,',labels.size,'spoken labels,',recordings.size,'recordings,',Object.values(clips).flat().length,'phrase cuts');
 
 
-const {readChapters,roles,pairing,pageStarts:stories}=require('../src/data/lantern.ts');
+const {bindStory,roles,pairing,pageStarts:stories,pageTracks}=require('../src/data/lantern.ts');
 const {parallels}=require('../src/data/parallels.ts');
 const narrated={};
 for (const [id,pageStarts] of Object.entries(stories)){
-  const chapters=readChapters(readFileSync('content/'+id+'.txt','utf8'));
   const narration=require('../src/data/'+(id==='tebukuro'?'lantern':id)+'Audio.json');
+  const story=bindStory(readFileSync('content/'+id+'.txt','utf8'),narration);
+  const chapters=story.scenes;
   const units=narrated[id]=chapters.flatMap(c=>c.parts);
   const original=json('books/'+id).pages;
   assert.equal(pageStarts[0],0,id);
@@ -244,8 +334,16 @@ for (const [id,pageStarts] of Object.entries(stories)){
   }
   assert.equal(original.length,pageStarts.length);
   for (const [i,{lines}] of original.entries()){
-    const text=lines.join('').replace(/￹([^￺]+)￺[^￻]+￻/gu,'$1');
+    const paragraphs=lines.map(line=>line.replace(/￹([^￺]+)￺[^￻]+￻/gu,'$1'));
+    const text=paragraphs.join('');
     assert.equal(units.slice(pageStarts[i],pageStarts[i+1]).map(p=>p.text).join(''),text,'原页 '+(i+1));
+    const takes=pageTracks(story,id,i,paragraphs);
+    const expected=story.cues.slice(pageStarts[i],pageStarts[i+1]);
+    assert.deepEqual(takes.flatMap(t=>t.starts),expected.map(c=>c.start));
+    assert.deepEqual(takes.flatMap(t=>t.starts.map(()=>t.voice)),expected.map(c=>narration[c.scene].voice));
+    assert.equal(takes[0].interval[0],expected[0].start);
+    assert.equal(takes.at(-1).interval[1],expected.at(-1).end);
+    assert(takes.every(t=>t.lines.every(n=>n>=0 && n<lines.length) && t.interval[0]<t.interval[1]));
   }
   assert.equal(chapters.length,narration.length);
   unique(chapters.map(c=>c.title),'scene titles');
@@ -271,8 +369,13 @@ for (const [id,pageStarts] of Object.entries(stories)){
   console.log('OK',units.length,id,'synchronized lines match all',original.length,'pages,',chapters.length,'prints and audio tracks');
 }
 
-const {echoes}=require('../src/data/echoes.ts');
+const {echoes,echoWords}=require('../src/data/echoes.ts');
 assert.equal(echoes.length,lessonData.length);
+assert.equal(echoWords.length,echoes.length);
+for(const words of echoWords){
+  assert(words.length);
+  for(const [word,kana,gloss] of words)assert(word&&core[kana]&&gloss,word+' / '+kana);
+}
 for(const [origin,key,prompt,answer,other,note] of echoes){
   assert(prompt&&answer&&other&&key&&note&&answer!==other,prompt);
   if(typeof origin==='number'){

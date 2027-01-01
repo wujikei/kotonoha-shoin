@@ -59,6 +59,30 @@ export function bindStory(source:string,tracks:{voice:string;starts:number[];len
 }
 export type Story = ReturnType<typeof bindStory>;
 
+type PageTrack = {voice:string;interval:[number,number];starts:number[];lines:number[]};
+export function pageTracks(story:Story,id:StoryId,page:number,paragraphs:string[]) {
+  const starts=pageStarts[id];
+  const groups:PageTrack[]=[];
+  let line=0, offset=0;
+  // Pages cut across scene recordings. The paragraphs of the print edition also span multiple cues.
+  for (const cue of story.cues.slice(starts[page],starts[page+1])) {
+    while (line<paragraphs.length-1 && offset>=paragraphs[line].length) {
+      offset-=paragraphs[line++].length;
+    }
+    const voice=story.tracks[cue.scene].voice;
+    let group=groups.at(-1);
+    if (!group || group.voice!==voice) {
+      group={voice,interval:[cue.start,cue.end],starts:[],lines:[]};
+      groups.push(group);
+    }
+    group.interval[1]=cue.end;
+    group.starts.push(cue.start);
+    group.lines.push(line);
+    offset+=story.scenes[cue.scene].parts[cue.line].text.length;
+  }
+  return groups;
+}
+
 const prints:Record<number,[string,string,boolean?]>={
   154138:['神坂雪佳','1988.23.1.17',true],
   111658:['溪斎英泉','1930.192',true],

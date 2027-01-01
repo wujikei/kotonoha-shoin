@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys,json,wave,shutil,re,hashlib,io
+from hachimi.kana import assemble
 from array import array
 base=Path('.work/vox')
 jobs=json.loads((base/'jobs.json').read_bytes())
@@ -23,8 +24,9 @@ for label,item in jobs.items():
         missing.append(label)
         continue
     if stem not in files:
+        assert hashlib.sha256(source.read_bytes()).hexdigest()[:14] == stem, label
         with wave.open(str(source)) as wav:
-            assert wav.getnchannels()==1 and wav.getframerate()>15000 and wav.getnframes()>2000, label
+            assert wav.getparams()[:3]==(1,2,24000) and wav.getnframes()>2000, label
         files[stem]=source
     if 'part' in item:
         book = item.get('story','tebukuro')
@@ -35,7 +37,13 @@ print('usable', len(files), 'pending',len(missing),missing[:5])
 if not preview and missing: sys.exit(1)
 for stem in set(keys.values()):
     f=files.get(stem)
-    if f and not (dest/f.name).exists():shutil.copyfile(f,dest/f.name)
+    if f:
+        target=dest/f.name
+        if target.is_file():assert target.read_bytes()==f.read_bytes()
+        else:
+            tmp=target.with_suffix('.writing')
+            shutil.copyfile(f,tmp)
+            tmp.replace(target)
 def write(path,subset):
     data=(json.dumps(subset,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
     if not path.exists() or path.read_bytes()!=data:
@@ -54,6 +62,19 @@ for key,stem in keys.items():
         core[key]=stem
     else:
         parts[bucket(key)][key]=stem
+if not preview:
+    tables=assemble(core,dest)
+    core.update(tables)
+    keys.update(tables)
+    for name in ('lessons','reading','scenes'):
+        cues_file=base/(name+'Cues.json')
+        cues=json.loads(cues_file.read_bytes())
+        assert set(cues)<=set(core)
+        for label,starts in cues.items():
+            end=(files[keys[label]].stat().st_size-44)//48
+            timed=[t for t in starts if t>=0]
+            assert timed and timed[-1]<end and timed==sorted(set(timed)),label
+        (Path('src/data')/cues_file.name).write_bytes(cues_file.read_bytes())
 write(index,core)
 for n,part in enumerate(parts):
     write(graded/f'{n}.json',part)
@@ -123,7 +144,7 @@ if not preview:
                     assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate())==(1,2,24000)
                     if i:
                         tail=readings[i-1]['text'].rstrip()
-                        pause=220 if tail.endswith(('。','？','！')) else 90 if item['voice']!=readings[i-1]['voice'] else 35
+                        pause=220 if tail.endswith(('。','？','！')) else 90 if item['role']!=readings[i-1]['role'] else 35
                         pcm.extend(bytes(pause*48))
                     starts.append(round(len(pcm)/48))
                     pcm.extend(wav.readframes(wav.getnframes()))
@@ -143,6 +164,12 @@ if not preview:
         print('read-along',book,len(tracks),'tracks',sum(row['length']for row in tracks),'ms')
 if not preview:
     obsolete={p.stem for p in dest.glob('*.wav')}-set(keys.values())-stems
+    retired=base/'retired'
+    if obsolete:retired.mkdir(exist_ok=True)
     for stem in obsolete:
-        if re.fullmatch('[0-9a-f]{10}|[0-9a-f]{14}',stem): (dest/(stem+'.wav')).unlink(missing_ok=True)
+        if not re.fullmatch('[0-9a-f]{10}|[0-9a-f]{14}',stem): continue
+        source=dest/(stem+'.wav')
+        previous=retired/source.name
+        if previous.exists() and previous.read_bytes()!=source.read_bytes():raise ValueError(stem)
+        shutil.move(source,previous)
 print(len(keys),sum(p.stat().st_size for p in files.values())//1000,'kB')

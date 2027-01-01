@@ -79,18 +79,24 @@ function View({ section, rest }: ReturnType<typeof getRoute>) {
 }
 
 function SpeechNotice() {
-  const [alert, show] = useState(false);
+  const [alert, show] = useState('');
   useEffect(() => {
     let timer = 0;
-    const notify = () => {
-      show(true);
+    const notify = (event:Event) => {
+      show((event as CustomEvent<string>).detail || '未能播放录音，请检查网络或音频权限。');
       clearTimeout(timer);
-      timer = window.setTimeout(() => show(false), 4000);
+      timer = window.setTimeout(() => show(''), 4000);
     };
+    const clear = () => { clearTimeout(timer); show(''); };
     window.addEventListener('speech-unavailable', notify);
-    return () => { window.removeEventListener('speech-unavailable', notify); clearTimeout(timer); };
+    window.addEventListener('speech-playing', clear);
+    return () => {
+      window.removeEventListener('speech-unavailable', notify);
+      window.removeEventListener('speech-playing', clear);
+      clearTimeout(timer);
+    };
   }, []);
-  return alert ? <div className="audio-alert" role="alert">当前设备未能朗读，请检查日语语音包和音频权限。</div> : null;
+  return alert ? <div className="audio-alert" role="alert">{alert}</div> : null;
 }
 
 function Shell() {
@@ -165,8 +171,7 @@ function Shell() {
     <footer className="content-rail site-foot">
       <a href="#home" lang="ja">言の葉・書院</a>
       <a href="#learn">课程目录</a><a href="#reading">阅读</a><a href="#vault/settings">记录与备份</a>
-      <a href="https://github.com/Hajimi0721owo/HachiMic" target="_blank" rel="noreferrer">五十音：哈基米 · HachiMic（AI 合成）</a>
-      <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">其他语音：VOICEVOX Nemo</a>
+      <a href="https://github.com/Hajimi0721owo/HachiMic" target="_blank" rel="noreferrer">日语朗读：哈基米 · HachiMic（AI 合成）</a>
     </footer>
     <nav className="mobile-nav" aria-label="手机导航">
       {mobile.map(([s, label, Icon]) => <a key={s} href={'#'+s} onPointerDown={() => prefetch(s)}

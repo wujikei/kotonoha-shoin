@@ -10,6 +10,7 @@ import { alongURL, isNarrated } from '../data/lantern';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { PitchAccentView } from '../components/japanese/PitchAccentView';
 import { useStudy } from '../context/StudyContext';
+import { spokenToken } from '../data/lines';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import type { MorphemeToken } from '../types';
 
@@ -143,7 +144,7 @@ export default function StudyText({ section, id }: { section: string; id?: strin
                 selectedIndex={playing === i ? mark : selected?.p === i ? selected.i : null} vertical={profile.vertical}
                 onSelectToken={(token,j) => {
                   select({token, p:i, i:j}); setPlaying(null);
-                  speakJapanese(token.reading || token.surface, { rate:slow ? 0.75 : 1 });
+                  speakJapanese(spokenToken(token), { rate:slow ? 0.75 : 1 });
                 }} className="token-text" />
             </div>
           </div>
@@ -160,7 +161,7 @@ export default function StudyText({ section, id }: { section: string; id?: strin
           <div className="flex items-start justify-between gap-2">
             <h2 lang="ja">{token.surface}</h2><button className="icon-button" aria-label="关闭释义" onClick={() => select(null)}><X /></button>
           </div>
-          <button className="text-link" onClick={() => speakJapanese(token.reading || token.surface)}><Volume2 />{token.reading}</button>
+          <button className="text-link" onClick={() => speakJapanese(spokenToken(token))}><Volume2 />{token.reading}</button>
           {token.surface !== token.base && <p>原形　{token.base}</p>}
           <p>{token.meaning}</p>
           {token.pitch && <PitchAccentView pitch={token.pitch} compact />}

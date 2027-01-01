@@ -8,15 +8,11 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { useStoryAudio } from '../lib/useStoryAudio';
 import { probe, type Picked } from '../lib/reading';
 import { bookById } from '../data/library';
-import { alongURL, bindStory, pairing, pageStarts, roles, ruby, type Chapter, type StoryId } from '../data/lantern';
-import gloveTracks from '../data/lanternAudio.json';
-import waterTracks from '../data/yamanashiAudio.json';
-import gloves from '../../content/tebukuro.txt?raw';
-import water from '../../content/yamanashi.txt?raw';
+import { alongURL, pairing, pageStarts, roles, ruby, type Chapter, type StoryId } from '../data/lantern';
+import { stories } from '../data/recordedStories';
 import StoryPairs from './StoryPairs';
 import '../styles/lantern.css';
 
-const stories={tebukuro:bindStory(gloves,gloveTracks),yamanashi:bindStory(water,waterTracks)};
 const speedOptions=[.75,1,1.2];
 const time=(ms:number)=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -203,7 +199,7 @@ export default function Lantern({id,target}:{id:StoryId;target:number}){
           onClick={()=>move(first[i],false)}><img src={pairing(picture).preview} alt="" loading="lazy"/>
           <small>{pad(i+1)}</small><b>{title}</b><span>{time(tracks[i].length)}</span></button>)}
         <a className="text-link" href={printed}>对照青空文库底本<ArrowRight/></a>
-        <p>日语朗读：VOICEVOX Nemo 合成语音</p>
+        <p>日语朗读：哈基米 · HachiMic（AI 合成）</p>
       </div>
     </Dialog>}
     {panel==='picture'&&<Dialog className="fudoki-lightbox" title={artist+' · '+chapter.art} close={close}>

@@ -94,7 +94,10 @@
   .settings-rail :is(.primary-action,.button-outline) {padding:10px 14px;gap:8px}
 }
 .pocket-shelf output {display:block;color:var(--accent-primary);font-size:14px;line-height:1.7;margin-top:12px}
-.pocket-shelf ul {list-style:none;padding:0;margin:16px 0 0}
+.pocket-shelf details {border-top:1px solid var(--border-hairline)}
+.pocket-shelf summary {padding:17px 0;cursor:pointer;font:600 17px/1.6 var(--font-display)}
+.pocket-shelf summary small {float:right;color:var(--ink-secondary);font:400 13px/2 var(--font-body)}
+.pocket-shelf ul {list-style:none;padding:0;margin:0 0 16px}
 .pocket-shelf li {display:flex;gap:16px;justify-content:space-between;align-items:center;border-top:1px solid var(--border-hairline);padding:15px 0;font-size:13px;color:var(--ink-secondary);line-height:1.85}
 .pocket-shelf li>div {display:flex;flex-direction:column}
 .pocket-shelf li b {font:600 18px/1.65 var(--font-display);color:var(--ink-primary)}

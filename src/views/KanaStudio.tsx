@@ -29,8 +29,14 @@ const grid = ['あ','か','さ','た','な','は','ま','や','ら','わ'].map((
 const origins:Record<string,string>={
   'つ':'%E3%81%A4-570135','ん':'%E3%82%93-666120','ま':'%E3%81%BE-632656',
 };
-const pickLabel = (k: KanaChar) => k.romaji === 'wo' ? 'wo · o' : k.romaji;
+type Sound = Pick<KanaChar,'hiragana'|'katakana'|'romaji'>;
+const pickLabel = (k: Sound) => k.romaji === 'wo' ? 'wo · o' : k.romaji;
 const firstFive = main.slice(0,5);
+const pronunciation = (k:Sound) => k.romaji==='wo' ? 'o' : k.romaji;
+const [voiced,glides]=[DAKUON_ROWS,YOON_ROWS].map(rows=>rows.flatMap(row=>
+  row.items.map(({hira,kata,romaji})=>({hiragana:hira,katakana:kata,romaji}))));
+const allSounds = [...main,...voiced,...glides];
+const ranges = {first:'五个元音',known:'已掌握',basic:'全部清音',voiced:'浊音和半浊音',glides:'拗音',all:'全表混合'};
 
 function ScriptSwitch({ script, change }: { script: Script; change: (s: Script) => void }) {
   return <div className="choices">
@@ -215,32 +221,41 @@ function Variants({ script, change }: { script: Script; change: (s: Script) => v
   </div>;
 }
 
-function ListeningQuiz({ script }: { script: Script }) {
+function ListeningQuiz({ script, change }: { script:Script; change:(s:Script)=>void }) {
   const { profile } = useStudy();
-  const [range,setRange] = useState<'first'|'known'|'all'>('first');
+  const [range,setRange] = useState<keyof typeof ranges>('first');
   const known = main.filter(k => profile.kanaMastered.includes(k.hiragana));
-  const pool = range === 'first' ? firstFive : range === 'known' && known.length >= 4 ? known : main;
-  const [round,setRound] = useState<{target:KanaChar; options:KanaChar[]}>();
-  const [picked,setPick] = useState<KanaChar>();
+  const enough = new Set(known.map(pronunciation)).size>=4;
+  const pool:Sound[] = {first:firstFive, known, basic:main, voiced, glides, all:allSounds}[range];
+  const [round,setRound] = useState<{target:Sound; options:Sound[]}>();
+  const [picked,setPick] = useState<Sound>();
+  const [heard,hear] = useState(false);
   const [stats,score] = useState({right:0,total:0,streak:0});
+  function listen(k:Sound) {
+    speakJapanese(k.hiragana,{rate:.85,onStart:()=>hear(true)});
+  }
   function next() {
-    const target = shuffle(pool.filter(k => k !== round?.target))[0];
-    const sound = (k: KanaChar) => k.romaji === 'wo' ? 'o' : k.romaji;
-    const others = shuffle(pool.filter(k => sound(k) !== sound(target))).slice(0,3);
-    setRound({ target, options:shuffle([target,...others]) });
+    const distinct = [...new Map(shuffle(pool).map(k=>[pronunciation(k),k])).values()];
+    const target = shuffle(distinct.filter(k=>!round || pronunciation(k)!==pronunciation(round.target)))[0];
+    const others = shuffle(distinct.filter(k=>k!==target)).slice(0,3);
+    setRound({target,options:shuffle([target,...others])});
     setPick(undefined);
-    speakJapanese(target.hiragana,{rate:.85});
+    hear(false);
+    listen(target);
   }
   return <div className="workbench">
     <div className="study-sheet sound-quiz">
-      <div className="choices">{(['first','known','all'] as const).map((r,i) =>
-        <button aria-pressed={range === r} disabled={i===1 && known.length < 4} key={r} onClick={() => {
-          setRange(r); setRound(undefined); setPick(undefined); stopJapaneseSpeech();
-        }}>{['五个元音','已掌握','全部清音'][i]}</button>)}</div>
-      <button className="sound-target" onClick={() => round ? speakJapanese(round.target.hiragana,{rate:.85}) : next()}>
+      <div className="choices sound-ranges">{(Object.keys(ranges) as (keyof typeof ranges)[]).map(r =>
+        <button aria-pressed={range === r} disabled={r==='known'&&!enough} key={r} onClick={() => {
+          if(range===r)return;
+          stopJapaneseSpeech();
+          setRange(r); setRound(undefined); setPick(undefined); hear(false);
+        }}>{ranges[r]}</button>)}</div>
+      <div className="sound-script"><ScriptSwitch script={script} change={change}/></div>
+      <button className="sound-target" onClick={() => round ? listen(round.target) : next()}>
         <Volume2 />{round ? '再听一次' : '开始听音'}</button>
       {round && <>
-        <div className="quiz-grid">{round.options.map(k => <button lang="ja" key={k.hiragana} disabled={!!picked}
+        <div className="quiz-grid">{round.options.map(k => <button lang="ja" key={k.hiragana} disabled={!heard||!!picked}
           className={!picked ? '' : k === round.target ? 'correct' : k === picked ? 'wrong' : ''}
           onClick={() => {
             const ok = k === round.target;
@@ -262,8 +277,8 @@ function ListeningQuiz({ script }: { script: Script }) {
     <aside className="studio-aside">
       <h2>答对 {stats.right} / {stats.total}　连对 {stats.streak} 题</h2>
       <p>点喇叭播放一个音，选择对应的{script === 'hiragana' ? '平' : '片'}假名。刚开始可以只练「あいうえお」。</p>
-      {known.length < 4 && <p>在清音表标记至少四个已掌握的假名，就能单独抽查它们。</p>}
-      <p>「お」与「を」通常同音，不会要求你只凭声音区分这两个字。</p>
+      {!enough && <p>在清音表标记至少四个不同读音的假名，就能单独抽查它们。</p>}
+      <p>「お／を」「じ／ぢ」「ず／づ」通常同音，每组在一道题里只会出现一个。</p>
     </aside>
   </div>;
 }
@@ -325,6 +340,6 @@ export function KanaStudio() {
   return <>
     <StudioHeading title="五十音" ja="かな" tabs={tabs} current={tab} choose={choose}/>
     {tab === 'basic' ? <KanaDesk script={script} change={set}/> : tab === 'variants' ? <Variants script={script} change={set}/> :
-      tab === 'pairs' ? <KanaPairDesk /> : tab === 'quiz' ? <ListeningQuiz script={script}/> : <Phrases/>}
+      tab === 'pairs' ? <KanaPairDesk /> : tab === 'quiz' ? <ListeningQuiz script={script} change={set}/> : <Phrases/>}
   </>;
 }

@@ -53,7 +53,19 @@
 .sound-target {justify-content:center;gap:14px;margin:40px auto;padding:18px 30px;border:1px solid var(--border-hairline);color:var(--accent-primary);font-size:17px}
 .sound-target:hover {background:var(--bg-subtle)}
 .sound-target svg {width:32px;height:32px}
-.sound-quiz .quiz-grid button {font:500 38px/1.8 var(--font-display)}
+.sound-ranges {padding-bottom:12px;border-bottom:1px solid var(--border-hairline)}
+.sound-ranges button:disabled {color:var(--ink-muted);text-decoration:underline dotted;text-underline-offset:5px}
+.sound-script {display:flex;justify-content:center;margin-top:12px}
+.sound-quiz .sound-target {margin:26px auto}
+.sound-quiz .quiz-grid button {white-space:nowrap;font:500 38px/1.8 var(--font-display)}
+@media(max-width:600px){
+  .sound-ranges {display:grid;grid-template-columns:repeat(3,1fr)}
+  .sound-ranges button {font-size:13px;padding-inline:0}
+}
+@media(max-width:365px){
+  .sound-ranges {grid-template-columns:repeat(2,1fr)}
+  .sound-quiz .quiz-grid button[lang] {font-size:32px}
+}
 .roman-switch {margin-left:auto}
 .phrase-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,84px)}
 .phrase-list article {display:flex;flex-direction:column;gap:10px;padding:24px 0;border-top:1px solid var(--border-strong)}

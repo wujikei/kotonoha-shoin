@@ -65,7 +65,7 @@ export const VOCAB_DECK: VocabItem[] = [
         { surface: 'が', reading: 'が', base: 'が', pos: 'particle', meaning: '主格助词' },
         {
           surface: '降り始めた',
-          reading: 'ふりはじめ',
+          reading: 'ふりはじめた',
           base: '降り始める',
           pos: 'verb',
           meaning: '开始下(复合动词)',

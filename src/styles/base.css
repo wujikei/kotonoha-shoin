@@ -346,6 +346,7 @@ button.stroke-figure>svg {stroke-width:4}
 .quiz-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .quiz-grid button {min-height:60px;border:1px solid var(--border-strong);font-size:18px;text-align:center;padding:12px;overflow-wrap:anywhere}
 .quiz-grid button:hover:not(:disabled) {background:var(--bg-subtle);border-color:currentColor}
+.quiz-grid :is(.correct,.wrong) {transition-property:border-color}
 .quiz-grid .correct {background:var(--bg-inverse);color:var(--ink-inverse)}
 .quiz-grid .wrong {background:var(--accent-primary-soft);color:var(--accent-primary);border-color:currentColor}
 .explanation {margin-top:22px;animation:arrive .3s var(--ease-atelier)}

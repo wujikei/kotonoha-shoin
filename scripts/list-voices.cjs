@@ -15,7 +15,7 @@ const { lessonData } = require('../src/data/lessonData.ts');
 const { wordPages } = require('../src/data/lessonWords.ts');
 const { echoWords } = require('../src/data/echoes.ts');
 const { KANJI_ATELIER } = require('../src/data/kanjiData.ts');
-const { textOf } = require('../src/data/lines.ts');
+const { spokenToken, textOf } = require('../src/data/lines.ts');
 const { JLPT_QUESTIONS, CONFUSABLE_GRAMMAR_MATRICES } = require('../src/data/jlptData.ts');
 const { CURATED_LITERATURE } = require('../src/data/literatureCorpus.ts');
 const { MORPHOLOGY_SHOWCASES, CONJUGATION_VERBS } = require('../src/data/morphologyData.ts');
@@ -23,16 +23,8 @@ const { conjugateWord, availableTargets } = require('../src/lib/conjugator.ts');
 const fixes = require('./pronunciations.json');
 const tracks = {};
 let core = true;
-const main = 10005;
-const kata = s => s.replace(/[ぁ-ゖ]/g,c => String.fromCharCode(c.charCodeAt(0)+96));
-const accents = (s,pattern) => {
-  s = s.replaceAll("を","お");
-  const morae = kata(s).match(/[ァ-ヴー][ィャュョァゥェォ]?/g);
-  if (!morae || morae.join('') !== kata(s)) return '';
-  const n = pattern || morae.length;
-  return morae.slice(0,n).join('') + "'" + morae.slice(n).join('');
-};
-function add(label,text=label,expected='',voice=main,kana='',speed=.97) {
+const spokenForms = require('./hachimi/readings.json');
+function add(label,text=label,expected='',role='') {
   if (!label || !text || tracks[label]) return;
   const swaps = [
     ['洞穴','ほらあな'],['母さん狐','かあさんぎつね'],
@@ -47,41 +39,33 @@ function add(label,text=label,expected='',voice=main,kana='',speed=.97) {
   ];
   if (text.length >= 8) for (const [form,correct] of swaps) text = text.replaceAll(form,correct);
   const key = Object.hasOwn(fixes,label) ? label : text;
-  if (Object.hasOwn(fixes,key)) {
-    const fix = fixes[key];
-    if (fix.includes("'")) kana = fix;
-    else { text = fix; kana = ''; }
-  }
-  const id=createHash('sha256').update(JSON.stringify(['nemo-0.18.0',text,voice,kana,speed])).digest('hex').slice(0,14);
-  tracks[label]={id,text,voice,kana,speed,expected,core};
+  if (Object.hasOwn(fixes,key)) text = fixes[key];
+  const reading = spokenForms[label] || expected;
+  if (!reading) throw Error('Supply a reading for '+label);
+  const id=createHash('sha256').update(JSON.stringify([text,reading,role])).digest('hex').slice(0,14);
+  tracks[label]={id,text,role,expected:expected||reading,reading,core};
 }
-function addWord(word,read,pitch) {
-  const marked = pitch && !word.startsWith('〜') ? accents(read,pitch.pattern) : '';
-  const key = read.replace(/^[〜～]/,'');
-  add(key,word.replace(/^[〜～]/,''),key,main,marked);
+function addWord(word,read) {
+  const key=read.replace(/^[〜～]/,'');
+  add(key,word.replace(/^[〜～]/,''),key);
 }
 for (const [name] of Object.values(require('../src/data/bookKeys.json'))) add(name,name,name);
-for (const {lines,id} of SHADOWING_DIALOGUES) {
-  const voices = {
-    'sh-hello':[10005,10001], 'sh-umbrella':[10006,10000], 'sh-rain':[10006,10001],
-    'sh-shinkansen':[10005,10000], 'sh-cafe':[10000,10005], 'sh-keigo':[10005,10000],
-    'sh-bread':[10004,10001], 'sh-museum':[10001,10005],
-  }[id] ?? [10005,10001];
+for (const {lines} of SHADOWING_DIALOGUES) {
   for(const line of lines) {
     const plain = line.plainText;
-    add(plain,plain.replace('林です','ハヤシです').replace('林さん','ハヤシさん').replace('…','、'),line.tokens.map(t=>t.reading).join(''),voices[line.speakerRole==='B'?1:0]);
+    add(plain,plain.replace('林です','ハヤシです').replace('林さん','ハヤシさん').replace('…','、'),line.tokens.map(t=>t.reading).join(''),line.speakerRole);
   }
 }
 function syllable(hira,katakana) {
   const phoneme = {'を':'オ','づ':'ズ','ぢ':'ジ'}[hira]||katakana;
-  add(hira,phoneme,phoneme,main,phoneme+"'",.73);
-  add(katakana,phoneme,phoneme,main,phoneme+"'",.73);
+  add(hira,phoneme,phoneme);
+  add(katakana,phoneme,phoneme);
 }
 for (const k of SEION_KANA) syllable(k.hiragana,k.katakana);
 for (const row of [...DAKUON_ROWS,...YOON_ROWS]) for(const k of row.items) syllable(k.hira,k.kata);
 for (const k of SEION_KANA) {
   const s=k.sampleWord;
-  addWord(s.word,s.reading,k.romaji === 'wo'?null:s.pitch);
+  addWord(s.word,s.reading);
 }
 for(const a of gallery) {
   for(const [word,read] of a.words) {
@@ -98,10 +82,10 @@ for(const a of lessonData) {
 for (const [line,reading] of earTraining) add(line,line,reading);
 for(const a of SURVIVAL_PHRASES) add(a.japanese,a.japanese,a.tokens.map(t=>t.reading).join(''));
 for(const v of VOCAB_DECK) {
-  addWord(v.word,v.reading,v.pitch);
+  addWord(v.word,v.reading);
   add(textOf(v.example.tokens));
 }
-for (const k of KANJI_ATELIER) for(const v of k.compounds) addWord(v.word,v.reading,v.pitch);
+for (const k of KANJI_ATELIER) for(const v of k.compounds) addWord(v.word,v.reading);
 for(const pair of PITCH_MINIMAL_PAIRS) for (const item of pair.items) add(item.example.replace(/\(.*?\)/g,''));
 for (const story of [...stories,...READING_PASSAGES]) for (const p of story.paragraphs) {
   const line = textOf(p.tokens);
@@ -116,10 +100,9 @@ for (const group of CONFUSABLE_GRAMMAR_MATRICES) for (const entry of group.items
 for(const [w,r] of [['屏風','びょうぶ'],['硯箱','すずりばこ'],['金継ぎ','きんつぎ'],['檸檬','れもん'],['足跡','あしあと'],['夕立','ゆうだち']]) add(r,w,r);
 for(const [word,kana] of echoWords.flat()) add(kana,word,kana);
 for(const [i,page] of wordPages.entries()) {
-  for (const [word,reading] of page.words) add(reading,word,reading);
+  for (const [word,reading] of [...page.words,...(page.contrast??[])]) add(reading,word,reading);
   if(page.variation) add(page.variation[0],lessonData[i].pieces.join(''),page.variation[0]);
 }
-const primary = Object.keys(tracks).length;
 core = false;
 for (const term of require('../src/data/saijiki.json')) {
   add(term.kana,term.name,term.kana);
@@ -175,7 +158,7 @@ for (const [,text,kana] of require('../src/atlas/streetScenes.ts').requests) add
 for (const scene of travelLines) phrase(scene);
 const exchanges=Object.values(require('../src/atlas/exchanges.ts').exchanges);
 for (const {reply,other,end} of exchanges) {
-  for(const [text,kana] of [reply,other]) add(text,text,kana,10001);
+  for(const [text,kana] of [reply,other]) add(text,text,kana,'reply');
   add(end[0],end[0],end[1]);
 }
 for (const id of ['R001','R002']) for (const print of Object.values(require('../public/atlas/print-'+id+'.json'))) phrase(print);
@@ -192,7 +175,6 @@ for(let n=1;n<=47;n++){
   }
 }
 const {readChapters}=require('../src/data/lantern.ts');
-const cast={叙:10005,小:10004,母:10007,店:10001,妇:10006,孩:10003};
 const readings=[
   ['昨夜','ゆうべ'],['雪の粉が','雪のこが'],['粉雪','こなゆき'],['十米','10メートル'],
   ['何だろう','なんだろう'],['お手々','おてて'],['牡丹色','ぼたんいろ'],['霜焼','しもやけ'],
@@ -208,7 +190,7 @@ for(const [part,chapter] of chapters.entries()){
     const key='手袋'+(part+1)+'-'+(n+1);
     let speech=text.replace(/[「」]/g,'');
     for (const [word,reading] of readings) speech=speech.replaceAll(word,reading);
-    add(key,speech,kana,cast[role],'',role==='小'?1:.94);
+    add(key,speech,kana,role);
     tracks[key].part=part;
   }
 }
@@ -216,7 +198,6 @@ for(const [part,chapter] of chapters.entries()){
 for (const {print,echo,word} of require('../src/data/riddles.ts').riddles) {
   for (const [text,kana] of [print,echo,word]) add(text,text,kana);
 }
-const streamCast={叙:10005,兄:10003,弟:10004,父:10001,双:10004};
 const streamChapters=readChapters(readFileSync('content/yamanashi.txt','utf8'));
 for(const [part,chapter] of streamChapters.entries()){
   for(const [word,kana] of chapter.words)add(word,word,kana);
@@ -229,7 +210,7 @@ for(const [part,chapter] of streamChapters.entries()){
       .replace('柔かな円石','やわらかなまるいし').replace('透とおり','すきとおり').replace('自分等の','自分らの').replace('燃したり','もしたり')
       .replace('五六粒','ごろくつぶ').replace('子供らもぽ','子供らも、ぽ').replace('それならなぜ','それなら、なぜ')
       .replace('私の幻燈','わたくしの幻灯').replace('してるんだよとってる','してるんだよ、とってる');
-    add(key,speech,kana.replaceAll('うえへ','うええ'),streamCast[role],'',role==='弟' ? 1 : .96);
+    add(key,speech,kana.replaceAll('うえへ','うええ'),role);
     tracks[key].part=part;
     tracks[key].story='yamanashi';
   }
@@ -240,10 +221,29 @@ for(const {word:[word,reading],lines} of Object.values(encounters)){
   for(const line of lines)add(whole(line),whole(line),line[2].replaceAll(' ',''));
 }
 mkdirSync('.work/vox',{recursive:true});
+core = true;
+const selectable = [
+  ...SHADOWING_DIALOGUES.flatMap(s => s.lines.map(l => l.tokens)),
+  ...[...stories, ...READING_PASSAGES, ...CURATED_LITERATURE].flatMap(s => s.paragraphs.map(p => p.tokens)),
+  ...JLPT_QUESTIONS.filter(q => q.passage).map(q => q.passage),
+  ...VOCAB_DECK.map(v => v.example.tokens),
+];
+for (const tokens of selectable) {
+  for (const token of tokens) {
+    if (token.pos === 'punct') continue;
+    const sound = spokenToken(token);
+    add(sound, token.surface, sound);
+  }
+}
+for (const {word} of require('../src/data/riddles.ts').riddles) {
+  add(word[1], word[0], word[1]);
+  add(word[3]);
+}
+const primary = Object.values(tracks).filter(row => row.core).length;
 for(const {reading} of lessonData) tracks[reading].recording=true;
 for(const scene of SHADOWING_DIALOGUES) for(const line of scene.lines) tracks[line.plainText].recording=true;
 for(const {reply} of exchanges) tracks[reply[0]].recording=true;
-writeFileSync('.work/vox/'+(process.argv.includes('--plan') ? 'plan' : 'jobs')+'.json',JSON.stringify(tracks,null,2));
+writeFileSync('.work/vox/plan.json',JSON.stringify(tracks,null,2));
 const spoken = parts => parts.map(t => t.reading);
 const cues = {
   lessons: lessonData.map((row,i)=>[row.reading,spoken(segments(i+1,row.reading))]),

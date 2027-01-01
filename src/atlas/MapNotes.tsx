@@ -48,7 +48,7 @@ const sources=[
     ['FIND/47 · 作品、作者及 CC BY 4.0 逐图标明','https://find47.jp/ja/credit/'],
     ['Code for FUKUI · FIND/47 资料整理','https://github.com/code4fukui/find47'],
     ['风土日历 · 日期读法｜国際交流基金「いろどり」入門 12 課','https://www.irodori.jpf.go.jp/assets/data/starter/pdf/X_L12_au.pdf#page=3'],
-    ['语音：VOICEVOX Nemo','https://voicevox.hiroshiba.jp/nemo/'],
+    ['语音：哈基米 · HachiMic（AI 合成）','https://github.com/Hajimi0721owo/HachiMic'],
   ]],
 ] as const;
 

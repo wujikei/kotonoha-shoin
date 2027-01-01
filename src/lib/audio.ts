@@ -1,6 +1,7 @@
-import { shelf } from './online';
+import { hosted, shelf } from './online';
 import { pocket, say, stopNarration } from './pocket';
 import tracks from '../data/speech.json';
+import { dictionaryClip } from './wordAudio';
 
 let audioCtx: AudioContext | null = null;
 
@@ -111,8 +112,18 @@ export function localSpeech(text: string) {
   return trackURL(tracks, text);
 }
 
+// Some embedded WebKit builds report FLAC support but never dispatch "playing".
+const useWaveMirror = hosted && (!window.AudioContext || !document.createElement('audio').canPlayType('audio/flac'));
+
+export function recordingURL(stem:string) {
+  if (useWaveMirror) return shelf('voice') + '/voices/' + stem + '.wav';
+  return '/voices/' + stem + (pocket || hosted ? '.flac' : '.wav');
+}
+
 function trackURL(index: Record<string, string>, text: string) {
-  return Object.hasOwn(index, text) ? (index===tracks?'':shelf('voice')) + '/voices/' + index[text] + (pocket ? '.flac' : '.wav') : undefined;
+  if (!Object.hasOwn(index, text)) return;
+  const remote = index !== tracks && hosted;
+  return remote ? shelf('voice') + '/voices/' + index[text] + '.flac' : recordingURL(index[text]);
 }
 
 const extra = import.meta.glob<Record<string, string>>('../data/extraSpeech/*.json', { import:'default' });
@@ -144,12 +155,14 @@ export function speakJapanese(
     rate?: number;
     excerpt?: string;
     interval?: [number,number];
-    recording?: string;
+    recording?: string | Blob;
+    deviceNarration?: boolean;
     pitch?: number;
     voiceIndex?: number;
     onEnd?: () => void;
     onStart?: () => void;
     onError?: () => void;
+    onMissing?: () => void;
     onCancel?: () => void;
     onProgress?: (ratio: number) => void;
     cues?: { starts: number[]; mark: (unit: number) => void };
@@ -158,36 +171,50 @@ export function speakJapanese(
   stopJapaneseSpeech();
   const request = currentSpeech;
   const cues = options.cues;
+  const controller = new AbortController();
+  let objectURL = '';
+  let finished = false;
   let frame = 0;
   // Excerpt boundaries run on the paint clock. A hidden tab could play past the requested line.
   const hide = () => { if (document.hidden) stopJapaneseSpeech(); };
   if (options.interval) document.addEventListener('visibilitychange', hide);
   const clearCues = () => {
+    finished = true;
+    controller.abort();
+    if (objectURL) URL.revokeObjectURL(objectURL);
     if (options.interval) document.removeEventListener('visibilitychange', hide);
     cancelAnimationFrame(frame);
     cues?.mark(-1);
   };
   onCancel = () => { clearCues(); options.onCancel?.(); };
   const complete = () => {
-    if (request !== currentSpeech) return;
+    if (request !== currentSpeech || finished) return;
     current = undefined;
     onCancel = undefined;
     clearCues();
     options.onEnd?.();
   };
-  const fail = () => {
-    if (request !== currentSpeech) return;
+  const unavailable = (missing = false) => {
+    if (request !== currentSpeech || finished) return;
     onCancel = undefined;
     current = undefined;
-    window.dispatchEvent(new Event('speech-unavailable'));
+    const detail = missing ? '这一条还没有收录哈基米的预制录音。'
+      : options.deviceNarration ? '请检查设备的日语语音包和音频权限。'
+      : pocket ? '未能播放录音，请检查网络或安装对应的离线语音卷。' : '';
+    window.dispatchEvent(new CustomEvent('speech-unavailable',{detail}));
     if (options.onError) { clearCues(); options.onError(); }
     else complete();
   };
-  const synthesize = () => {
-    if (request !== currentSpeech) return;
+  const fail = () => unavailable();
+  const started = () => {
+    if (request!==currentSpeech || finished) return;
+    window.dispatchEvent(new Event('speech-playing'));
+    options.onStart?.();
+  };
+  const readWithDevice = () => {
     const chunks = text.match(/[^。！？!?、]{1,140}[。！？!?、]?[」』]?|[。！？!?、]/gu) ?? [text];
     if (pocket) return say(chunks,options.rate??1,options.pitch??1,{
-      id:request,start:()=>options.onStart?.(),done:complete,error:fail,
+      id:request,start:started,done:complete,error:fail,
     });
     if (!window.speechSynthesis) return fail();
     const voicePool = getJapaneseVoices();
@@ -203,16 +230,23 @@ export function speakJapanese(
       if (voice) msg.voice = voice;
       msg.rate = options.rate ?? 1;
       msg.pitch = options.pitch ?? 1;
-      msg.onstart = () => { if (!i && request === currentSpeech) options.onStart?.(); };
+      if (!i) msg.onstart = started;
       msg.onend = () => i < chunks.length - 1 ? readChunk(i + 1) : complete();
       msg.onerror = fail;
       speechSynthesis.speak(msg);
     };
     readChunk(0);
   };
-  const play = (url: string | undefined) => {
+  const play = (source: string | Blob | undefined) => {
     if (request !== currentSpeech) return;
-    if (!url) return synthesize();
+    if (!source && options.onMissing) {
+      onCancel = undefined;
+      clearCues();
+      return options.onMissing();
+    }
+    if (!source) return unavailable(true);
+    if (typeof source !== 'string') objectURL = URL.createObjectURL(source);
+    const url = typeof source === 'string' ? source : objectURL;
     const audio = new Audio(url);
     current = audio;
     audio.playbackRate = options.rate ?? 1;
@@ -221,7 +255,7 @@ export function speakJapanese(
     audio.onplaying = () => {
       if (request !== currentSpeech) return;
       audio.onplaying = null;
-      options.onStart?.();
+      started();
       if (!cues&&!interval) return;
       let previous = -1;
       const tick = () => {
@@ -247,11 +281,19 @@ export function speakJapanese(
       if (request === currentSpeech && audio.duration) options.onProgress?.(audio.currentTime / audio.duration);
     };
     audio.onended = complete;
-    audio.play().catch(options.recording ? fail : synthesize);
+    audio.onerror = fail;
+    audio.play().catch(fail);
   };
   if (options.recording) return play(options.recording);
-  const direct = options.excerpt ? '/voices/' + options.excerpt + (pocket ? '.flac' : '.wav') : localSpeech(text);
+  if (options.deviceNarration) return readWithDevice();
+  const direct = options.excerpt ? recordingURL(options.excerpt) : localSpeech(text);
   if (direct) return play(direct);
-  if (text.length > 40) return synthesize();
-  extraSpeech(text).then(words => play(trackURL(words, text)), synthesize);
+  const resolve = async () => {
+    const url = trackURL(await extraSpeech(text), text);
+    if (url || controller.signal.aborted) return url;
+    const clip = await dictionaryClip(text, controller.signal);
+    if (typeof clip !== 'string') return clip;
+    return localSpeech(clip) ?? trackURL(await extraSpeech(clip), clip);
+  };
+  resolve().then(play, fail);
 }

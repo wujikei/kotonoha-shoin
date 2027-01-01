@@ -1,0 +1,73 @@
+# 日语示范录音 · 制作室
+
+**学习或恢复网站不需要装模型**。克隆主仓库后，按[恢复说明](../../README.md#从仓库恢复)取回发行时的原件。只还原录音可运行 `npm run restore -- voice dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`。识别依据是 `media-lock.json` 里的 SHA-256，不是文件日期；网页和手机只播放成品。下面是修改课程、增加词条或重新配音的流程，不是播放器的依赖。
+
+## 参考与工作目录
+
+- 音色：B 站「Gemini哈基米在运营喵」发布的 [HachiMic](https://github.com/Hajimi0721owo/HachiMic/tree/a94a86daede3f6c75086a75ed7f744fb7e78aa3a)，[素材使用说明](../../public/reading-voice/HachiMic-voice.md)。以预设的干声和逐字稿建立说话人条件。日语开头两句由同一预设合成，见 [opener](opener)。不需要下载视频。
+- 录音：本地 [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) Base，日语模式。主课、伴读及部分复录用 1.7B，词典初录用 0.6B。HachiMic 的 CUDA predictor 配合本目录的批量解码，另可用作者的 [Windows 加速包](https://github.com/Hajimi0721owo/qwen3-tts-turbo)做单条试听。不是运行中向另一个进程逐条请求语音。
+- 校读：[日语假名与音素双路识别](https://github.com/nyosegawa/hiragana-asr/tree/f78b27c)、[校读权重](https://huggingface.co/sakasegawa/japanese-wav2vec2-large-hiragana-ctc/tree/d30d246cd24a225821d03d183de7bb2e769e18df)。假名分支检查内容，音素分支对齐时间；短词上这两项都会出错。分数只用来筛选复听名单，不是学习者的分数。
+- 实测环境：Windows、Python 3.12、CUDA、8 GB 显存。独立环境中用 torch / torchaudio 2.10.0+cu128、qwen-tts 0.1.1、transformers 4.57.3、accelerate 1.12.0、numpy 2.2.6、scipy 1.15.3、soundfile 0.14.0、safetensors 0.8.0。前端使用 Node 24。用 HachiMic 的环境时也需安装它的 Python 依赖。
+- 在仓库外或 `.work` 里建工作目录，以下例子用 `.work/studio`。将 `scripts/hachimi` 的 Python、JSON 和 `opener/` 复制到该目录；所有生成命令在这个目录执行。保持发行原件与试录分开。缓存、签名材料、个人录音都不提交。
+
+所需输入相对该目录摆放：
+
+| 路径 | 来源 |
+| --- | --- |
+| `HachiMic/` | 上述提交，含 `studio/cuda_predictor.py`、`presets/基米-miao.wav` 和同名 TXT |
+| `Qwen3-TTS-12Hz-1.7B-Base/`、`Qwen3-TTS-12Hz-0.6B-Base/` | [1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)、[0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) 完整文件，包含 speech_tokenizer |
+| `hira-tool/nyosegawa-hiragana-asr-f78b27c/` | 上述识别项目，目录下应能看到 `src/asr/model.py` |
+| `kana.pt` | 上述模型仓 `best-medium-ep5-inference.pt`，SHA-256 `1c8d97f2c01560da21df4095cea800f0b6f12dd1269c8e2233e6db659b502e14` |
+| `asr-config.json` | [reazon-research/japanese-wav2vec2-large 的 config.json](https://huggingface.co/reazon-research/japanese-wav2vec2-large/blob/main/config.json)，SHA-256 `d629fa61c03867a32667073d781b6ef1cd3fb08afe667affdfa8fc92ed330792` |
+
+## 课程、地图、场景与全书
+
+从**仓库根目录**执行 `node scripts/list-voices.cjs --graded`，汇总每个真实播放入口，生成 `.work/vox/plan.json` 和 `cues.json`。检查 `readings.json` 指定的实际发音；例如助词的 は 不能一律当作假名单独朗读。可在 `scripts/pronunciations.json` 改写给模型的字面提示，不改页面上的日文。回到**工作目录**执行：
+
+```sh
+python planning.py --work ../vox
+python speak.py short-hira.json first --offline --size 1.7B --batch 7 --decode 4 --capacity 202 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.78
+python speak.py phrase-hira.json first --offline --size 1.7B --batch 6 --decode 3 --capacity 285 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.78
+python speak.py scene-hira.json first --offline --size 1.7B --batch 4 --decode 2 --capacity 430 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.78
+python speak.py story-hira.json first --offline --size 1.7B --batch 2 --decode 1 --capacity 660 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.78
+python listen.py first
+python judge.py first
+python samevoice.py first
+python choose.py --takes first --retake again --threshold 0.55 --mode alt
+```
+
+`planning.py` 以标点分段并写 `joins.json`。每次可用 `--limit 8` 小批试录。生成在一个批次完成后写入，已有文件会跳过，重录要用新的输出目录。可在输出目录放 `pause` 文件，让进程完成当前批次后退出。实际排期按字数和可用显存调整。不同批次、硬件和推理包的重新采样不保证与已发行的声音字节一致。
+
+1. 把上述四条合成命令的输入依次换成 `again-short.json`、`again-phrase.json`、`again-scene.json`、`again-story.json`，输出换成 `second`、日语引导换成 `opener/19`。对 `second` 做同一轮校读，再运行 `python choose.py --takes first second`。可在后续各轮切换 `kata`、`quotes`、`guide`、`emphasis`，每次把已有候选一起交给选择器。每个试听目录都要有相应的 `ears` 文件。
+2. 难读人名可用 `python direction.py` 生成 `directions.json`，合成到新目录后运行 `python direction.py --group 目录名`。单独一拍难以读准时，用 `python anchors.py あ い` 生成 `pairs.json`，录成新目录后用 `python anchors.py --split 目录名` 从上下文取出候选。核对长短、清浊、促音和音节起止。需要逐拍试听时，在工作目录用 `approved-kana.json`、`approved.json` 明确指定 `{"段落编号":"试听目录/段落编号.wav"}`；两份都可以省略，分别覆盖假名与普通片段。表内的「を」「ぢ」「づ」与其同音格用同一母带。
+3. 最后运行 `python master.py --work ../vox`。没有缺项才会输出 `jobs.json` 和三套时间码。回到**仓库根目录**，运行 `python scripts/sync-voices.py`、`node scripts/verify-data.cjs` 和 `node scripts/media.mjs pack voice`。前者会把上一版移到 `.work/vox/retired`。独立试听页可用 `python scripts/hachimi/card.py 试听.html` 导出。
+
+## 词典分卷
+
+在工作目录运行 `python lexicon.py --root ../.. --output reference`。除了普通词条，还有汉字、熟语、日中辨析和例句；先去掉与主录音重复的读音。索引保留原词形，实际读法见 `particles.json` 和 `examples.json`。同形词不要只靠语音识别猜读法。
+
+以「な行」的第一轮为例：
+
+```sh
+python speak.py reference/words-n-short.json shelfn --offline --size 0.6B --batch 40 --decode 5 --capacity 176 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
+python speak.py reference/words-n-phrase.json shelfn --offline --size 0.6B --batch 26 --decode 4 --capacity 224 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
+python speak.py reference/words-n-long.json shelfn --offline --size 0.6B --batch 16 --decode 2 --capacity 316 --ref opener/20 --speaker HachiMic/presets/基米-miao --temp 0.76
+python listen.py --dictionary reference/items.json --batch 20 shelfn
+python proof.py n shelfn --out encore-n --threshold 0.57 --variant kata
+```
+
+后续把 `words-n` 换成下表“输入”，将 `shelfn` 换成新目录并再次合成和校读，空分组可跳过。不要同时运行多轮 GPU 推理。最后一行的命令每次都更新 `reference/best-n.json`，分数越低越好。
+
+| 输入 → 目录 | 修改 | 选片命令 |
+| --- | --- | --- |
+| encore-n → utan | 引导 19，温度 0.77 | `python proof.py n shelfn utan --out mirror-n --threshold 0.88 --variant context` |
+| mirror-n → akin | 引导 20，温度 0.83 | `python proof.py n shelfn utan akin --out final-n --threshold 1.55 --variant head` |
+| final-n → main | 1.7B、引导 20，温度 0.74，三个长度的 batch/decode/capacity 用 8/4/202、6/3/272、5/2/364 | `python proof.py n shelfn utan akin main` |
+
+复听、补录后 `python bindery.py --root ../.. --bind n`。封卷按实际音频长度划分，不切开一个词，每个音频片段从完整 FLAC 文件头开始。封装后解码回 24 kHz、16 位单声道 PCM，对比所有采样值。制作其余各卷时分别用 a、k、s、t、h、m、r、x 代替 n；x 是例句。全部到齐后运行 `python bindery.py --root ../.. --index a k s t n h m r x`，逐条检查是否能落到一条已有录音。回到仓库根目录运行 `node scripts/media.mjs pack dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`，上传清单对应的新卷到 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1)，并单独核对服务器上的大小和 SHA-256。媒体与清单应先于依赖它们的网页发布。
+
+## 试听检查
+
+- `node scripts/verify-data.cjs`：核对同音字、104 格与三张整表的 PCM、课程及选项、每个可点击的切词、全书段落及时间边界。
+- 启动站点后，安装 Python Playwright 和 Chromium，运行 `python scripts/verify-kana-audio.py`、`python scripts/verify-review-audio.py`。前者对比整表并检查打断、切换字形和失败重试，在线版比较解码后的 PCM 时还使用 ffmpeg。后者从学习记录打开摘词，检查是否真的播放对应的句子。
+- 读者自行导入的文字不会进入制作清单。手动制作单页录音的工具另见 `public/reading-voice/`、`src/lib/readingVoice.ts` 和[发布仓库](https://github.com/wujikei/wujikei.github.io)。普通点读不载入这个推理引擎。

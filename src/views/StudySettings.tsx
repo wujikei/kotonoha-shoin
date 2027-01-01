@@ -171,16 +171,24 @@ function Backup() {
 
 function PocketLibrary() {
   const {packs,busy,message}=useSyncExternalStore(subscribe,snapshot);
+  const groups = [
+    {title:'词典语音', packs:packs.filter(v=>v.key.startsWith('dict-'))},
+    {title:'地图与图版', packs:packs.filter(v=>!v.key.startsWith('dict-'))},
+  ];
   return <section className="pocket-shelf">
     <h2>离线馆藏</h2>
-    <p>课程、词典、全本、版画、中心街区和 251 篇风土特写原片已内置。想离线看齐 365 篇的原片，只需再装「风土选集」。从云盘选择 ZIP，无需解压。</p>
+    <p>课程、词典正文、全本、版画和中心街区已内置。词典扩展读音可联网点听，也可按首个假名下载。装入「风土选集」可离线看齐 365 篇特写的原片。</p>
+    <p>在云盘下载所需的 ZIP，再从这里选取文件，无需解压。</p>
     <button className="primary-action" disabled={busy} onClick={()=>native('volumes')}><Upload/>装入馆藏包</button>
     <output>{message}</output>
-    <ul>{packs.map(v=><li key={v.key}>
+    {groups.map(group=>group.packs.length>0&&<details key={group.title} open={group.title==='词典语音'}>
+      <summary>{group.title} <small>已装入 {group.packs.filter(v=>v.ready).length} / {group.packs.length}</small></summary>
+      <ul>{group.packs.map(v=><li key={v.key}>
       <div><b>{v.title}</b><span>{v.detail}</span><small>{v.file} · {Math.round(v.bytes/1e6)} MB</small></div>
       {v.ready?<button className="text-link" disabled={busy} onClick={()=>native('remove',{key:v.key})}
         aria-label={'移除'+v.title}>已装入 · 移除</button>:<span>可选</span>}
-    </li>)}</ul>
+      </li>)}</ul>
+    </details>)}
   </section>;
 }
 

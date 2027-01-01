@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { stopJapaneseSpeech } from './audio';
-import { pocket } from './pocket';
+import { recordingURL, stopJapaneseSpeech } from './audio';
 import type { Story } from '../data/lantern';
 
 export function useStoryAudio(initial:number,{cues,tracks}:Story){
@@ -28,7 +27,7 @@ export function useStoryAudio(initial:number,{cues,tracks}:Story){
     choose(next);
     warn(false);
     const {start,scene}=cues[next];
-    const src='/voices/'+tracks[scene].voice+(pocket?'.flac':'.wav');
+    const src=recordingURL(tracks[scene].voice);
     if(el.getAttribute('src')!==src||el.error){
       el.src=src;
       el.load();

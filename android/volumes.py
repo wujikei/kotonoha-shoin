@@ -21,6 +21,15 @@ PACKS = {
     'kinki': ('近畿', '京都、大阪、三重等地'),
     'west': ('山阳山阴与四国', '中国地方、濑户内与四国'),
     'south': ('南国', '九州与冲绳'),
+    'dict-a': ('あ行', 'あ〜お、ゔ开头的词'),
+    'dict-k': ('か行', 'か〜こ、が〜ご开头的词'),
+    'dict-s': ('さ行', 'さ〜そ、ざ〜ぞ开头的词'),
+    'dict-t': ('た行', 'た〜と、だ〜ど开头的词'),
+    'dict-n': ('な行', 'な〜の开头的词'),
+    'dict-h': ('は行', 'は、ば、ぱ三行开头的词'),
+    'dict-m': ('ま行・や行', 'ま〜も、や〜よ开头的词'),
+    'dict-r': ('ら行・わ行', 'ら〜ろ及わ、を、ん开头的词'),
+    'dict-x': ('词典例句', '中日对照词条的日文例句'),
 }
 
 
@@ -77,11 +86,14 @@ def partition(covers):
                                          (30, 'kinki'), (39, 'west'), (47, 'south')] if n <= maximum)
         for item in json.loads(table.read_bytes()).values():
             parts[region].append(PUBLIC / 'atlas/album' / item['name'])
+    for key in PACKS:
+        if key.startswith('dict-'):
+            parts[key].extend((PUBLIC / 'diction' / key[-1]).glob('*.dat'))
     return parts
 
 
 def internal(name, covers):
-    if name.startswith(('atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
+    if name.startswith(('diction/', 'atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
                         'atlas/cover/12/', 'atlas/streets/2/', 'atlas/streets/3/')):
         return False
     return not name.startswith('atlas/photo/') or Path(name).stem in covers

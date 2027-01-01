@@ -3,7 +3,7 @@ import { ArrowRight, Check, ChevronRight, Plus, RotateCcw, Volume2 } from 'lucid
 import { JLPT_QUESTIONS as questions, CONFUSABLE_GRAMMAR_MATRICES as groups } from '../data/jlptData';
 import { VOCAB_DECK } from '../data/vocabData';
 import { getRoute } from '../data/navigation';
-import { textOf } from '../data/lines';
+import { spokenToken, textOf } from '../data/lines';
 import { useStudy } from '../context/StudyContext';
 import { InteractiveText } from '../components/japanese/InteractiveText';
 import { StudioHeading } from '../components/ui/StudyTools';
@@ -113,7 +113,7 @@ function Question({ item, finish, next, retry, review }: {
     {item.passage && <div className="exam-reading">
       <InteractiveText tokens={item.passage} furiganaMode={answered ? profile.furiganaMode : help?'all':'none'} knownBases={knownBases}
         size="lg" selectedIndex={token ? item.passage.indexOf(token) : null}
-        onSelectToken={help || answered ? t=>{inspect(t);speakJapanese(t.reading);} : undefined}/>
+        onSelectToken={help || answered ? t=>{inspect(t);speakJapanese(spokenToken(t));} : undefined}/>
       {token && (help || answered) && <p>{token.reading} · {token.meaning}</p>}
       <div className="button-row">
         {!answered && <button className="text-link" onClick={()=>assist(!help)}>{help?'收起注音':'注音与查词'}</button>}

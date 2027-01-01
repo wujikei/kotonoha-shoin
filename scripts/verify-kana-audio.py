@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,6 +13,18 @@ starts = json.loads(Path('src/data/kanaCues.json').read_bytes())
 assert len(starts) == 46 and starts == sorted(set(starts))
 song = voices['五十音・清音']
 assert len(song) == 14
+ext = '.flac' if url.startswith('https://wujikei.github.io/') else '.wav'
+
+
+def check_track(raw, stem):
+    if ext == '.flac':
+        pcm = subprocess.check_output(['ffmpeg','-loglevel','error','-i','pipe:0','-f','s16le','pipe:1'],input=raw)
+        original = Path('public/voices', stem+'.wav').read_bytes()
+        assert original[44:] == pcm, stem
+    else:
+        assert hashlib.sha256(raw).hexdigest()[:14] == stem
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=p.chromium.executable_path)
     for width in [1300, 390, 320]:
@@ -36,18 +49,17 @@ with sync_playwright() as p:
         if url.startswith('http://127.0.0.1'):
             page.locator('.kana-table-wrap').screenshot(path=f'.work/qa/seion-{width}.png')
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        with page.expect_response(lambda r: r.url.endswith('/'+song+'.wav')) as response:
+        with page.expect_response(lambda r: r.url.endswith('/'+song+ext)) as response:
             play.last.click()
         page.wait_for_function("heard.length === 1")
-        assert page.evaluate('heard[0]').endswith('/'+song+'.wav')
+        assert page.evaluate('heard[0]').endswith('/'+song+ext)
         expect(page.locator('.kana-listen [lang]')).to_have_text('い')
         play.last.click()
         assert page.evaluate('lastSound.paused')
-        body = response.value.body()
-        assert hashlib.sha256(body).hexdigest()[:14] == song
+        check_track(response.value.body(),song)
         keys.nth(6).click()
         page.wait_for_function("heard.length === 2")
-        assert page.evaluate("heard[1]").endswith('/'+voices['き']+'.wav')
+        assert page.evaluate("heard[1]").endswith('/'+voices['き']+ext)
         page.locator('.kana-table-wrap').get_by_text('片假名',exact=True).click()
         play.first.click()
         expect(page.locator('.kana-listen [lang]')).to_have_text('キ')
@@ -66,12 +78,12 @@ with sync_playwright() as p:
             expect(keys).to_have_count(cells)
             expect(keys.last.locator('b')).to_have_text(script)
             track = voices['五十音・'+title]
-            with page.expect_response(lambda r: r.url.endswith('/'+track+'.wav')) as response:
+            with page.expect_response(lambda r: r.url.endswith('/'+track+ext)) as response:
                 play.last.click()
             expect(page.locator('.kana-listen [lang]')).to_have_text(second)
-            assert hashlib.sha256(response.value.body()).hexdigest()[:14] == track
+            check_track(response.value.body(),track)
             keys.last.click()
-            page.wait_for_function("id=>heard.at(-1).endsWith('/'+id+'.wav')",arg=voices[last])
+            page.wait_for_function("id=>heard.at(-1).endsWith('/'+id)",arg=voices[last]+ext)
             expect(play.last).to_have_text('连读 '+str(cells)+' 音')
             assert voices[script]==voices[last]
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -86,5 +98,47 @@ with sync_playwright() as p:
             expect(page.locator('.kana-listen [lang]')).to_have_text('')
             assert not errors, errors
             print(width, tab, track)
+        page.get_by_role('button',name='听音选字',exact=True).click()
+        quiz = page.locator('.sound-quiz')
+        choices = quiz.locator('.quiz-grid button')
+        def action(name):
+            quiz.get_by_role('button', name=name, exact=True).click()
+        page.evaluate("""() => {
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function() {
+            HTMLMediaElement.prototype.play=play;
+            return Promise.reject(new Error('first playback blocked'));
+          };
+        }""")
+        action('开始听音')
+        expect(choices.first).to_be_disabled()
+        action('再听一次')
+        expect(choices.first).to_be_enabled()
+        expect(page.locator('.audio-alert')).to_have_count(0)
+        for label in ['浊音和半浊音','拗音','全表混合']:
+            action(label)
+            previous = None
+            for turn in range(4):
+                action('下一题' if turn else '开始听音')
+                expect(choices.first).to_be_enabled()
+                symbols = choices.all_text_contents()
+                sounds = [voices[x] for x in symbols]
+                assert len(set(sounds)) == 4, symbols
+                if label=='拗音':
+                    assert all(len(x)==2 for x in symbols)
+                heard = page.evaluate("heard.at(-1)").split('/')[-1].split('.')[0]
+                assert heard in sounds and heard != previous, (symbols, heard)
+                previous = heard
+                if turn==0:
+                    action('平假名')
+                    assert [voices[x] for x in choices.all_text_contents()] == sounds
+                    action('片假名')
+                choices.nth(sounds.index(heard)).click()
+                expect(quiz.get_by_role('status')).to_contain_text('听对了')
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if label=='拗音' and url.startswith('http://127.0.0.1'):
+                quiz.screenshot(path=f'.work/qa/kana-quiz-{width}.png')
+        assert not errors,errors
+        print(width,'听音选字：拗音、浊音、混合、播放失败重试')
         page.close()
     browser.close()

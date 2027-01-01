@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Mic, Play, Repeat, Square, Volume2 } from 'l
 import { SHADOWING_DIALOGUES as scenes } from '../data/immersionData';
 import { getRoute } from '../data/navigation';
 import { useStudy } from '../context/StudyContext';
+import { spokenToken } from '../data/lines';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { VoiceNotebook } from '../components/japanese/VoiceNotebook';
 import { InteractiveText } from '../components/japanese/InteractiveText';
@@ -119,7 +120,7 @@ function Dialogue({ scene, switchScene }: { scene: ShadowingDialogue; switchScen
               <InteractiveText tokens={s.tokens} size="lg" furiganaMode={profile.furiganaMode} knownBases={knownBases}
                 onSelectToken={busy ? undefined : t => {
                   choose(i); inspect(t);
-                  speakJapanese(t.reading);
+                  speakJapanese(spokenToken(t));
                 }} selectedIndex={position === i && playing ? mark : token ? s.tokens.indexOf(token) : null} />
               {showTranslation && <p>{s.translationZh}</p>}
               {position === i && token && <p className="token-note">{token.reading}　{token.meaning}</p>}
@@ -147,7 +148,7 @@ function Dialogue({ scene, switchScene }: { scene: ShadowingDialogue; switchScen
           phase={phase} setPhase={setPhase}/>
       </div>
     </div>
-    <p className="text-caption voice-credit">示范朗读：VOICEVOX Nemo</p>
+    <p className="text-caption voice-credit">示范朗读：哈基米 · HachiMic（AI 合成）</p>
   </>;
 }
 
