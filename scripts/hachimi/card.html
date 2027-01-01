@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五十音 · 哈基米 | 言の葉書院</title>
+<style>
+@font-face{font-family:Koto;src:url(data:font/woff2;base64,%%font%%)}
+*{box-sizing:border-box}
+:root{color-scheme:light;color:#182f49;background:#eef4fa;font:15px/1.5 system-ui,"Microsoft Yahei",sans-serif;--line:#c9d7e4;--blue:#155e9b}
+body{margin:0}
+main{display:grid;grid-template-columns:minmax(300px,43%) 1fr;max-width:1180px;margin:auto;background:#fcfdff;min-height:100dvh}
+aside{position:sticky;top:0;display:flex;flex-direction:column;align-items:start;justify-content:space-between;height:100dvh;padding:clamp(26px,4vw,58px) clamp(24px,3vw,44px);color:white;background:linear-gradient(0deg,#071f40ea 0%,#0f335559 28%,transparent 52%,#031e4677 90%),url(data:image/png;base64,%%art%%) 72% center/cover}
+a{text-decoration:none;color:inherit}
+aside a{font:600 20px "Yu Mincho","Songti SC",serif;letter-spacing:.15em;padding-bottom:11px;border-bottom:1px solid #ffffffab;text-shadow:0 1px 8px #142b53}
+h1{margin:0 0 8px;font:400 clamp(3rem,6vw,5.4rem)/1.05 Koto,serif;letter-spacing:.08em}
+aside p{margin:0;font-size:15px;letter-spacing:.04em}
+article{align-self:center;padding:28px clamp(18px,4vw,62px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+header div{background:#e4edf5;border-radius:40px;padding:3px;white-space:nowrap}
+button{appearance:none;background:none;font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;transition:background .14s,color .14s}
+button:focus-visible{outline:3px solid #f1aa4e;outline-offset:-2px}
+header button{border-radius:22px;padding:8px 15px;font-size:14px}
+header button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 2px 7px #0039751a}
+#all{background:var(--blue);border-radius:26px;color:white;padding:10px 23px;letter-spacing:.06em;font-size:14px;white-space:nowrap}
+#all:before{content:'▶';margin-right:7px;font-size:12px}
+#all[aria-pressed=true]:before{content:'■'}
+#keys{display:grid;grid-template-columns:56px repeat(5,1fr);border-bottom:1px solid var(--line)}
+#keys>*{display:grid;place-items:center;align-content:center}
+#keys>span{font-size:14px;color:#436482;min-height:26px}
+#keys button,#keys i{min-height:clamp(53px,7vh,79px);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#keys .row{border-left:0;font-size:14px;color:#39668f;padding:0 2px 0 0}
+.row:before{content:'▷';font:11px/1 sans-serif}
+#keys button:not(.row){padding:4px}
+#keys b{font:400 clamp(25px,3.4vh,36px)/1.15 Koto,serif}
+#keys small{font-size:12px;color:#546c83}
+#keys i{background:#f3f7fb}
+#keys button:hover{background:#ecf5ff}
+#keys button.now{background:var(--blue);color:white}
+#keys button.now small{color:#eff7ff}
+#keys em{font-size:13px;border-top:1px solid var(--line);border-left:1px solid var(--line);font-style:normal;color:#466480;grid-column:span 4}
+footer{margin:15px 0 0;display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:#486079}
+footer a{color:var(--blue);text-underline-offset:3px;text-decoration:underline}
+nav{display:flex;gap:clamp(16px,3vw,40px);border-bottom:1px solid var(--line);margin-bottom:17px}
+nav button{padding:7px 2px 11px;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{font-weight:600;color:var(--blue);border-color:var(--blue)}
+#keys.glides{grid-template-columns:64px repeat(3,1fr)}
+#keys.glides .row{font-size:13px}
+@media(max-width:750px){main{display:block}aside{position:static;height:clamp(160px,24vh,250px);padding:19px 23px;background-position:75% 43%}aside a{font-size:16px;padding:0 0 4px}aside p{font-size:13px}h1{font-size:42px}article{padding:18px 16px 26px}header button{padding:7px 12px}#all{padding:10px 15px}#keys{grid-template-columns:41px repeat(5,1fr)}#keys button,#keys i{min-height:54px}#keys em{font-size:12px;text-align:center;padding:0 5px}}
+@media(max-width:355px){#all,header button{padding:8px 10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+ <aside>
+  <a href="https://wujikei.github.io/#kana">言の葉・書院</a>
+  <div><h1 lang="ja">五十音</h1><p>哈基米 · 104 音点读</p></div>
+ </aside>
+ <article>
+  <nav aria-label="发音表"><button aria-pressed="true">清音</button><button aria-pressed="false">浊音与半浊音</button><button aria-pressed="false">拗音</button></nav>
+  <header><div><button id="hira" aria-pressed="true">平假名</button><button id="kata" aria-pressed="false">片假名</button></div><button id="all" aria-pressed="false">连读 46 音</button></header>
+  <div id="keys" lang="ja"></div>
+  <footer><span id="message" aria-live="polite">点假名单听，点行名连读。</span><a href="https://github.com/Hajimi0721owo/HachiMic">哈基米 · HachiMic（AI 合成）</a></footer>
+ </article>
+</main>
+<script>
+const tracks=%%tracks%%;
+const grid=document.getElementById('keys'),all=document.getElementById('all');
+const groups=[...document.querySelectorAll('nav button')];
+const notice=document.getElementById('message');
+const glyphs=[],buffers=[];
+let data,starts,tab=0,script=0,source,request=0,context;
+function highlight(i){glyphs.forEach((b,n)=>b.classList.toggle('now',n===i))}
+function stop(){
+ request++;if(source){source.onended=null;source.stop();source=null}
+ all.setAttribute('aria-pressed','false');all.textContent='连读 '+data.length+' 音';highlight(-1);
+}
+async function play(first,last){
+ stop();const token=request;
+ try{
+  context??=new AudioContext();
+  if(context.state!=='running')await context.resume();
+  if(request!==token)return;
+  buffers[tab]??=context.decodeAudioData(Uint8Array.from(atob(tracks[tab].sample),c=>c.charCodeAt(0)).buffer);
+  const pcm=await buffers[tab];
+  if(request!==token)return;
+  source=context.createBufferSource();source.buffer=pcm;source.connect(context.destination);
+  source.onended=()=>{if(request===token){source=null;stop()}};
+  const t=context.currentTime,start=starts[first],end=starts[last]??pcm.duration*1000;
+  source.start(t,start/1000,(end-start)/1000);
+  if(last-first===data.length){all.setAttribute('aria-pressed','true');all.textContent='停止连读'}
+  let current=first;
+  highlight(current);
+  function sync(){
+   if(request!==token)return;
+   const elapsed=start+(context.currentTime-t)*1000;
+   while(current+1<last && starts[current+1]<=elapsed)highlight(++current);
+   requestAnimationFrame(sync);
+  }
+  requestAnimationFrame(sync);
+ }catch(e){
+  if(request!==token)return;
+  buffers[tab]=null;stop();notice.textContent='请在系统浏览器中打开此文件。';
+ }
+}
+function render(index){
+ tab=index;({data,starts}=tracks[tab]);stop();
+ groups.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===tab)));
+ glyphs.length=0;
+ grid.replaceChildren();grid.classList.toggle('glides',tab===2);
+ notice.textContent=['点假名单听，点行名连读。','「じ／ぢ」「ず／づ」通常分别同音。','小写的「ゃ・ゅ・ょ」和前一个字合读一拍。'][index];
+ for(const vowel of tab===2?['','ya','yu','yo']:['','a','i','u','e','o']){
+  const label=document.createElement('span');label.textContent=vowel;grid.append(label);
+ }
+ let n=0;
+ const rows=[[5,5,5,5,5,5,5,3,5,2,1],Array(5).fill(5),Array(11).fill(3)][tab];
+ for(const row of rows){
+  const first=n,link=document.createElement('button');
+  link.className='row';link.textContent=first===45?'拨音':data[first][0]+'行';link.onclick=()=>play(first,first+row);grid.append(link);
+  const slots=first===35?[0,-1,1,-1,2]:first===43?[0,-1,-1,-1,1]:first===45?[0]:tab===2?[0,1,2]:[0,1,2,3,4];
+  for(const index of slots){
+   if(index<0){grid.append(document.createElement('i'));continue}
+   const i=first+index,b=document.createElement('button'),glyph=document.createElement('b'),roman=document.createElement('small');
+   glyph.textContent=data[i][script];roman.textContent=data[i][2];b.append(glyph,roman);glyphs[i]=b;
+   b.onclick=()=>play(i,i+1);grid.append(b);
+  }
+  n+=row;
+ }
+ if(!tab){
+  const note=document.createElement('em');note.textContent='「を」读作 o，拨音「ん」占一拍。';note.lang='zh-CN';grid.append(note);
+ }
+}
+all.onclick=()=>all.getAttribute('aria-pressed')==='true'?stop():play(0,data.length);
+['hira','kata'].forEach((name,index)=>document.getElementById(name).onclick=()=>{
+ script=index;
+ glyphs.forEach((button,i)=>button.firstChild.textContent=data[i][index]);
+ for(const id of ['hira','kata'])document.getElementById(id).setAttribute('aria-pressed',String(id===name));
+});
+groups.forEach((button,i)=>button.onclick=()=>render(i));
+render(0);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+</script>
+</body></html>

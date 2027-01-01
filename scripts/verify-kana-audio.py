@@ -56,5 +56,35 @@ with sync_playwright() as p:
         expect(play.first).to_have_text('听か行')
         assert not errors, errors
         print(width, '清音 / 连读 / 截止 / 片假名', song)
+        page.get_by_text('浊音与拗音',exact=True).click()
+        for tab, title, cells, second, last, script in [
+            ('浊音和半浊音','濁音',25,'ギ','ぽ','ポ'),
+            ('拗音','拗音',33,'キュ','ぴょ','ピョ'),
+        ]:
+            page.get_by_role('button',name=tab,exact=True).click()
+            keys = page.locator('.variant-grid button')
+            expect(keys).to_have_count(cells)
+            expect(keys.last.locator('b')).to_have_text(script)
+            track = voices['五十音・'+title]
+            with page.expect_response(lambda r: r.url.endswith('/'+track+'.wav')) as response:
+                play.last.click()
+            expect(page.locator('.kana-listen [lang]')).to_have_text(second)
+            assert hashlib.sha256(response.value.body()).hexdigest()[:14] == track
+            keys.last.click()
+            page.wait_for_function("id=>heard.at(-1).endsWith('/'+id+'.wav')",arg=voices[last])
+            expect(play.last).to_have_text('连读 '+str(cells)+' 音')
+            assert voices[script]==voices[last]
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if url.startswith('http://127.0.0.1'):
+                page.locator('.workbench').screenshot(path=f'.work/qa/variant-{cells}-{width}.png')
+            play.first.click()
+            expect(page.locator('.kana-listen [lang]')).to_have_text(script)
+            if width==1300:
+                page.wait_for_function("lastSound.paused")
+            else:
+                play.first.click()
+            expect(page.locator('.kana-listen [lang]')).to_have_text('')
+            assert not errors, errors
+            print(width, tab, track)
         page.close()
     browser.close()

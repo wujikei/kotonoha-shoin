@@ -45,7 +45,7 @@
 .kana-example b {font:600 23px var(--font-display)}
 .kana-example .pitch-accent {margin-left:auto}
 .kana-selected .button-row {justify-content:space-between}
-.variant-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-right:1px solid var(--border-hairline);border-top:1px solid var(--border-hairline)}
+.variant-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-right:1px solid var(--border-hairline)}
 .variant-grid.trios {grid-template-columns:repeat(3,minmax(0,1fr))}
 .variant-grid button {min-height:80px}
 .sound-target {justify-content:center;gap:14px;margin:40px auto;padding:18px 30px;border:1px solid var(--border-hairline);color:var(--accent-primary);font-size:17px}
