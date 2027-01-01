@@ -8,14 +8,40 @@ export default defineConfig({
     name: 'atelier-content',
     transformIndexHtml(html, {bundle}) {
       if (!bundle) return html;
-      const atlas=Object.values(bundle).find(file=>file.type==='chunk' && file.name==='Atlas');
-      if (!atlas) return html;
+      const prefetched=new Set<string>();
+      function graph(name:string) {
+        const files:string[]=[];
+        function visit(key:string) {
+          const part=bundle![key];
+          if (part?.type!=='chunk'||part.isEntry||prefetched.has(key))return;
+          prefetched.add(key);
+          files.push(key);
+          const meta=part as {viteMetadata?:{importedCss:Set<string>}};
+          for(const css of meta.viteMetadata?.importedCss??[]) {
+            if (!prefetched.has(css)) files.push(css);
+            prefetched.add(css);
+          }
+          part.imports.forEach(visit);
+        }
+        const root=Object.values(bundle!).find(file=>file.type==='chunk'&&file.name===name);
+        if (root) visit(root.fileName);
+        return JSON.stringify(files);
+      }
       return html.replace('</title>', `</title>
     <script>
       if (/^#atlas(?:\\/|$)/.test(location.hash)) {
-        const link = document.createElement('link');
-        link.rel = 'modulepreload'; link.crossOrigin = 'anonymous';
-        link.href = '/${atlas.fileName}'; document.head.append(link);
+        const prime = (files,priority) => {
+          for (const file of files) {
+            if (document.querySelector('link[href="/'+file+'"]')) continue;
+            const link = document.createElement('link');
+            if (file.endsWith('.css')) { link.rel='preload'; link.as='style'; }
+            else link.rel='modulepreload';
+            link.fetchPriority=priority; link.crossOrigin='anonymous';
+            link.href='/'+file; document.head.append(link);
+          }
+        };
+        prime(${graph('Atlas')},'high');
+        if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
       }
     </script>`);
     },
