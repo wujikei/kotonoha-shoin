@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { ArrowLeft, ArrowRight, Volume2, BookOpen, Bookmark, Check, LayoutGrid, List, Search, Headphones, Trash2, Upload, X } from 'lucide-react';
 import { type Book, bookById, books, bookURL } from '../data/library';
 import { alongURL, listeningBook, isNarrated } from '../data/lantern';
+import { recitalFor } from '../data/recitals';
 import { matchesBook, titleKana } from '../lib/bookSearch';
 import { speakJapanese } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
@@ -54,6 +55,7 @@ function BookJacket({ book, remove, suffix='' }: { book: Book; remove?: () => vo
         <Volume2/><span lang="ja">{reading}</span></button>}
       {remove && <button className="remove-local text-link" aria-label={'移除《'+book.title+'》'} onClick={remove}><Trash2 />移除</button>}
       {isNarrated(book.id) && <a href={alongURL(book.id)}><Headphones/>全本伴读</a>}
+      {!book.local && recitalFor(book.id) && <a href={bookURL(book)+suffix}><Headphones/>全本朗读</a>}
       {book.guide && <a href={'#reading/guide/' + book.guide}>精读选段</a>}
       {(page !== undefined || read) && <a href={bookURL(book)+suffix}>{read ? <><Check />已读完</> : '第 ' + (page + 1) + ' 页'}</a>}
     </div>

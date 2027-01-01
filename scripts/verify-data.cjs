@@ -417,3 +417,43 @@ for(const [origin,key,prompt,answer,other,note] of echoes){
   }
 }
 console.log('OK',echoes.length,'course echoes in story and conversation');
+
+const {createHash}=require('node:crypto');
+const recitals = require('../src/data/recitals.json');
+const sha = data=>createHash('sha256').update(data).digest('hex');
+let narrationLength=0, pagesRead=0;
+for (const [id,recording] of Object.entries(recitals)) {
+  const pages=json('books/'+id).pages;
+  assert.equal(sha(pages.flatMap(p=>p.lines).join('\n')),recording.edition,'changed text: '+id);
+  assert.equal(recording.pages.length,pages.length,id);
+  for (const [n,track] of recording.pages.entries()) {
+    const lines=pages[n].lines.flatMap((line,i)=>line==='＊'?[]:[i]);
+    assert.deepEqual(track.lines,lines,id+' page '+(n+1));
+    assert.equal(track.starts.length,lines.length);
+    assert.equal(track.starts[0],0);
+    assert(track.starts.every((ms,i)=>ms<track.length && (!i || ms>track.starts[i-1])));
+    const firstPhrases=track.phrases.filter(([, ,offset])=>offset===0);
+    assert.deepEqual(firstPhrases.map(([ms])=>ms),track.starts);
+    assert.deepEqual(firstPhrases.map(([,line])=>line),lines);
+    for (const [i, [ms,line,offset]] of track.phrases.entries()) {
+      const text=pages[n].lines[line];
+      const prev=track.phrases[i-1];
+      assert(ms>=0 && ms<track.length && (!prev || prev[0]<ms));
+      assert(!prev || (prev[1]===line ? prev[2]<offset : prev[1]<line && offset===0));
+      assert(Number.isInteger(offset) && offset>=0 && offset<text.length);
+      const before=text.slice(0,offset);
+      assert(!/[\ud800-\udbff]$/.test(before));
+      assert(before.lastIndexOf('￹')<=before.lastIndexOf('￻'),'cut through ruby in '+id);
+    }
+    const audio=readFileSync('public/recitals/'+recording.volume+'/'+track.voice+'.flac');
+    assert.equal(sha(audio).slice(0,20),track.voice);
+    assert.equal(audio.subarray(0,4).toString(),'fLaC');
+    // STREAMINFO stores the rate, channel count minus one, bit depth minus one and sample count.
+    const format=audio.readBigUInt64BE(18);
+    assert.equal(format>>36n,(24000n<<8n)|15n);
+    assert.equal(Number(format&0xfffffffffn),track.length*24);
+    narrationLength+=track.length;
+    pagesRead++;
+  }
+}
+console.log('OK', Object.keys(recitals).length,'complete readings,',pagesRead,'pages,',Math.round(narrationLength/60000),'minutes');

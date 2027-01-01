@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Play, Square } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { bookById, bookURL } from '../data/library';
-import { alongURL, pairing, type StoryId } from '../data/lantern';
+import { books, bookById, bookURL } from '../data/library';
+import { duration, pageRecording, recitalFor } from '../data/recitals';
+import { alongURL, pairing } from '../data/lantern';
 import gloves from '../data/lanternAudio.json';
 import water from '../data/yamanashiAudio.json';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
@@ -15,11 +16,18 @@ const selections = [
     prompt:'小狐狸伸错了一只手。对照妈妈教的那句话，听他在门前换了哪两个词。'},
 ] as const;
 
+const recitals = books.flatMap(book=>{
+  const voice=recitalFor(book.id);
+  if (!voice) return [];
+  return [{book,voice,time:voice.pages.reduce((sum,p)=>sum+p.length,0)}];
+}).sort((a,b)=>a.time-b.time);
+
 export default function ListeningShelf(){
   const {profile}=useStudy();
-  const [playing,play]=useState<StoryId>();
+  const [playing,play]=useState<string>();
   useEffect(()=>stopJapaneseSpeech,[]);
-  return <div className="listening-shelf">
+  return <>
+  <div className="listening-shelf">
     {selections.map(({id,picture,tracks,scene,line,quote,prompt})=>{
       const book=bookById(id)!;
       const art=pairing(picture);
@@ -54,5 +62,38 @@ export default function ListeningShelf(){
         </div>
       </article>;
     })}
-  </div>;
+  </div>
+  {recitals.length>0 && <section className="recital-shelf">
+    <h2>全本朗读</h2>
+    <div className="recital-list">
+      {recitals.map(({book,voice,time})=>{
+        const pos = profile.bookPages[book.id];
+        const active = playing===book.id;
+        return <article key={book.id}>
+          <a href={bookURL(book)}>
+            <img src={'/prints/'+book.print+'.jpg'} alt="" loading="lazy"/>
+            <div>
+              <h3 lang="ja">{book.title}</h3>
+              <p>{book.zh}</p>
+              <small lang="ja">{book.author}</small>
+              {pos>0 && <span>第 {pos+1} 页</span>}
+            </div>
+          </a>
+          <div>
+            <time dateTime={'PT'+Math.floor(time/1000)+'S'}>{duration(voice)}</time>
+            <button className="text-link" aria-label={(active?'停止':'听第一页')+' · '+book.title}
+              aria-pressed={active} onClick={()=>{
+                if (active) return stopJapaneseSpeech();
+                const finish=()=>play(undefined);
+                speakJapanese('', {recording:pageRecording(voice,0),onEnd:finish,onError:finish,onCancel:finish});
+                play(book.id);
+              }}>
+              {active ? <><Square/>停止</> : <><Play/>听开篇</>}
+            </button>
+          </div>
+        </article>;
+      })}
+    </div>
+  </section>}
+  </>;
 }

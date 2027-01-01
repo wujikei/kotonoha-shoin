@@ -32318,6 +32318,25 @@
    ]
   }
  ],
+ "tales-first": [
+  {
+   "name": "tales-first-d10c26d097dbd3606398.zip",
+   "size": 19809697,
+   "sha256": "d10c26d097dbd360639824633517d80f2f03896976c0d9cf4576cdb49bf80ebb",
+   "files": [
+    ["recitals/first/4b152f80ea357dc550af.flac",2709565,"4b152f80ea357dc550af2cb341c0571d408fa01e7b980e2e1d9a3cac36d87d82"],
+    ["recitals/first/5e0e08125f625ca70525.flac",922865,"5e0e08125f625ca7052508e0af0c452d9cef4347b61ddf27143e6e8d2f1d2a19"],
+    ["recitals/first/60c70fc780b5668b5c6a.flac",1701470,"60c70fc780b5668b5c6a05a544667c0c545067f537418f59353bc9b57f93489b"],
+    ["recitals/first/6d94bf0963499f57e2a3.flac",2975388,"6d94bf0963499f57e2a36560b619aac6a58fab3942e2c566085c3f6aec6163c3"],
+    ["recitals/first/86672b4b3acaf8629fb7.flac",1546976,"86672b4b3acaf8629fb7c489a52d29f4aa371a37ff7f9cc772c3a7145cfa84b6"],
+    ["recitals/first/a0dea0f6775a79b1fdbf.flac",380726,"a0dea0f6775a79b1fdbfe58f4ed2e58335cf0210d2bf870fb36d0a7b6911554f"],
+    ["recitals/first/ab2f4074ab9810afceb8.flac",3205812,"ab2f4074ab9810afceb85e827c657e5ac0ee7ec589a4d75280e3d3d3bcd752b2"],
+    ["recitals/first/af54e6f7109057201e36.flac",2997615,"af54e6f7109057201e363165a9ec7e2a286e44ec7c81e57a0de505d9e68bda1f"],
+    ["recitals/first/c5c1d8c8a47f10ff9417.flac",2647365,"c5c1d8c8a47f10ff94172066284838cb7566f9e4edcd012b7166f41458a9d5f6"],
+    ["recitals/first/e0123bbd86911c06aefa.flac",720333,"e0123bbd86911c06aefab5390da6446ff7ef639e0e9a56991aab8df0f283a33c"]
+   ]
+  }
+ ],
  "dict-n": [
   {
    "name": "dict-n-dc83d669d0c3f47f3305.zip",

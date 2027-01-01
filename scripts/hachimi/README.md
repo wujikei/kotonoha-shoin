@@ -1,6 +1,6 @@
 # 日语示范录音 · 制作室
 
-**学习或恢复网站不需要装模型**。克隆主仓库后，按[恢复说明](../../README.md#从仓库恢复)取回发行时的原件。只还原录音可运行 `npm run restore -- voice dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`。识别依据是 `media-lock.json` 里的 SHA-256，不是文件日期；网页和手机只播放成品。下面是修改课程、增加词条或重新配音的流程，不是播放器的依赖。
+**学习或恢复网站不需要装模型**。克隆主仓库后，按[恢复说明](../../README.md#从仓库恢复)取回发行时的原件。只还原录音可执行 `npm run restore -- voice`，需要的分卷按 `media-lock.json` 中已经发布的键追加，例如 `npm run restore -- voice dict-n tales-first`。识别依据是 `media-lock.json` 里的 SHA-256，不是文件日期；网页和手机只播放成品。下面是修改课程、增加词条或重新配音的流程，不是播放器的依赖。
 
 ## 参考与工作目录
 
@@ -82,6 +82,25 @@ python edges.py n --apply
 复听、补录后 `python bindery.py --root ../.. --bind n`。封卷按实际音频长度划分，不切开一个词，每个音频片段从完整 FLAC 文件头开始。封装后解码回 24 kHz、16 位单声道 PCM，对比所有采样值。制作其余各卷时分别用 a、k、s、t、h、m、r、x 代替 n；x 是例句。全部到齐后运行 `python bindery.py --root ../.. --index a k s t n h m r x`，逐条检查是否能落到一条已有录音。回到仓库根目录运行 `node scripts/media.mjs pack dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`，上传清单对应的新卷到 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1)，并单独核对服务器上的大小和 SHA-256。媒体与清单应先于依赖它们的网页发布。
 
 原卷已经上线时，可在 `--bind n` 后加 `--retakes reference/diff-n.json`（补录 ID 的 JSON 数组）。此时仅追加替换片段，旧版页面仍能按旧地址播放；必须保留原版 `reference/index-n.json` 和已发布的数据块。按上面的 `--index` 重建所有已完成卷的索引。
+
+## 正文全本朗读
+
+`recite.py` 在制作用环境里另用 `pyopenjtalk-plus==0.4.1.post11`。原文及注音以读者正在看的版本为准。讲解与朗读分开，例：底本把《ごん狐》末尾「前」标作「まい」，不把它自动改成日常会话的「まえ」。两处难读的停顿另录过较轻的版本；`opener/night` 和 `opener/village` 是同一音色第一遍录出的日文参考。原书选本、整理者和出处见各书的「版本与出处」。
+
+制作目录准备好上面的模型后，以《ごん狐》为例：
+
+```sh
+python recite.py --root ../.. gon
+python narrate.py fox gon
+```
+
+先对齐汉字、假名、底本注音，按换气划句。初录两遍，分别用带汉字的台本和标好助词的假名台本；候选不稳的句子再用大模型复录。读 `scripts/fox-review.json`，按表中地址复听，尤其检查人名、数字、语气词和转折。需要另选时，把键到录音目录名写在 `scripts/approved-gon.json`。同一轮可以在命令末尾增加其他书的编号；如果换引导录音或改提示词，换一个新的批次名，防止复用旧识别缓存。
+
+```sh
+python recital.py --root ../.. --volume first --takes fox-takes gon
+```
+
+制版前会核对台本。按全书页序写入原声，整页编码后解码逐样本比对，不改日文、原注或分段。发音表用毫秒记时间、UTF-16 偏移记正文，保留段首和句内两个尺度。换底本或换录音要重做时间表。回到仓库根目录，用 `node scripts/verify-data.cjs` 检查原文指纹、页数、段序与声道时钟；启动站点后运行 `python scripts/verify-recitals.py` 检查暂停、变速、重听、段落和翻页。先 `node scripts/media.mjs pack tales-first`，核对并发布成品，再发引用它的页面。手机基础版收录 first 卷，其他卷按需下载。
 
 ## 入门词表的音拍
 

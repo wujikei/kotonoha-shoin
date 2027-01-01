@@ -23,6 +23,9 @@ PACKS = {
     'kinki': ('近畿', '京都、大阪、三重等地'),
     'west': ('山阳山阴与四国', '中国地方、濑户内与四国'),
     'south': ('南国', '九州与冲绳'),
+    'tales-folk': ('人间故事 · 童话原声', '楠山正雄、新美南吉、小川未明与芥川龙之介'),
+    'tales-fairy': ('山野来信 · 童话原声', '宫泽贤治短篇，含《注文の多い料理店》与《よだかの星》'),
+    'tales-train': ('银河旅途 · 童话原声', '《银河铁道之夜》《风之又三郎》和《古斯柯布多力传记》'),
     'dict-a': ('あ行', 'あ〜お、ゔ开头的词'),
     'dict-k': ('か行', 'か〜こ、が〜ご开头的词'),
     'dict-s': ('さ行', 'さ〜そ、ざ〜ぞ开头的词'),
@@ -94,12 +97,16 @@ def partition(covers):
     for key in PACKS:
         if key.startswith('dict-'):
             parts[key].extend((PUBLIC / 'diction' / key[-1]).glob('*.dat'))
+        if key.startswith('tales-'):
+            parts[key].extend((PUBLIC / 'recitals' / key.removeprefix('tales-')).glob('*.flac'))
     return parts
 
 
 def internal(name, covers):
     if name.startswith('facsimile/bunsho/') and name.endswith('.jpg'):
         return int(Path(name).stem) < BUNSHO_CHAPTER_THREE
+    if name.startswith('recitals/'):
+        return name.startswith('recitals/first/')
     if name.startswith(('diction/', 'atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
                         'atlas/cover/12/', 'atlas/streets/2/', 'atlas/streets/3/')):
         return False
@@ -118,7 +125,7 @@ def prepare():
     parts['field'] = [PUBLIC / 'atlas/album' / name for name in field]
     catalog = json.loads((ROOT / 'media-lock.json').read_bytes())
     for key, (title, detail) in PACKS.items():
-        if key.startswith('dict-') and key not in catalog:
+        if key.startswith(('dict-', 'tales-')) and key not in catalog:
             continue
         name = key + '.zip'
         target = OUTPUT / name

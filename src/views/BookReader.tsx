@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Headphones, Info, List, MapPin, Maximize2, Minimize2, Search, Settings2, Square, Volume2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ArrowLeft, ArrowRight, BookA, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Headphones, Info, List, MapPin, Maximize2, Minimize2, Pause, Play, RotateCcw, Search, SkipBack, SkipForward, Settings2, Square, Volume2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { bookURL, companions, type Edition, type Book, type BookPage } from '../data/library';
 import { Dialog } from '../components/ui/Dialog';
 import { alongURL, isNarrated, pageStarts, pageTracks } from '../data/lantern';
 import { stories } from '../data/recordedStories';
+import { duration, pageRecording, recitalFor } from '../data/recitals';
 import { RubyPicker, VoicePicker } from '../components/ui/Preferences';
 import { usePageVoice } from '../lib/readingVoice';
 import { Dictionary } from '../components/japanese/Dictionary';
@@ -22,8 +23,16 @@ type ReaderProps = {book:Book;targetPage:number;fromAlong?:number;origin?:Origin
 type Annotation = {page:number;line:string;label:string};
 type ReadNote = (page:number,index:number,label:string)=>void;
 const places:Record<string,(string|number)[][]> = destinations;
+const readingRates = [0.7,0.85,1,1.2];
 
-function renderLine(line: string, mode: string, known: Set<string>, match: string, readNote?:ReadNote) {
+function renderLine(line: string, mode: string, known: Set<string>, match: string, readNote?:ReadNote,
+  spoken?:[number,number?]):ReactNode {
+  if (spoken) {
+    const [from, to=line.length] = spoken;
+    return <>{renderLine(line.slice(0,from),mode,known,match,readNote)}
+      <span className="reading-phrase">{renderLine(line.slice(from,to),mode,known,match,readNote)}</span>
+      {renderLine(line.slice(to),mode,known,match,readNote)}</>;
+  }
   let pos = 0;
   let cursor = 0;
   const nodes: ReactNode[] = [];
@@ -89,6 +98,35 @@ function renderLine(line: string, mode: string, known: Set<string>, match: strin
 }
 
 type Sheet = 'toc' | 'settings' | 'search' | 'marks' | 'source' | 'lookup' | 'note' | 'voice';
+
+function minuteClock(ms:number) {
+  const seconds = Math.floor(ms/1000);
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
+
+function PagePosition({player,length,jump}:{
+  player:RefObject<HTMLAudioElement|undefined>; length:number; jump:(ms:number)=>void;
+}) {
+  const [ms,setMs] = useState(0);
+  useEffect(()=>{
+    const audio=player.current;
+    if (!audio) return;
+    const progress=()=>setMs(Math.round(audio.currentTime*1000));
+    audio.addEventListener('timeupdate',progress);
+    return ()=>audio.removeEventListener('timeupdate',progress);
+  },[player]);
+  return <div className="return-place page-position">
+    <span>{minuteClock(ms)}</span>
+    <input type="range" aria-label="本页朗读进度" aria-valuetext={minuteClock(ms)+' / '+minuteClock(length)}
+      style={{backgroundImage:'linear-gradient(to right,var(--accent-primary) '+(ms/length*100)+'%,var(--border-hairline) 0)'}}
+      min={0} max={length} step={250} value={ms} onChange={e=>{
+        const at=e.target.valueAsNumber;
+        jump(at);
+        setMs(at);
+      }}/>
+    <span>{minuteClock(length)}</span>
+  </div>;
+}
 
 function Contents({ pages, current, go }: { pages: BookPage[]; current: number; go: (n: number) => void }) {
   const chapters=useMemo(()=>pages.flatMap((p,i)=>p.start?[{title:p.title,i,head:p.title.split('　')[0]}]:[]),[pages]);
@@ -195,7 +233,19 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   const current = pages[page];
   const included = useMemo(()=>isNarrated(book.id) && !book.local
     ? pageTracks(stories[book.id], book.id, page, current.lines.map(plain)) : undefined,[book,page,current]);
-  const script = useMemo(()=>included || scan ? [] : current.lines.map(voiced),[included,scan,current]);
+  const recital = book.local ? undefined : recitalFor(book.id);
+  const track = recital?.pages[page];
+  const [phrase,setPhrase] = useState(0);
+  const currentPhrase = track?.phrases[phrase];
+  const following = track?.phrases[phrase+1];
+  const spoken:[number,number?] | undefined = currentPhrase && currentPhrase[1]===playing
+    ? [currentPhrase[2], following?.[1]===playing ? following[2] : undefined] : undefined;
+  const player = useRef<HTMLAudioElement | undefined>(undefined);
+  const [transport,setTransport] = useState<'loading'|'playing'|'paused'>('loading');
+  const ready = transport!=='loading';
+  const paused = transport==='paused';
+  const recorded = Boolean(included || recital || scan);
+  const script = useMemo(()=>recorded ? [] : current.lines.map(voiced),[recorded,current]);
   const voice = usePageVoice('《'+book.title+'》第 '+(page+1)+' 页',script);
   const connections = places[book.id] ?? [];
   const near = connections.filter(([,,p])=>!p || p===page+1 || pages[Number(p)-1]?.title===current.title && current.title!=='本文');
@@ -250,8 +300,11 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     return () => window.removeEventListener('keydown',onKey);
   });
   useEffect(() => {
-    if (playing !== null) textRef.current?.children[playing]?.scrollIntoView({ block:'nearest', inline:'nearest' });
-  }, [playing]);
+    if (playing===null || pending) return;
+    const paragraph = textRef.current?.children[playing];
+    const span = paragraph?.querySelector('.reading-phrase') ?? paragraph;
+    span?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }, [playing,phrase,pending,page]);
   useEffect(()=>{
     const text = textRef.current;
     if (!vertical || !text) return;
@@ -264,6 +317,74 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     text.addEventListener('wheel',wheel,{passive:false});
     return ()=>text.removeEventListener('wheel',wheel);
   },[vertical,page,ocr,pending]);
+  function readPage(index:number, continuous:boolean, prepared?:HTMLAudioElement, tempo=rate) {
+    if (!recital) return;
+    const piece = recital.pages[index];
+    const hasNext = continuous && index+1<recital.pages.length;
+    const connection = (navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    let next:HTMLAudioElement | undefined;
+    const finish = () => {
+      if (next) {
+        next.removeAttribute('src');
+        next.load();
+      }
+      player.current=undefined;
+      setTransport('loading');
+      setPhrase(0);
+      play(null);
+    };
+    play(piece.lines[0]);
+    speakJapanese('', {
+      rate:tempo, recording:prepared ?? pageRecording(recital,index),
+      cues:{starts:piece.phrases.map(([ms])=>ms),mark:i=>{
+        if (i<0) return;
+        setPhrase(i);
+        play(piece.phrases[i][1]);
+      }},
+      onProgress:hasNext && !connection?.saveData ? progress=>{
+        if (next || player.current?.paused || (1-progress)*piece.length>15000*(player.current?.playbackRate ?? tempo)) return;
+        next = new Audio(pageRecording(recital,index+1));
+        next.preload='auto';
+      } : undefined,
+      onStart:audio=>{
+        if (!audio) return;
+        player.current=audio;
+        setTransport('playing');
+        audio.onplay=()=>{ if (player.current===audio) setTransport('playing'); };
+        audio.onpause=()=>{ if (player.current===audio) setTransport('paused'); };
+      },
+      onError:finish, onCancel:finish,
+      onEnd:()=>{
+        const nextTempo = player.current?.playbackRate ?? tempo;
+        const reserved = next?.error ? undefined : next;
+        next=undefined;
+        finish();
+        if (hasNext) {
+          go(index+1);
+          readPage(index+1,true,reserved,nextTempo);
+        }
+      },
+    });
+  }
+  const cue = track && playing!==null ? track.lines.indexOf(playing) : -1;
+  function jump(ms:number) {
+    if (player.current) player.current.currentTime=ms/1000;
+  }
+  function moveCue(delta:number) {
+    if (track) jump(track.starts[cue+delta]);
+  }
+  function replayPhrase() {
+    const audio = player.current;
+    if (!audio || !currentPhrase) return;
+    jump(currentPhrase[0]);
+    if (audio.paused) togglePause();
+  }
+  function togglePause() {
+    const audio = player.current;
+    if (!audio) return;
+    if (audio.paused) audio.play().catch(()=>{ if (player.current===audio) stop(); });
+    else audio.pause();
+  }
   function listen(i: number, device:boolean) {
     if (included) {
       const take = included[i];
@@ -297,7 +418,24 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     <div className="read-bar">
       <a className="text-link" href={book.local ? '#reading/local' : back ?? '#reading'} title="返回书架"><ArrowLeft />书架</a>
       <h1 lang="ja">{book.title}</h1>
-      <div className="reader-tools">
+      {track && playing!==null && <button className="text-link phrase-replay" onClick={replayPhrase} disabled={!ready}>
+        <RotateCcw/>重听这句
+      </button>}
+      {track && playing!==null ? <div className="reader-tools recital-controls" role="group" aria-label="全本朗读">
+        <span>{ready ? '第 '+(page+1)+' 页 · '+(cue+1)+' / '+track.starts.length+' 段' : '正在取音…'}</span>
+        <select aria-label="朗读速度" className="recital-rate" value={rate} disabled={!ready} onChange={e=>{
+          const value=Number(e.target.value);
+          if (player.current) player.current.playbackRate=value;
+          speed(value);
+        }}>
+          {readingRates.map(r=><option key={r} value={r}>{r}×</option>)}
+        </select>
+        <button className="icon-button" title="上一段" aria-label="上一段" disabled={!ready||cue<1} onClick={()=>moveCue(-1)}><SkipBack/></button>
+        <button className="icon-button" title={paused?'继续朗读':'暂停朗读'} aria-label={paused?'继续朗读':'暂停朗读'}
+          disabled={!ready} onClick={togglePause}>{paused?<Play/>:<Pause/>}</button>
+        <button className="icon-button" title="下一段" aria-label="下一段" disabled={!ready||cue+1>=track.starts.length} onClick={()=>moveCue(1)}><SkipForward/></button>
+        {icon('停止朗读',<Square/>,stop,true)}
+      </div> : <div className="reader-tools">
         {icon('目录与跳页',<List />,() => open('toc'))}
         {!imageOnly && icon('书内搜索',<Search />,() => open('search'))}
         {icon('日中查词',<BookA />,() => { setLookup({text:'',scan:false,sentence:''}); open('lookup'); })}
@@ -305,7 +443,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         {!imageOnly && icon('阅读设置',<Settings2 />,() => open('settings'))}
         {icon('版本与出处',<Info />,() => open('source'))}
         {icon(quiet ? '退出专注' : '专注阅读',quiet ? <Minimize2 /> : <Maximize2 />,() => focus(!quiet))}
-      </div>
+      </div>}
     </div>
     <section className="reading-room">
       {!scan && <div className="reader-margin">
@@ -322,6 +460,12 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         </div>
       </div>}
       <article className="leaf">
+        {recital && track && !quiet && (playing!==null && ready
+          ? <PagePosition key={page} player={player} length={track.length} jump={jump}/>
+          : <div className="return-place recital-start">
+            <button className="text-link" onClick={()=>readPage(page,true)} disabled={pending||playing!==null}><Headphones/>从本页连听</button>
+            <span>哈基米朗读 · 全书 {duration(recital)}</span>
+          </div>)}
         {isNarrated(book.id)&&!quiet&&<div className="return-place">
           <a className="text-link" href={alongURL(book.id)+'/'+(visiting&&fromAlong?fromAlong:pageStarts[book.id][page]+1)}>
             <Headphones/>{visiting?'回到伴读':'从本页听读'}</a>
@@ -338,14 +482,15 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         <div className="leaf-top">
           <span lang="ja">{current.title === '本文' ? book.title : current.title}</span>
           <div>
-            {!scan && !pending && icon(playing === null ? '朗读此页' : '停止朗读',playing === null ? <Volume2 /> : <Square />,
+            {!scan && !pending && !(recital && playing!==null) && icon(playing === null ? '朗读此页' : '停止朗读',playing === null ? <Volume2 /> : <Square />,
               () => {
                 if (playing!==null) return stop();
+                if (recital) return readPage(page,false);
                 if (included) return listen(0,false);
                 const device = voice.choice === 'system';
                 if (!device && !voice.clips) return open('voice');
                 listen(0,device);
-              },playing !== null, playing===null && !included && voice.checking && voice.choice!=='system')}
+              },playing !== null, playing===null && !included && !recital && voice.checking && voice.choice!=='system')}
             {icon(marked ? '移除此页书签' : '添加此页书签',<Bookmark fill={marked ? 'currentColor' : 'none'} />,
               () => toggleBookmark(book.id,page), marked)}
           </div>
@@ -368,7 +513,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
             stop();
             setLookup(picked);
             open('lookup');
-          }}>{renderLine(s,furiganaMode,knownBases,match,['hosomichi','ugetsu'].includes(book.id)?readNote:undefined)}</p>)}
+          }}>{renderLine(s,furiganaMode,knownBases,match,['hosomichi','ugetsu'].includes(book.id)?readNote:undefined,playing===i?spoken:undefined)}</p>)}
           {scan && !current.lines[0] && <p>本幅没有识别文字。</p>}
         </div>}
         {current.notes && <details key={page} className="editorial-notes">
@@ -434,8 +579,8 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
           <input aria-label="正文字号" type="range" min={17} max={31} step={2} value={readerSize} onChange={e => setReaderPrefs({readerSize:Number(e.target.value)})} />
           <h3>底本振假名</h3><RubyPicker />
           <h3>下一次朗读速度</h3>
-          <div className="choices">{[0.7,0.85,1,1.2].map(r => <button key={r} aria-pressed={rate===r} onClick={() => speed(r)}>{r} ×</button>)}</div>
-          {included ? <p>全书已配哈基米录音。点页首的扬声器听本页，或从伴读进入逐句对照。</p> : <>
+          <div className="choices">{readingRates.map(r => <button key={r} aria-pressed={rate===r} onClick={() => speed(r)}>{r} ×</button>)}</div>
+          {recital ? <p>全书使用哈基米预制录音。扬声器只读本页，「从本页连听」会自动翻页。点正文查词时停止朗读。</p> : included ? <p>全书已配哈基米录音。点页首的扬声器听本页，或从伴读进入逐句对照。</p> : <>
             <VoicePicker page={voice.page} ready={!!voice.clips} checking={voice.checking} start={device=>{open(null);listen(0,device);}}/>
             <p>依底本注音朗读。未标音的古语和人名读法可能有出入。</p>
           </>}

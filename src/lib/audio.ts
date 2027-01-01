@@ -155,12 +155,12 @@ export function speakJapanese(
     rate?: number;
     excerpt?: string;
     interval?: [number,number];
-    recording?: string | Blob;
+    recording?: string | Blob | HTMLAudioElement;
     deviceNarration?: boolean;
     pitch?: number;
     voiceIndex?: number;
     onEnd?: () => void;
-    onStart?: () => void;
+    onStart?: (audio?:HTMLAudioElement) => void;
     onError?: () => void;
     onMissing?: () => void;
     onCancel?: () => void;
@@ -209,7 +209,7 @@ export function speakJapanese(
   const started = () => {
     if (request!==currentSpeech || finished) return;
     window.dispatchEvent(new Event('speech-playing'));
-    options.onStart?.();
+    options.onStart?.(current);
   };
   const readWithDevice = () => {
     const chunks = text.match(/[^。！？!?、]{1,140}[。！？!?、]?[」』]?|[。！？!?、]/gu) ?? [text];
@@ -237,7 +237,7 @@ export function speakJapanese(
     };
     readChunk(0);
   };
-  const play = (source: string | Blob | undefined) => {
+  const play = (source: string | Blob | HTMLAudioElement | undefined) => {
     if (request !== currentSpeech) return;
     if (!source && options.onMissing) {
       onCancel = undefined;
@@ -245,9 +245,10 @@ export function speakJapanese(
       return options.onMissing();
     }
     if (!source) return unavailable(true);
-    if (typeof source !== 'string') objectURL = URL.createObjectURL(source);
-    const url = typeof source === 'string' ? source : objectURL;
-    const audio = new Audio(url);
+    if (source instanceof Blob) objectURL = URL.createObjectURL(source);
+    const audio = source instanceof HTMLAudioElement
+      ? source
+      : new Audio(typeof source === 'string' ? source : objectURL);
     current = audio;
     audio.playbackRate = options.rate ?? 1;
     const interval=options.interval;
@@ -259,7 +260,7 @@ export function speakJapanese(
       if (!cues&&!interval) return;
       let previous = -1;
       const tick = () => {
-        if (request !== currentSpeech || audio.ended) return;
+        if (request !== currentSpeech || audio.ended || finished) return;
         const time = audio.currentTime * 1000;
         if(interval&&time>=interval[1]){
           audio.pause();
@@ -275,11 +276,16 @@ export function speakJapanese(
         }
         // Reading the media clock again at each boundary accounts for buffering and slow playback.
         const next = Math.min(cues?.starts.find(ms=>ms>time) ?? Infinity, interval?.[1] ?? Infinity);
-        if (Number.isFinite(next)) {
-          const wait = audio.paused ? 250 : (next-time) / audio.playbackRate;
+        if (!audio.paused && Number.isFinite(next)) {
+          const wait = (next-time) / audio.playbackRate;
           cueTimer = window.setTimeout(tick, Math.max(10, wait));
         }
       };
+      const sync = () => { window.clearTimeout(cueTimer); tick(); };
+      audio.onseeked = sync;
+      audio.onratechange = sync;
+      audio.addEventListener('pause',()=>window.clearTimeout(cueTimer));
+      audio.addEventListener('play',sync);
       tick();
     };
     if (options.onProgress) audio.ontimeupdate = () => {

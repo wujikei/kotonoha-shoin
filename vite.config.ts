@@ -79,13 +79,13 @@ export default defineConfig({
       // These large directories are outside Vite's watcher and its startup-only public file list.
       const serve=site(server.config.publicDir);
       server.middlewares.use((req,res,next)=>{
-        if (/^\/(atlas|books|voices|word-audio|diction)\//.test(req.url??'')) return serve(req,res);
+        if (/^\/(atlas|books|voices|word-audio|diction|recitals)\//.test(req.url??'')) return serve(req,res);
         next();
       });
     },
   }],
   server: {
-    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**', '**/public/diction/**'] },
+    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**', '**/public/diction/**', '**/public/recitals/**'] },
   },
   build: {
     copyPublicDir: process.env.KOTO_SHELL !== '1',
