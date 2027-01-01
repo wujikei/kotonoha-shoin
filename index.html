@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#faf7ef" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/imprint.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/kotonoha.woff2" as="font" type="font/woff2" crossorigin />
     <title>言の葉・書院 | 日语学习与原文阅读</title>
     <script>
       let customCover = false;
@@ -15,25 +13,30 @@
         customCover = !!covers?.[t];
         if (['washi','glass','ukiyo','yozakura','anime'].includes(t)) document.documentElement.dataset.theme = t;
       } catch {}
-      const firstFont = document.createElement('link');
+      const frontPage = !location.hash || location.hash === '#home';
       const faces = { washi:'shu', ukiyo:'kaisei', glass:'zen', yozakura:'nocturne', anime:'cinema' };
-      firstFont.rel = 'preload'; firstFont.as = 'font'; firstFont.crossOrigin = 'anonymous';
-      firstFont.href = '/fonts/' + faces[document.documentElement.dataset.theme] + '.woff2';
-      document.head.append(firstFont);
+      for (const name of ['imprint','kotonoha',faces[document.documentElement.dataset.theme]]) {
+        const font = document.createElement('link');
+        font.rel = 'preload'; font.as = 'font'; font.crossOrigin = 'anonymous';
+        font.fetchPriority = frontPage ? 'high' : 'low';
+        font.href = '/fonts/' + name + '.woff2';
+        document.head.append(font);
+      }
       function openAtlas(event) {
         if (!/^#atlas(?:\/|$)/.test(location.hash)) return;
         const city = location.hash.match(/^#atlas\/(\d{5})$/)?.[1];
-        const direct = location.hostname === 'wujikei.github.io' && !navigator.connection?.saveData;
+        const warm = !navigator.connection?.saveData;
         const prime = (path,cache='default',priority='high') => ({
           path, data: fetch(path, {priority,cache}).then(r=>r.ok ? r.arrayBuffer() : null).catch(()=>null)
         });
-        if (direct && (city || location.hash === '#atlas')) {
+        if (warm && (city || location.hash === '#atlas')) {
           const ranges = /* firstTiles */[];
           const tile = city && ranges.find(([end])=>Number(city)<=end)?.[1];
           const tiles = city ? (tile ? [tile] : []) : ['28-12','27-12','28-11'];
           const land = window.atlasLand ??= new Map();
-          for (const key of tiles) {
-            const path = '/atlas/terrain/6/'+key+'.dat';
+          const layers = document.documentElement.dataset.theme==='yozakura' ? ['terrain','lights'] : ['terrain'];
+          for (const layer of layers) for (const key of tiles) {
+            const path = '/atlas/'+layer+'/6/'+key+'.dat';
             if (!land.has(path)) {
               const first = prime(path,'force-cache',city?'high':'auto');
               land.set(path,first);
@@ -41,7 +44,7 @@
             }
           }
         }
-        if (direct && city) {
+        if (warm && city && location.hostname === 'wujikei.github.io') {
           if (window.atlasDoor?.city !== city) {
             window.atlasDoor = {city,...prime('/atlas/arrival/' + city + '.dat')};
           }
@@ -73,7 +76,7 @@
       }
       openAtlas();
       addEventListener('hashchange', openAtlas);
-      if (!customCover && (!location.hash || location.hash === '#home')) {
+      if (!customCover && frontPage) {
         const l = document.createElement('link');
         l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
         const theme = document.documentElement.dataset.theme;

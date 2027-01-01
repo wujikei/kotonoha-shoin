@@ -44,8 +44,9 @@ export default defineConfig({
       }
       return html.replace('/* firstTiles */[]',firstTiles()).replace('</title>', `</title>
     <script>
-      if (/^#atlas(?:\\/|$)/.test(location.hash)) {
-        const prime = (files,priority) => {
+      {
+        const [section, part] = location.hash.split('/');
+        const prime = (files,priority='high') => {
           for (const file of files) {
             if (document.querySelector('link[href="/'+file+'"]')) continue;
             const link = document.createElement('link');
@@ -55,11 +56,22 @@ export default defineConfig({
             link.href='/'+file; document.head.append(link);
           }
         };
-        prime(${graph('Atlas')},'high');
-        addEventListener('DOMContentLoaded', () => {
-          if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
-          if (location.hash === '#atlas') prime(${graph('AtlasIndex')},'low');
-        },{once:true});
+        if (section === '#atlas') {
+          prime(${graph('Atlas')});
+          addEventListener('DOMContentLoaded', () => {
+            if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
+            if (location.hash === '#atlas') prime(${graph('AtlasIndex')},'low');
+          },{once:true});
+        } else if (section === '#learn') {
+          prime(${graph('Lessons')});
+        } else if (section === '#kana') {
+          prime(${graph('KanaStudio')});
+        } else if (section === '#reading') {
+          prime(${graph('ReadingSalon')});
+          if (part === 'book') prime(${graph('BookReader')});
+          if (part === 'along') prime(${graph('Lantern')});
+          if (part === 'listen') prime(${graph('ListeningShelf')});
+        }
       }
     </script>`);
     },
@@ -83,6 +95,11 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: 'atlas-routes',
+              test: /src[\\/]atlas[\\/](postRoads|exchanges|trails|gazetteer|space|encounters|lookup|useIndex)\.ts$/,
+              includeDependenciesRecursively: false,
+            },
             { name: 'vendor-motion', test: /node_modules[\\/]motion/ },
             { name: 'vendor-ui', test: /node_modules[\\/](lucide-react|@number-flow|liquid-glass-react|bezier-easing)/ },
             { name: 'corpus-literature', test: /src[\\/]data[\\/](literatureCorpus|curatedBooklistData)/ },

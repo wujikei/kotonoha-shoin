@@ -137,13 +137,16 @@ async function tile(path:string,id:string,channels:number,signal:AbortSignal,por
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const pending=new Map<string,AbortController>();
-worker.onmessage=async ({data}:{data:{abort:string}|{id:string;theme:ThemeId;mode:BaseMap;port?:MessagePort}})=>{
+worker.onmessage=async ({data}:{data:{abort:string}|{id:string;theme:ThemeId;mode:BaseMap;port?:MessagePort;lights?:MessagePort}})=>{
   if ('abort' in data) return pending.get(data.abort)?.abort();
   const {id,theme,mode}=data;
   const controller=new AbortController();
   pending.set(id,controller);
   try {
-    const [source,extra]=await Promise.all([tile('terrain',id,4,controller.signal,data.port),mode!=='terrain'?tile(mode,id,1,controller.signal):undefined]);
+    const [source,extra]=await Promise.all([
+      tile('terrain',id,4,controller.signal,data.port),
+      mode!=='terrain'?tile(mode,id,1,controller.signal,data.lights):undefined,
+    ]);
     const weight=id.startsWith('6/')?1.02:id.startsWith('8/')?.62:.205;
     const pixels=colorize(source,theme,mode,extra,weight);
     if(id.startsWith('6/'))feather(id,pixels,theme);

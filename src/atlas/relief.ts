@@ -272,7 +272,9 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
       if (t.level===12 && hosted && fine++>=2) break;
       pending.add(t);
       const first=t.level===6 ? arrival('land','/atlas/terrain/'+t.id+'.dat') : undefined;
-      worker.postMessage({id:t.id,theme,mode,port:first?.port},first?[first.port]:[]);
+      const lights=t.level===6&&mode==='lights' ? arrival('land','/atlas/lights/'+t.id+'.dat') : undefined;
+      const ports=[first,lights].flatMap(p=>p?[p.port]:[]);
+      worker.postMessage({id:t.id,theme,mode,port:first?.port,lights:lights?.port},ports);
     }
     const bytes=(t:Tile)=>t.data!.byteLength+(t.cover?.byteLength??0);
     let used=0;
