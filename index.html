@@ -20,6 +20,25 @@
       firstFont.rel = 'preload'; firstFont.as = 'font'; firstFont.crossOrigin = 'anonymous';
       firstFont.href = '/fonts/' + faces[document.documentElement.dataset.theme] + '.woff2';
       document.head.append(firstFont);
+      function openAtlas() {
+        if (!/^#atlas(?:\/|$)/.test(location.hash)) return;
+        const files = ['gazetteer'];
+        if (!location.hash.startsWith('#atlas/day')) {
+          files.push('terrain');
+          if (!/^#atlas\/\d/.test(location.hash)) files.push('boundaries');
+          else if (location.hostname === 'wujikei.github.io') files.push('streets/pages');
+        }
+        for (const file of files) {
+          const href = '/atlas/' + file + '.json';
+          if (document.querySelector('link[href="' + href + '"]')) continue;
+          const link = document.createElement('link');
+          link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous';
+          link.href = href;
+          document.head.append(link);
+        }
+      }
+      openAtlas();
+      addEventListener('hashchange', openAtlas);
       if (!customCover && (!location.hash || location.hash === '#home')) {
         const l = document.createElement('link');
         l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';

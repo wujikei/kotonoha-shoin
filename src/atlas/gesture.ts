@@ -2,7 +2,7 @@ import { clamp, fit, initial, unproject, xy, type Camera, type Point, type Viewp
 
 type Inputs={
   resize:(v:Viewport)=>void;
-  paint:(v:Viewport)=>void;
+  paint:(v:Viewport,destination?:Camera)=>void;
   target:(point:Point,touch:boolean)=>void;
   hover:(pt?:Point)=>boolean;
   motion:()=>boolean;
@@ -51,7 +51,7 @@ export function navigate(canvas:HTMLCanvasElement,events:Inputs,stored?:Camera) 
       if (t<1) redraw();
       else animation=undefined;
     }
-    if(view)events.paint(view);
+    if(view)events.paint(view,animation?.to);
   }
   function redraw() {
     if(active&&!frame&&!signal.aborted) frame=requestAnimationFrame(render);

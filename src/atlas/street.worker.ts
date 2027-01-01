@@ -3,7 +3,7 @@ import { shelf } from '../lib/online';
 import { rangeHeaders } from '../lib/range';
 import earcut from 'earcut';
 import { unzlibSync } from 'fflate';
-import { spans, type Address, type Geometry, type ReadRequest } from './streetGrid';
+import { spans, type Address, type AtlasIndex, type Geometry, type ReadRequest } from './streetGrid';
 
 const worker=self as unknown as DedicatedWorkerGlobalScope;
 
@@ -77,83 +77,126 @@ function tessellate(raw:Int16Array,gpu:boolean):Geometry {
 }
 
 type Header={table:Uint32Array;full?:ArrayBuffer};
-type Index={tiers:Record<string,number>[]};
-const books=new Map<string,Promise<Header>>();
-let index:Promise<Index>|undefined;
-async function read(path:string,start:number,end:number) {
-  const r=await fetch(path,{headers:rangeHeaders(start,end-1)});
-  if(!r.ok)throw Error('Street data '+r.status);
-  const bytes=await r.arrayBuffer();
-  return r.status===206?bytes:bytes.slice(start,end);
+let index: AtlasIndex;
+const headers=new Map<string,Promise<Header>>();
+const pages=new Map<string,Promise<ArrayBuffer>>();
+const active=new Set<string>();
+const delivered=new Set<string>();
+let waiting:Address[]=[];
+let needed=new Set<string>();
+
+function remember<T>(cache:Map<string,Promise<T>>,key:string,limit:number,read:()=>Promise<T>) {
+  const existing=cache.get(key);
+  if(existing)return existing;
+  const entry=read().catch(err=>{
+    if(cache.get(key)===entry)cache.delete(key);
+    throw err;
+  });
+  if(cache.size>=limit)cache.delete(cache.keys().next().value!);
+  cache.set(key,entry);
+  return entry;
 }
 
-async function load(tier:number,bundle:number,tiles:Address[],gpu:boolean) {
-  const side=128/spans[tier];
-  const id=(t:Address)=>(t.ty%side)*side+t.tx%side;
+async function range(path:string,start:number,end:number) {
+  const response=await fetch(path,{headers:rangeHeaders(start,end-1)});
+  if(!response.ok)throw Error('Street data '+response.status);
+  const data=await response.arrayBuffer();
+  if(response.status===206&&data.byteLength!==end-start)throw Error('Incomplete street range');
+  return data;
+}
+
+function bytes(encoded:string) {
+  return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+}
+
+async function original(tier:number,bundle:number,id:number,side:number) {
   const path=(tier>=2?shelf('streets'):'')+'/atlas/streets/'+tier+'/'+bundle+'.dat';
   const head=4*(side*side+1);
-  index??=fetch('/atlas/streets/index.json').then(r=>r.json());
-  const length=(await index).tiers[tier][bundle];
-  if(!length) {
-    for(const {key} of tiles)worker.postMessage({key});
-    return;
-  }
-  let existing=books.get(path);
-  if(!existing) {
-    const whole=length<125000;
-    existing=read(path,0,whole?length:head).then(buf=>({
-      table:new Uint32Array(buf,0,head/4),full:whole?buf:undefined,
-    }));
-    if(books.size>=90)books.delete(books.keys().next().value!);
-    books.set(path,existing);
-  }
-  const {table,full}=await existing;
-  const pending=tiles.sort((a,b)=>id(a)-id(b));
-  for(let i=0;i<pending.length;){
-    const start=table[id(pending[i])];
-    let end=table[id(pending[i])+1];
-    let j=i+1;
-    while(j<pending.length&&(full||table[id(pending[j])]-end<4096))end=table[id(pending[j++])+1];
-    const chunk=full??(end>start?await read(path,start,end):undefined);
-    for(;i<j;i++){
-      const key=pending[i].key;
-      const t=id(pending[i]);
-      const count=table[t+1]-table[t];
-      if(!count){worker.postMessage({key});continue;}
-      const payload=new Uint8Array(chunk!,table[t]-(full?0:start),count);
-      const values=unzlibSync(payload);
-      const raw=new Int16Array(values.buffer,values.byteOffset,values.byteLength/2);
-      const data=tessellate(raw,gpu);
-      worker.postMessage({key,data},{transfer:[(data.raw??data.mesh).buffer]});
+  const {table,full}=await remember(headers,path,48,async():Promise<Header>=>{
+    if('blocks' in index&&tier<2) {
+      return {table:new Uint32Array(bytes(index.blocks[tier][bundle]).buffer)};
     }
-  }
+    const length='tiers' in index?index.tiers[tier][bundle]:0;
+    const buffer=await range(path,0,length&&length<125000?length:head);
+    const table=new Uint32Array(buffer,0,head/4);
+    return {table,full:buffer.byteLength===table[side*side]?buffer:undefined};
+  });
+  const start=table[id],end=table[id+1];
+  if(start===end)return;
+  const data=full??await range(path,start,end);
+  return new Uint8Array(data,data.byteLength===end-start?0:start,end-start);
 }
 
-let waiting:Address[]=[];
-let active=0;
-const busy=new Set<string>();
-function schedule(gpu:boolean) {
-  while(waiting.length&&active<6){
-    const {tier,tx,ty}=waiting[0];
-    const side=128/spans[tier];
-    const key=(x:number,y:number)=>Math.floor(x/side)*512+Math.floor(y/side);
-    const bundle=key(tx,ty);
-    const batch:Address[]=[];
-    waiting=waiting.filter(t=>{
-      if(t.tier!==tier||key(t.tx,t.ty)!==bundle||batch.length===12)return true;
-      busy.add(t.key);batch.push(t);return false;
-    });
-    active++;
-    load(tier,bundle,batch,gpu).catch(()=>{
-      for(const {key} of batch)worker.postMessage({key,error:true});
-    }).finally(()=>{
-      active--;
-      for(const {key} of batch)busy.delete(key);
-      schedule(gpu);
-    });
+async function streetPage(version:string,tier:number,bundle:number,flags:Uint8Array,id:number,side:number) {
+  const x=id%side,y=Math.floor(id/side);
+  const layout=flags[Math.floor(y/2)*(side/2)+Math.floor(x/2)];
+  if(!(layout & 1<<((y%2)*2+x%2)))return;
+  const width=1<<(layout>>4);
+  const first=id-(y%width)*side-x%width;
+  const slot=(y%width)*width+x%width;
+  const path='/kotonoha-shoin/'+version+'/'+tier+'/'+bundle+'/'+first+'.dat';
+  const page=await remember(pages,path,28,async()=>{
+    const response=await fetch(path,{priority:'high'});
+    if(!response.ok)throw Error('Street page '+response.status);
+    const payload=await response.arrayBuffer();
+    const table=new Uint32Array(payload,0,width*width+1);
+    if(table[0]!==table.byteLength||table[width*width]!==payload.byteLength)throw Error('Invalid street page');
+    return payload;
+  });
+  const [lo,hi]=new Uint32Array(page,slot*4,2);
+  return new Uint8Array(page,lo,hi-lo);
+}
+
+const decoded=new Map<string,Uint8Array>();
+async function read({tier,tx,ty}:Address) {
+  const side=128/spans[tier];
+  const bundle=Math.floor(tx/side)*512+Math.floor(ty/side);
+  const id=(ty%side)*side+tx%side;
+  if('blocks' in index){
+    const entry=index.blocks[tier][bundle];
+    if(!entry)return;
+    if(tier>=2) {
+      let flags=decoded.get(entry);
+      if(!flags)decoded.set(entry,flags=bytes(entry));
+      try {
+        return await streetPage(index.version,tier,bundle,flags,id,side);
+      } catch {
+        // The edition may have changed while an older tab still has its street directory.
+        return original(tier,bundle,id,side);
+      }
+    }
+  } else if(!index.tiers[tier][bundle])return;
+  return original(tier,bundle,id,side);
+}
+
+async function load(tile:Address,gpu:boolean) {
+  const {key}=tile;
+  active.add(key);
+  try {
+    const payload=await read(tile);
+    if(!needed.has(key))return;
+    if(!payload){worker.postMessage({key});delivered.add(key);return;}
+    const values=unzlibSync(payload);
+    const raw=new Int16Array(values.buffer,values.byteOffset,values.byteLength/2);
+    const data=tessellate(raw,gpu);
+    worker.postMessage({key,data},{transfer:[(data.raw??data.mesh).buffer]});
+    delivered.add(key);
+  } catch {
+    if(needed.has(key))worker.postMessage({key,error:true});
+  } finally {
+    active.delete(key);
+    schedule(gpu);
   }
 }
-worker.onmessage=({data:{tiles,gpu}}:MessageEvent<ReadRequest>)=>{
-  waiting=tiles.filter(t=>!busy.has(t.key));
-  schedule(gpu);
+function schedule(gpu:boolean) {
+  while(waiting.length&&active.size<5)void load(waiting.shift()!,gpu);
+}
+
+worker.onmessage=({data}:MessageEvent<ReadRequest>)=>{
+  if(data.index)index=data.index;
+  needed=new Set(data.tiles.map(t=>t.key));
+  // A mesh can already be on its way to the next frame when another viewport arrives.
+  for(const key of delivered)if(!needed.has(key))delivered.delete(key);
+  waiting=data.tiles.filter(t=>!active.has(t.key)&&!delivered.has(t.key));
+  schedule(data.gpu);
 };

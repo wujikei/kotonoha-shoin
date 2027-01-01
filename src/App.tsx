@@ -140,7 +140,7 @@ function Shell() {
         </a>
         <nav className="main-nav" aria-label="主导航">
           {mainLinks.map(s => <a key={s} href={'#'+s} aria-current={current === s ? 'page' : undefined}
-            onMouseEnter={() => prefetch(s)}>{sections[s]}</a>)}
+            onFocus={() => prefetch(s)} onMouseEnter={() => prefetch(s)}>{sections[s]}</a>)}
         </nav>
         <div className="top-actions">
           <GalleryTrigger open={()=>setPanel('gallery')} />
@@ -168,7 +168,8 @@ function Shell() {
       <a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">语音：VOICEVOX Nemo</a>
     </footer>
     <nav className="mobile-nav" aria-label="手机导航">
-      {mobile.map(([s, label, Icon]) => <a key={s} href={'#'+s} aria-current={(inStudio ? 'practice' : section) === s ? 'page' : undefined}>
+      {mobile.map(([s, label, Icon]) => <a key={s} href={'#'+s} onPointerDown={() => prefetch(s)}
+        aria-current={(inStudio ? 'practice' : section) === s ? 'page' : undefined}>
         <Icon />{label}
       </a>)}
     </nav>

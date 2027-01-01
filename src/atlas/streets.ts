@@ -1,6 +1,7 @@
 import type { ThemeId } from '../types';
-import { detailAt, precision, spans, type Address, type Block, type Result } from './streetGrid';
-import { lift, metersAt, project, unproject, type Viewport } from './space';
+import { hosted } from '../lib/online';
+import { detailAt, precision, spans, type Address, type AtlasIndex, type Block, type Result } from './streetGrid';
+import { lift, metersAt, project, unproject, type Camera, type Viewport } from './space';
 import { paints, type Stroke } from './streetArt';
 import { program } from './gl';
 import { streetVertex, streetFragment } from './streetShader';
@@ -38,6 +39,21 @@ function visible(view:Viewport) {
   }
   const distance=({tier,tx,ty}:Address)=>Math.hypot(tx+.5-view.x/spans[tier],ty+.5-view.y/spans[tier]);
   return tiles.sort((a,b)=>distance(a)-distance(b)||a.tier-b.tier);
+}
+
+function approach(destination:Camera|undefined,centered:boolean) {
+  if(!destination)return [];
+  const tiles:Address[]=[];
+  for(const tier of [3,2,1,0]){
+    const early=destination.scale<[5,10,16,20][tier];
+    if(early&&!(centered&&tier===3))continue;
+    const x=destination.x/spans[tier],y=destination.y/spans[tier];
+    const margin=early?0:tier===3?.38:.12;
+    for(let tx=Math.floor(x-margin);tx<=x+margin;tx++)
+      for(let ty=Math.floor(y-margin);ty<=y+margin;ty++)
+        tiles.push({tier,tx,ty,key:tier+'/'+tx+'/'+ty});
+  }
+  return tiles;
 }
 
 function makeRenderer(gl:WebGL2RenderingContext,theme:ThemeId) {
@@ -149,17 +165,47 @@ function flat(ctx:CanvasRenderingContext2D,view:Viewport,items:Batch[]) {
 
 export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContext2D|null,
     theme:ThemeId,refresh:()=>void,fail:()=>void) {
-  const worker=new Worker(new URL('./street.worker.ts',import.meta.url),{type:'module'});
+  const controller=new AbortController();
+  const indexFile=hosted?'pages':'index';
+  const workers=new Map<boolean,Worker>();
+  let directory:AtlasIndex|undefined;
   const renderer=gl&&makeRenderer(gl,theme);
   const cache=new Map<string,Tile>();
   let need=new Map<string,Address>();
+  let onscreen=new Set<string>();
   let last='';
   let bytes=0;
-  worker.onerror=fail;
-  worker.onmessage=({data:{key,data,error}}:MessageEvent<Result>)=>{
+  fetch('/atlas/streets/'+indexFile+'.json',{signal:controller.signal}).then(r=>{
+    if(!r.ok)throw Error('Street directory '+r.status);
+    return r.json();
+  }).then((value:AtlasIndex)=>{
+    if(controller.signal.aborted)return;
+    directory=value;
+    requestTiles();
+  }).catch(()=>{if(!controller.signal.aborted)fail();});
+
+  // Building triangulation should not queue behind the road layers we cross while zooming.
+  function requestTiles(){
+    if(!directory)return;
+    const missing=[...need.values()].filter(a=>!cache.has(a.key));
+    for(const buildings of [true,false]){
+      const tiles=missing.filter(a=>(a.tier===3)===buildings);
+      let worker=workers.get(buildings);
+      const initial=!worker;
+      if(!worker){
+        if(!tiles.length)continue;
+        worker=new Worker(new URL('./street.worker.ts',import.meta.url),{type:'module'});
+        worker.onerror=fail;
+        worker.onmessage=receive;
+        workers.set(buildings,worker);
+      }
+      worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined});
+    }
+  }
+  function receive({data:{key,data,error}}:MessageEvent<Result>){
     const a=need.get(key);
     if(!a||cache.has(key))return;
-    if(error)fail();
+    if(error){if(onscreen.has(key))fail();return;}
     const tile:Tile={...a,x:(a.tx+.5)*spans[a.tier],y:(a.ty+.5)*spans[a.tier],
       blocks:data?.blocks??[],bytes:0};
     if(data?.raw) {
@@ -172,15 +218,18 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
     }
     bytes+=tile.bytes;
     cache.set(key,tile);
-    refresh();
-  };
-  function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number) {
+    if(onscreen.has(key))refresh();
+  }
+  const saveData=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
+  function draw(view:Viewport|undefined,height:(x:number,y:number)=>Terrain|undefined,datum:number,destination:Camera|undefined,centered:boolean) {
     const wanted=view?visible(view):[];
-    const signature=wanted.map(a=>a.key).join();
+    const ahead=approach(destination,centered&&!saveData);
+    const signature=ahead.map(a=>a.key).join()+'|'+wanted.map(a=>a.key).join();
     if(last!==signature) {
       last=signature;
-      need=new Map(wanted.map(a=>[a.key,a]));
-      worker.postMessage({gpu:!!gl,tiles:wanted.filter(a=>!cache.has(a.key))});
+      onscreen=new Set(wanted.map(a=>a.key));
+      need=new Map([...ahead,...wanted].map(a=>[a.key,a]));
+      requestTiles();
     }
     const budget=view?72e6:18e6;
     if(bytes>budget||cache.size>165) {
@@ -206,7 +255,8 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
     else if(ctx)flat(ctx,view,items);
   }
   function dispose(){
-    worker.terminate();
+    controller.abort();
+    for(const worker of workers.values())worker.terminate();
     for(const t of cache.values())if(t.buffer)gl?.deleteBuffer(t.buffer);
     cache.clear();renderer?.dispose();
   }

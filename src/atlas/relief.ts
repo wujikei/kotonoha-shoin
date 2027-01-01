@@ -1,7 +1,7 @@
 import { installed } from '../lib/pocket';
 import type { BaseMap } from './cover';
 import type { ThemeId } from '../types';
-import { clamp, lift, project, unproject, type Viewport } from './space';
+import { clamp, lift, project, unproject, type Camera, type Viewport } from './space';
 
 import { program } from './gl';
 import { detailAt } from './streetGrid';
@@ -221,7 +221,7 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     refresh();
   }).catch(()=>{if (!abort.signal.aborted) onFailure();});
 
-  function draw(view:Viewport,roads:boolean) {
+  function draw(view:Viewport,roads:boolean,destination?:Camera,focus?:{x:number;y:number}) {
     const shown:Tile[]=[];
     const waiting:Tile[]=[];
     const density=view.scale*Math.min(2,view.ratio);
@@ -257,8 +257,10 @@ export function terrain(canvas:HTMLCanvasElement,labels:HTMLCanvasElement,theme:
     const enabled=roads&&view.scale>=detailAt[0];
     if (relief) relief.draw(view,shown,datum,theme==='yozakura',wash,enabled);
     else flat(overlay,view,shown);
-    if(enabled)city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
-    city?.draw(enabled?view:undefined,surface,datum);
+    const target=destination??view;
+    const centered=!!focus&&Math.abs(target.x-focus.x)<.02&&Math.abs(target.y-focus.y)<.02;
+    if(roads&&(centered||Math.max(view.scale,target.scale)>=detailAt[0]))city??=streets(relief?gl:null,overlay,theme,refresh,onFailure);
+    city?.draw(enabled?view:undefined,surface,datum,roads?target:undefined,roads&&centered);
     return shown.length>0;
   }
 

@@ -105,7 +105,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
     const features=collection(()=>orbit.redraw(),()=>warn(true));
     const orbit=navigate(overlay,{
       motion:()=>motion(),
-      paint(view) {
+      paint(view,destination) {
         // Suspense can detach refs while the last paint is still queued.
         if(labels.current!==overlay)return;
         const scene=position();
@@ -118,7 +118,7 @@ export function MapPane({db,selected,path,roadLines,spread,lessons,spot,group,la
         if(level!==next){streetMode(next>0);closeMode(next>1);level=next;}
         ctx.resetTransform();
         ctx.clearRect(0,0,overlay.width,overlay.height);
-        if(actual.draw(view,roads)&&!drawn){drawn=true;confirm(true);}
+        if(actual.draw(view,roads,destination,scene.spot??scene.selected)&&!drawn){drawn=true;confirm(true);}
         ctx.setTransform(view.ratio,0,0,view.ratio,0,0);
         scene.split=!!old.current;
         const ink=old.current?sheet(old.current,overlay,view.ratio,actual.inkOptions):ctx;
