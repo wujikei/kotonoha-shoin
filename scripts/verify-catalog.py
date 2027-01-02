@@ -47,7 +47,7 @@ with sync_playwright() as p:
     goto('book/sangoku/1900')
     expect(page.locator('.leaf-top')).to_contain_text('図南')
     expect(body.locator('p').first).to_be_visible()
-    entries=[(status,size)for url,status,size in responses if '/books/sangoku.json' in url]
+    entries=[(status,size)for url,status,size in responses if any(s in url for s in ('/books/sangoku.json','/books/sangoku.idx'))]
     assert entries, 'did not load text'
     if ':4173/' in base: assert entries[0][0]==206 and int(entries[0][1])<170000,entries
     click('添加此页书签')

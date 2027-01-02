@@ -74,6 +74,6 @@ npm start
 
 主站由 [wujikei.github.io](https://github.com/wujikei/wujikei.github.io) 独立构建。源码与手机版本仍在本仓库。完整媒体清单见 `media-lock.json`，本地版不依赖 Pages 的分卷地址。
 
-主站的 `npm run build` 会在 `postbuild` 仅对 `dist` 内的三类 JSON 索引做逐字节可还原的封装（`scripts/bind-indexes.mjs`）。可在本地设置 `KOTO_PAGES=1` 复现。浏览器按需读取，缺少流式解包支持时使用相同 Git 提交的原 JSON。常规构建、APK 与仓库底本不做这一步。
+主站的 `npm run build` 在 `postbuild` 中为 `dist` 内的词典、地图、阅读索引与书页作无损封装（`scripts/bind-indexes.mjs`），本地设 `KOTO_PAGES=1` 可复现。长书每 24 页可独立取读，搜索才取全本。构建逐块核对字节，另核对全书页序、字句和来源。缺少流式解包支持或分块请求失败时，浏览器回读同一 Git 提交的 JSON；地图临时生成的街区标注回退到同一府县的完整标注。常规构建、APK 与仓库底本不做这一步。
 
 © wujikei。本项目原创代码与原创内容保留所有权利，未授予开源许可。第三方内容按原有的权利归属与许可使用。

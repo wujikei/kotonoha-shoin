@@ -1,6 +1,6 @@
 import { normalize } from './lookup';
 import { atlasTables } from '../lib/atlasTables';
-import { textIndex } from '../lib/textIndex';
+import { boundEdition, textIndex, unpackIndex } from '../lib/textIndex';
 import { useEffect, useState } from 'react';
 import { xy, type Place } from './space';
 
@@ -89,6 +89,10 @@ export function link(city?:string,layer:Layer='places',detail?:string|number) {
 export function spotLink(spot:Spot){return spot.plate?link(spot.cid):link(spot.cid,spot.topic,spot.id);}
 
 export async function getData<T>(file:string,signal?:AbortSignal,priority:RequestPriority='auto'):Promise<T> {
+  if (file.startsWith('venue-cells/') && boundEdition) {
+    // These cells exist only in the Pages build. Failure falls back to the complete prefecture.
+    return unpackIndex<T>(await fetch('/atlas/'+file+'.idx',{signal,priority}));
+  }
   if (atlasTables.includes(file.split('/',1)[0])) {
     return textIndex<T>('/atlas/'+file,undefined,signal,priority);
   }
