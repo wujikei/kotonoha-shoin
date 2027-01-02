@@ -69,6 +69,111 @@ with sync_playwright() as pw:
     """)
     page.goto(base+'#scene',wait_until='domcontentloaded',timeout=60000)
     page.locator('.cinema-lead').wait_for()
+    if os.getenv("KOTO_SECOND"):
+        clips.update(json.loads(Path('src/data/sequelSpeech.json').read_bytes()))
+        sequels = json.loads(subprocess.check_output([
+            'node', '--input-type=module', '-e',
+            "import{sequels}from'./src/grove/theatre/sequels.ts';console.log(JSON.stringify(sequels))"
+        ]))
+        page.evaluate("""() => {
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(){
+            this.addEventListener('playing',()=>{if(!this.src.startsWith("blob:")) this.playbackRate=8},{once:true});
+            return play.call(this)
+          }
+        }""")
+        total = 0
+        for i,e in enumerate(episodes):
+            key=e['id']
+            if not everything and key not in ('moon','umbrella'):
+                continue
+            root='#scene/'+key
+            for j,(you,other,effect) in enumerate(e['replies']):
+                path=root+'/after/'+str(j+1)
+                print(path,flush=True)
+                width = [320,375,430,768,1050,1520][(i+j)%6]
+                page.set_viewport_size(dict(width=width,height=780))
+                page.evaluate("root=>location.hash=root",root)
+                expect(page.locator('.cinema-frame h1')).to_have_text(e['title'])
+                button('直接看原文').click()
+                button(e['guess'][0]).click()
+                page.locator('.responses>div button').nth(j).click()
+                door=page.locator('.after-door')
+                expect(door).to_have_attribute('href',path)
+                door.click()
+                page.locator('.second-act .cue-player').wait_for()
+                assert not page.locator('.responses,.cue-copy').count()
+                setting,terms,cue,why,*answers=sequels[key][j]
+                expect(page.locator('.cinema-frame')).to_contain_text(setting)
+                expect(page.locator('.earlier summary [lang]')).to_have_text(re.sub(r"\[.*?\]", "",you[0]))
+                page.locator('.earlier summary').click()
+                expect(page.locator('.earlier')).to_contain_text(other[1])
+                if total==0:
+                    clear()
+                    button('连听上一幕').click()
+                    heard(e['cue'],you,other)
+                    button('连听上一幕').wait_for()
+                fits()
+                page.locator('.earlier summary').click()
+                clear()
+                page.locator('.cue-player').click()
+                heard(cue)
+                choices=page.locator('.responses>div button')
+                choices.first.wait_for()
+                expect(choices).to_have_count(2)
+                assert not page.locator('.cue-copy').count()
+                button('原句').click()
+                expect(page.locator('.cue-copy')).to_contain_text(cue[1])
+                for k,(mine,theirs,note) in enumerate(answers):
+                    clear()
+                    choices.nth(k).click()
+                    expect(page.locator('.rejoinder aside p')).to_have_text(note)
+                    expect(page.locator('.second-clue p')).to_be_visible()
+                    expect(page.locator('.second-clue p')).to_have_text(why)
+                    expect(page.locator('.other-roads a')).to_have_count(len(e['replies'])-1)
+                    heard(mine,theirs)
+                    if total==0 or (key=='moon' and j==2 and k==0):
+                        clear()
+                        button('两幕连听').click()
+                        expect(page.locator('.rejoinder h2')).to_have_text('两幕连听 · 第一幕')
+                        expect(page.locator('.rejoinder .scene-lines')).to_contain_text(you[1])
+                        heard(e['cue'],you,other,cue,mine,theirs)
+                        expect(page.locator('.rejoinder .scene-lines')).to_contain_text(mine[1])
+                        button('两幕连听').wait_for()
+                    if total==0 and audio_test:
+                        button('录下我的回答').click()
+                        page.get_by_role('img',name='示范音量起伏').wait_for()
+                        button('开始录音').click()
+                        button('停止录音').wait_for()
+                        page.wait_for_timeout(1150)
+                        button('停止录音').click()
+                        page.get_by_role('img',name='我的跟读音量起伏').wait_for()
+                        clear()
+                        button('把我放进对话').click()
+                        heard(cue,None,theirs)
+                        button('把我放进对话').wait_for()
+                        page.keyboard.press('Escape')
+                        page.get_by_role('dialog').wait_for(state="detached")
+                    fits()
+                    total+=1
+                page.wait_for_function("""k=>(JSON.parse(localStorage.kotonoha_atelier_profile_v1).traces[k]?.seen&24)===24""",
+                                       arg='scene-after-'+key+'-'+str(j+1))
+                if not j:
+                    page.locator('.other-roads a').first.click()
+                    expect(page.locator('.cinema-frame')).to_contain_text(sequels[key][1][0])
+                assert not errors, errors[:10]
+            page.evaluate("location.hash='#scene'")
+            expect(page.get_by_role('link',name=re.compile('接着上次'))).to_have_attribute('href',path)
+            count=len(e['replies'])*2
+            expect(page.locator('.theatre-program a[href="'+root+'"]')).to_contain_text(f'{count}/{count} 种收尾')
+        page.reload(wait_until='domcontentloaded')
+        page.get_by_role('link',name=re.compile('接着上次')).click()
+        page.locator('.earlier summary').wait_for()
+        assert page.url.endswith(path) and not errors, (page.url,errors[:10])
+        print('OK',total,'second-act endings, cross-act playback, microphone:',audio_test,'resume after reload')
+        browser.close()
+        raise SystemExit
+
     button('天文台').click()
     expect(page.locator('.cinema-lead a')).to_have_attribute("href","#scene/scope")
     button('鸭川边').click()

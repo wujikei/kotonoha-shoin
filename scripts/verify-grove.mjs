@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { episodes } from '../src/grove/theatre/episodes.ts';
-import { acts } from '../src/grove/theatre/stage.ts';
+import { sequels } from '../src/grove/theatre/sequels.ts';
+import { acts, nextStill, openingStill, sceneCount } from '../src/grove/theatre/stage.ts';
 import { sources } from '../src/grove/theatre/sources.ts';
 import { facets, idioms, facetByWord } from '../src/grove/idioms.ts';
 import { leaves } from '../src/grove/leaves.ts';
@@ -81,6 +82,8 @@ for (const file of frames.values()) {
   const digest = sha(readFileSync('public/screens/'+file));
   assert(file.endsWith('-'+digest.slice(0,10)+'.png'),file);
 }
+assert.deepEqual(new Set(Object.keys(sequels)),stages);
+assert.equal(sceneCount(['scene-after-moon-1','scene-moon','scene-after-moon-2','scene-after-glass-2','read-snow']),2);
 assert(acts.every((_,i)=>episodes.some(e=>e.act===i)));
 for (const e of episodes) {
   assert(acts[e.act] && frames.has(e.image) && lex.has(e.seed) && steps.has(e.point),e.id);
@@ -89,6 +92,14 @@ for (const e of episodes) {
   assert(e.guess[0]!==e.guess[1] && e.guess[2] && e.pen && e.note[1], e.id);
   for (const pair of e.words.split('　')) assert(/^[^｜]+｜[^｜]+$/.test(pair), pair);
   assert(e.replies.length>=2 && e.replies.length<=3,e.id);
+  assert(frames.has(openingStill(e)),e.id);
+  assert.equal(sequels[e.id].length,e.replies.length,e.id);
+  for (const [i,[setting,words,cue,clue,left,right]] of sequels[e.id].entries()) {
+    assert(frames.has(nextStill(e,i)) && setting && words && cue[1] && clue,e.id);
+    for (const pair of words.split('　')) assert(/^[^｜]+｜[^｜]+$/.test(pair),pair);
+    unique([cue,left[0],left[1],right[0],right[1]].map(([line])=>plain(line)),e.id);
+    for (const [you,other,effect] of [left,right]) assert(you[1] && other[1] && effect,e.id);
+  }
   unique(e.replies.map(([you])=>plain(you[0])), e.id);
   for (const [you,other,effect] of e.replies) assert(you[1] && other[1] && effect,e.id);
 }
@@ -140,10 +151,11 @@ for (const d of duets) {
 }
 console.log('OK',duets.length,'readings in parallel, evidence choices and writing prompts');
 
-const waves = data('sceneWaves');
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom']) {
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom','sequel']) {
+  const waves = ['scene','sequel'].includes(name) ? data(name+'Waves') : null;
+  const measured = new Set();
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
   const labels = new Set();
@@ -165,7 +177,8 @@ for (const name of ['leaves','path','scene','primer','sketch','briefing','exam',
       framesTotal+=length;
       tracks.set(label,id);
     }
-    if (name==='scene') {
+    if (name==='scene' || (name==='sequel' && /-(cue|you)$/.test(at))) {
+      measured.add(label);
       const [ms,...bars] = waves[label];
       assert(bars.length===100 && Math.max(...bars)===255 && Math.min(...bars)>=0,label);
       const samples = Number(readFileSync('public/oral/'+id+'.flac').readBigUInt64BE(18)&0xfffffffffn);
@@ -173,7 +186,7 @@ for (const name of ['leaves','path','scene','primer','sketch','briefing','exam',
     }
   }
   assert.deepEqual(labels,new Set(Object.keys(spoken)));
-  if (name==='scene') assert.deepEqual(labels,new Set(Object.keys(waves)));
+  if (waves) assert.deepEqual(measured,new Set(Object.keys(waves)));
   console.log('OK',name,labels.size,'recordings');
 }
 assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()].map(id=>id+'.flac')));

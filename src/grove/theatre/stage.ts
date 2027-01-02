@@ -15,3 +15,22 @@ export type Episode = {
   replies:[Reply,Reply,...Reply[]]; note:[title:string,body:string]; pen:string;
   seed:string; point:string; mirror?:string; echo?:string;
 };
+
+export const nextAct=(e:Episode,index:number)=>'#scene/'+e.id+'/after/'+(index+1);
+export const nextKey=(e:Episode,index:number)=>'scene-after-'+e.id+'-'+(index+1);
+
+const openings:Record<string,string>={absence:'threecups',glass:'mado',listen:'soda'};
+const later:Record<string,string>={
+  glass:'mado',listen:'soda',credit:'landing',film:'commonroom',umbrella:'commonroom',anime:'waterletter',sleeve:'sora',
+};
+
+export const openingStill=(e:Episode)=>openings[e.id]??e.image;
+export function nextStill(e:Episode,index:number) {
+  if (e.id==='ticket' && index===0) return 'shavings';
+  if (e.id==='moon' && index===2) return 'streetlight';
+  return later[e.id]??e.image;
+}
+
+export function sceneCount(keys:string[]) {
+  return new Set(keys.filter(k=>k.startsWith('scene-')).map(k=>k.replace(/^scene-after-(.+)-[1-3]$/,'scene-$1'))).size;
+}

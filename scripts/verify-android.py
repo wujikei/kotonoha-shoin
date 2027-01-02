@@ -119,6 +119,7 @@ def grove_checks():
         ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
         ('#path/N1/futon','.duet-leaf .grove-sound'),
         ('#scene/moon','.cue-player'),
+        ('#scene/moon/after/3','.second-act .cue-player'),
     ]
     for route, selector in check:
         assert '/oral/' in trial(route,selector)

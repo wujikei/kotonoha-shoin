@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { sequels } from '../src/grove/theatre/sequels.ts';
 import { episodes } from '../src/grove/theatre/episodes.ts';
 import { duets } from '../src/grove/duets.ts';
 import { examLessons } from '../src/grove/examLessons.ts';
@@ -43,6 +44,10 @@ function entries(items) {
   ]);
 }
 const sets = {
+  sequel: episodes.flatMap(e=>sequels[e.id].flatMap(([,,cue,,left,right],i)=>[
+    [e.id+'-'+i+'-cue',cue[0]],
+    ...[left,right].flatMap(([[you],[other]],k)=>[[e.id+'-'+i+'-'+k+'-you',you],[e.id+'-'+i+'-'+k+'-other',other]]),
+  ])),
   idiom: [...entries(idioms),...facets.map(f=>[f.id+'-reply',f.turn[1]])],
   briefing: process.argv[2]==='briefing' ? primers('briefing') : [],
   prelude: process.argv[2]==='prelude' ? primers('prelude') : [],

@@ -119,7 +119,7 @@ python recital.py --root ../.. --volume first --takes fox-takes gon
 
 ## 词树、进阶听读与情境接话
 
-台本从界面使用的同一份带注音文本生成。在制作目录执行 `python studio.py scene --root ../..`，把 `scene` 换成 `path`、`leaves` 分别准备另外两组。查生成的助词提示，再用与正文相同的引导音、识别与选版流程。词头和例句、提问和回答分别录制。指向同一行的两种情境故意使用同一次表演。确认后运行 `python studio.py scene --root ../.. --take 批次名`，选版表为 `scripts/批次名-takes.json`，个别人工选择在 `scripts/approved-scene.json`。发布成品存放在 `public/oral`，音量图从最终 FLAC 取样。
+台本从界面使用的同一份带注音文本生成。在制作目录执行 `python studio.py scene --root ../..`，第二幕用 `sequel`（每条分支包含新开场、两组回应和回话）。语法、例词、短篇分别使用 `path`、`leaves`、`sketch`，惯用语用 `idiom`，双文对读用 `duet`，考前示范用 `exam`。`primer`、`briefing`、`prelude` 补先修词，跨课复用相同的读音。查生成的助词提示，再用与正文相同的引导音、识别与选版流程。词头和例句、提问和回答分别录制。指向同一行的两种情境故意使用同一次表演。确认后运行 `python studio.py scene --root ../.. --take 批次名`，选版表为 `scripts/批次名-takes.json`，个别人工选择在 `scripts/approved-scene.json`。发布成品存放在 `public/oral`，音量图从最终 FLAC 取样。
 
 每次新增全书后，在工程根运行 `python scripts/weave.py`（制作时使用 SudachiPy 0.7.0 和 sudachidict_core 20261015）。脚本把原页、分句号和可以连线的词头写进 `public/weave`；配合 `src/data/weave.json` 同步提交。普通构建不依赖分词器、模型或私人录音。
 

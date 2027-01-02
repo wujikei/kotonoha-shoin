@@ -1,4 +1,13 @@
 const frames:Record<string,[string,number]> = {
+  mado:['/screens/mado-d6df4b3678.png',77],
+  shavings:['/screens/shavings-3ca96bffe0.png',73],
+  streetlight:['/screens/streetlight-6acdb9484f.png',78],
+  threecups:['/screens/threecups-f16ad1c80d.png',85],
+  commonroom:['/screens/commonroom-4134c4dcd1.png',81],
+  landing:['/screens/landing-7d584423b7.png',82],
+  soda:['/screens/soda-fa4237a979.png',86],
+  waterletter:['/screens/waterletter-f1a54357ec.png',75],
+  sora:['/screens/sora-c97ebde8da.png',81],
   tsuki:['/screens/tsuki-ca03f60d9e.png',98],
   eki:['/screens/eki-8c501014e8.png',74],
   desk:['/screens/desk-505630db93.png',74],

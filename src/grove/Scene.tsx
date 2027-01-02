@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookMarked, Check, ChevronRight, Play } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import Facets from './Facets';
@@ -6,10 +6,12 @@ import { facets, facetKey } from './idioms';
 import { duets } from './duets';
 import { GroveNav } from './common';
 import { episodes } from './theatre/episodes';
-import { acts } from './theatre/stage';
+import { acts, nextAct, nextKey, openingStill, type Episode } from './theatre/stage';
 import { Still } from './theatre/Still';
 import { Playhouse } from './theatre/Playhouse';
 import './theatre/scene.css';
+
+const SecondAct=lazy(()=>import('./theatre/SecondAct'));
 
 function Night() {
   const [sky,set]=useState(false);
@@ -30,8 +32,17 @@ function Night() {
 function Directory({chapter}:{chapter?:number}){
   const {profile:{traces}}=useStudy();
   const log=(id:string)=>traces['scene-'+id];
-  const latest=episodes.filter(e=>log(e.id)).sort((a,b)=>log(b.id).at-log(a.id).at)[0];
-  const [act,select]=useState(chapter??latest?.act??0);
+  const latest=episodes.flatMap(e=>[
+    {e,at:log(e.id)?.at??0,to:'#scene/'+e.id},
+    ...e.replies.map((_,i)=>({e,at:traces[nextKey(e,i)]?.at??0,to:nextAct(e,i)})),
+  ]).filter(row=>row.at).sort((a,b)=>b.at-a.at)[0];
+  function endings(e:Episode) {
+    return e.replies.reduce((total,_,i)=>{
+      const bits=traces[nextKey(e,i)]?.seen??0;
+      return total+Number(!!(bits&8))+Number(!!(bits&16));
+    },0);
+  }
+  const [act,select]=useState(chapter??latest?.e.act??0);
   const list=episodes.filter(e=>e.act===act);
   const [hover,show]=useState('');
   const preview=list.find(e=>e.id===hover)??list[0];
@@ -41,8 +52,8 @@ function Directory({chapter}:{chapter?:number}){
       <header>
         <h2>情境听说</h2>
         <a className="grove-link" href="#scene/facets">一字多面 · 惯用语听辨<ArrowRight/></a>
-        {latest && <a className="grove-link" href={'#scene/'+latest.id}>
-          接着上次 · {latest.title}<ArrowRight/>
+        {latest && <a className="grove-link" href={latest.to}>
+          接着上次 · {latest.e.title}<ArrowRight/>
         </a>}
       </header>
       <nav aria-label="场景主题">
@@ -54,7 +65,7 @@ function Directory({chapter}:{chapter?:number}){
         <div>
           <p>{acts[act][1]}</p>
           <figure>
-            <div><Still name={preview.image}/></div>
+            <div><Still name={openingStill(preview)}/></div>
             <figcaption>{preview.at}　·　{preview.role}</figcaption>
           </figure>
         </div>
@@ -62,18 +73,19 @@ function Directory({chapter}:{chapter?:number}){
           {list.map(e=>{
             const marks=log(e.id)?.seen??0;
             const tried=e.replies.filter((_,i)=>marks & (8<<i)).length;
+            const count=endings(e);
             return <li key={e.id}>
               <a href={'#scene/'+e.id} onFocus={()=>show(e.id)} onMouseEnter={()=>show(e.id)}>
                 <b>{e.title}</b>
-                <span>{tried?<>已试 {tried}/{e.replies.length} 种回应</>:e.role}</span>
-                {tried===e.replies.length?<Check size={19}/>:<ChevronRight size={18}/>}
+                <span>{count?<>第二幕 · {count}/{2*e.replies.length} 种收尾</>:tried?<>已试 {tried}/{e.replies.length} 种回应</>:e.role}</span>
+                {count===2*e.replies.length?<Check size={19}/>:<ChevronRight size={18}/>}
               </a>
             </li>;
           })}
         </ol>
       </div>
       <div className="playbill-bottom">
-        <p>{episodes.length} 场原创对话 · 同一场可以换个回应，听听故事有什么不同。</p>
+        <p>{episodes.length} 场原创对话。你的第一句回应，决定第二幕会发生什么。</p>
         <a className="grove-link" href="#shadowing">去跟读练习<ArrowRight/></a>
       </div>
     </div>
@@ -101,6 +113,7 @@ function Notes(){
 export default function Scene({route}:{route:string[]}) {
   const episode=episodes.find(e=>e.id===route[0]);
   const notes=route[0]==='notes';
+  const branch=route[1]==='after' && /^[1-3]$/.test(route[2])?Number(route[2])-1:-1;
   const chapter=acts.findIndex((_,i)=>route[0]==='act-'+i);
   return <div className="grove theatre">
     <GroveNav active="scene">
@@ -108,7 +121,10 @@ export default function Scene({route}:{route:string[]}) {
         {notes||episode?<><ArrowLeft/>全部场景</>:<><BookMarked/>我的手记</>}
       </a>
     </GroveNav>
-    {route[0]==='facets'?<Facets route={route}/>:notes?<Notes/>:episode?<Playhouse key={route.join('/')} e={episode} journal={route[1]==='note'}/>:
+    {route[0]==='facets'?<Facets route={route}/>:notes?<Notes/>:
+      episode?.replies[branch]?<Suspense fallback={<p className="loading-paper">正在换场…</p>}>
+        <SecondAct key={route.join('/')} e={episode} index={branch}/>
+      </Suspense>:episode?<Playhouse key={route.join('/')} e={episode} journal={route[1]==='note'}/>:
       <Directory key={chapter} chapter={chapter>=0?chapter:undefined}/>}
   </div>;
 }

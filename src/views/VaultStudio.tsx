@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, GripVertical, Volume2 } from 'lucide-react';
 import { StudioHeading } from '../components/ui/StudyTools';
 import { useStudy } from '../context/StudyContext';
+import { sceneCount } from '../grove/theatre/stage';
 import { getRoute, practiceOrder, go } from '../data/navigation';
 import { trails } from '../atlas/trails';
 import { syllabus } from '../data/syllabus';
@@ -67,7 +68,7 @@ function Journal() {
     ['无限词树', Object.keys(p.groves).length+' 棵 · '+Object.values(p.groves).reduce((n,g)=>n+g.nodes.length,0)+' 个节点','tree'],
     ['进阶研习', studied.filter(k=>p.traces[k].answer===1).length+' 节答对','path'],
     ['分级词课', words.filter(k=>p.traces[k].answer===1).length+' 词答对','path/'+lastLevel+'/words'],
-    ['情境听说', traces.filter(k=>k.startsWith('scene-')).length+' 场','scene'],
+    ['情境听说', sceneCount(traces)+' 场','scene'],
     ['我的手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length+' 篇','scene/notes'],
     ['完成阅读',p.passagesRead.length + ' 篇','reading'],
     ['考级练习',traces.filter(k=>k.startsWith('exam-')&&p.traces[k].answer===1).length+' 题答对','jlpt'],

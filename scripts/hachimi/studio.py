@@ -80,7 +80,7 @@ def finish(root, name, take):
         code = hashlib.sha256(data).hexdigest()[:20]
         (dest / (code + ".flac")).write_bytes(data)
         label = value.get("label", value["speak"])
-        if name == "scene":
+        if name == "scene" or (name == "sequel" and value["at"].endswith(("-you", "-cue"))):
             waves[label] = wave(data)
         if index.setdefault(label, code) != code:
             raise ValueError(value)

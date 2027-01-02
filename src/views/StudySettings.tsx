@@ -2,6 +2,7 @@ import { pocket, native, snapshot, subscribe } from '../lib/pocket';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Download, Play, RotateCcw, Upload } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+import { sceneCount } from '../grove/theatre/stage';
 import { readProfile, localDate } from '../lib/profile';
 import { mergeProfile } from '../lib/mergeProfile';
 import { BEZIER_PRESETS } from '../lib/easing';
@@ -63,7 +64,7 @@ function counts(p: StudyProfile) {
     ['进阶研习', Object.keys(p.traces).filter(k=>k.startsWith('path-')||k.startsWith('read-')).length],
     ['考级练习', Object.keys(p.traces).filter(k=>k.startsWith('exam-')&&p.traces[k].answer).length],
     ['分级词课', Object.keys(p.traces).filter(k=>k.startsWith('term-')).length],
-    ['情境听说', Object.keys(p.traces).filter(k=>k.startsWith('scene-')).length],
+    ['情境听说', sceneCount(Object.keys(p.traces))],
     ['手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length],
     ['打卡天数', p.stampedDates.length],
   ] as const;
