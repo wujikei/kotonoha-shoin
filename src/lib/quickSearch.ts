@@ -21,7 +21,13 @@ export type Entry=[string,string,string,string,string?];
 type Words=Record<string,{word:string; reading:string; meaning:string}>;
 
 const entries:Entry[]=[];
-for (const [section, name] of Object.entries(sections)) entries.push([name,'','导航','#'+section]);
+const hints:Record<string,string>={
+  tree:'种子 关系图 思维导图 树枝 关联 探索',
+  path:'N1 N2 N3 N4 N5 近义 辨析 进阶 阅读 听读 语法 句型',
+  scene:'口语 日常 生活 场景 情商 说话 潜台词 礼仪 短歌 俳句 物哀 台词 歌词',
+};
+for (const [section, name] of Object.entries(sections)) entries.push([name,'','导航','#'+section,hints[section]]);
+entries.push(['我的手记','重读写过的回应、短歌和随笔','情境听说','#scene/notes','创作 日记 诗歌 笔记']);
 syllabus.forEach(([name, example, text],i) => entries.push([name,example + '　' + text,'入门 ' + (i+1),'#learn/' + (i+1)]));
 for (const s of [...stories,...READING_PASSAGES]) entries.push([s.titleJa,s.titleZh,'短文','#reading/stories/'+s.id]);
 for (const s of CURATED_LITERATURE) entries.push([s.titleJa,s.titleZh + ' · ' + s.authorJa,'精读','#reading/guide/'+s.id]);

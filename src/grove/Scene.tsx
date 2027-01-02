@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, BookMarked, Check, ChevronRight, Play } from 'lucide-react';
+import { useStudy } from '../context/StudyContext';
+import { GroveNav } from './common';
+import { episodes } from './theatre/episodes';
+import { acts } from './theatre/stage';
+import { Still } from './theatre/Still';
+import { Playhouse } from './theatre/Playhouse';
+import './theatre/scene.css';
+
+function Night() {
+  const [sky,set]=useState(false);
+  return <header className="cinema-lead">
+    <Still name={sky?'scope':'tsuki'} priority/>
+    <div>
+      <div className="cinema-switch" aria-label="换个地方听">
+        <button aria-pressed={!sky} onClick={()=>set(false)}>鸭川边</button>
+        <button aria-pressed={sky} onClick={()=>set(true)}>天文台</button>
+      </div>
+      <h1 lang="ja">月が綺麗ですね。</h1>
+      <p>{sky?'她从目镜前抬起头，招手叫同伴过来。':'到了该分别的桥口，同行的人放慢脚步。'}</p>
+      <a href={'#scene/'+(sky?'scope':'moon')}><Play size={15} fill="currentColor"/>听这句，试着接话</a>
+    </div>
+  </header>;
+}
+
+function Directory({chapter}:{chapter?:number}){
+  const {profile:{traces}}=useStudy();
+  const log=(id:string)=>traces['scene-'+id];
+  const latest=episodes.filter(e=>log(e.id)).sort((a,b)=>log(b.id).at-log(a.id).at)[0];
+  const [act,select]=useState(chapter??latest?.act??0);
+  const list=episodes.filter(e=>e.act===act);
+  const [hover,show]=useState('');
+  const preview=list.find(e=>e.id===hover)??list[0];
+  return <>
+    {chapter===undefined && <Night/>}
+    <div className="playbill">
+      <header>
+        <h2>情境听说</h2>
+        {latest && <a className="grove-link" href={'#scene/'+latest.id}>
+          接着上次 · {latest.title}<ArrowRight/>
+        </a>}
+      </header>
+      <nav aria-label="场景主题">
+        {acts.map(([section],i)=><button key={section} aria-pressed={i===act} onClick={()=>select(i)}>
+          {section}
+        </button>)}
+      </nav>
+      <div className="theatre-program" key={act}>
+        <div>
+          <p>{acts[act][1]}</p>
+          <figure>
+            <div><Still name={preview.image}/></div>
+            <figcaption>{preview.at}　·　{preview.role}</figcaption>
+          </figure>
+        </div>
+        <ol>
+          {list.map(e=>{
+            const marks=log(e.id)?.seen??0;
+            const tried=e.replies.filter((_,i)=>marks & (8<<i)).length;
+            return <li key={e.id}>
+              <a href={'#scene/'+e.id} onFocus={()=>show(e.id)} onMouseEnter={()=>show(e.id)}>
+                <b>{e.title}</b>
+                <span>{tried?<>已试 {tried}/{e.replies.length} 种回应</>:e.role}</span>
+                {tried===e.replies.length?<Check size={19}/>:<ChevronRight size={18}/>}
+              </a>
+            </li>;
+          })}
+        </ol>
+      </div>
+      <div className="playbill-bottom">
+        <p>{episodes.length} 场原创对话 · 同一场可以换个回应，听听故事有什么不同。</p>
+        <a className="grove-link" href="#shadowing">去跟读练习<ArrowRight/></a>
+      </div>
+    </div>
+  </>;
+}
+
+function Notes(){
+  const {profile:{traces}}=useStudy();
+  const note=(id:string)=>traces['scene-'+id];
+  const list=episodes.filter(e=>note(e.id)?.draft?.trim()).sort((a,b)=>note(b.id).at-note(a.id).at);
+  return <section className="playbook-notes">
+    <h1>我的手记</h1>
+    {!list.length && <p>在一场对话后写下你的回应、短诗或随笔，会收在这里。<a className="grove-link" href="#scene/umbrella">从借一把伞开始<ArrowRight/></a></p>}
+    {list.map(e=><a className="playbook-note" key={e.id} href={'#scene/'+e.id+'/note'}>
+      <small>{e.title}　·　{new Date(note(e.id).at).toLocaleDateString('zh-CN')}</small>
+      <p>{note(e.id).draft}</p>
+      <span className="grove-link">回到这场对话<ArrowRight/></span>
+    </a>)}
+  </section>;
+}
+
+export default function Scene({route}:{route:string[]}) {
+  const episode=episodes.find(e=>e.id===route[0]);
+  const notes=route[0]==='notes';
+  const chapter=acts.findIndex((_,i)=>route[0]==='act-'+i);
+  return <div className="grove theatre">
+    <GroveNav active="scene">
+      <a className="grove-link" href={notes||episode?'#scene':'#scene/notes'}>
+        {notes||episode?<><ArrowLeft/>全部场景</>:<><BookMarked/>我的手记</>}
+      </a>
+    </GroveNav>
+    {notes?<Notes/>:episode?<Playhouse key={route.join('/')} e={episode} journal={route[1]==='note'}/>:
+      <Directory key={chapter} chapter={chapter>=0?chapter:undefined}/>}
+  </div>;
+}

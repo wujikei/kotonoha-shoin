@@ -175,6 +175,7 @@ function KanaDesk({ script, change }: { script: Script; change: (s: Script) => v
         <button className="text-link" disabled={saved} onClick={() => enqueueCardToFSRS(wordKey,{
           word:sample.word, reading:sample.reading, meaning:sample.meaning, example:'', translation:'',
         })}>{saved ? <><Check />已加入复习</> : '把例词加入复习'}</button>
+        <a className="text-link" href={'#tree/k:'+hira}>从「{char}」种词树<ArrowRight /></a>
         <a className="text-link" href={'#learn/' + lesson}>第 {lesson} 课<ArrowRight /></a>
       </div>
       {rowWords&&<Dialog title={'第 '+lesson+' 课 · 从「'+hira+'」读起'} className="word-dialog" close={()=>showWords(false)}>

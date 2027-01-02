@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { episodes } from '../src/grove/theatre/episodes.ts';
+import { acts } from '../src/grove/theatre/stage.ts';
+import { sources } from '../src/grove/theatre/sources.ts';
+import { leaves } from '../src/grove/leaves.ts';
+import { strands, bridges } from '../src/grove/ties.ts';
+import { units } from '../src/grove/course.ts';
+import { passages } from '../src/grove/passages.ts';
+import { plain } from '../src/grove/text.ts';
+
+const data = name => JSON.parse(readFileSync('src/data/'+name+'.json'));
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+function unique(values, label) {
+  const set = new Set();
+  for (const v of values) {
+    assert(v && v.trim()===v && !set.has(v), label+': '+v);
+    set.add(v);
+  }
+  return set;
+}
+
+const lex = unique(leaves.map(r=>r[0]), 'headword');
+const connections = new Set();
+for (const [relation,group] of strands) {
+  const terms = unique(group.split(' '), relation);
+  assert(terms.size>=2, relation);
+  for (const t of terms) connections.add(t);
+}
+assert.deepEqual(connections, lex);
+const points = units.flatMap(u=>u.points);
+const steps = unique(points.map(r=>r[0]), 'lesson');
+assert.deepEqual(new Set(Object.keys(bridges)), steps);
+assert.deepEqual([...new Set(units.map(u=>u.level))],['N5','N4','N3','N2','N1']);
+for (const [id,goal,a,b,probe] of points) {
+  assert(goal && a[0]!==b[0] && a[2]!==b[2] && probe[1]!==probe[2] && probe[3] && probe[4], id);
+  for (const word of bridges[id].split(' ')) assert(lex.has(word),id+': '+word);
+}
+unique(passages.map(p=>p.id),'reading');
+assert.deepEqual(passages.map(p=>p.after),units.map(u=>u.points.at(-1)[0]));
+for (const story of passages) {
+  assert(story.vocab && story.lines.length && story.questions.length>=2, story.id);
+  for (const [q,a,b,clue,why] of story.questions) {
+    assert(q && a!==b && why && story.lines[clue]?.[1], story.id);
+  }
+}
+const stages = unique(episodes.map(e=>e.id),'scene');
+const screens = readFileSync('src/grove/theatre/Still.tsx','utf8');
+const frames = new Map([...screens.matchAll(/(\w+):\['\/screens\/([^']+)'/g)].map(([,id,file])=>[id,file]));
+for (const file of frames.values()) {
+  const digest = sha(readFileSync('public/screens/'+file));
+  assert(file.endsWith('-'+digest.slice(0,10)+'.png'),file);
+}
+assert(acts.every((_,i)=>episodes.some(e=>e.act===i)));
+for (const e of episodes) {
+  assert(acts[e.act] && frames.has(e.image) && lex.has(e.seed) && steps.has(e.point),e.id);
+  if (e.mirror) assert(stages.has(e.mirror) && e.mirror!==e.id,e.id);
+  if (e.echo) assert(sources[e.echo]?.every(([,href])=>href.startsWith('https://')),e.id);
+  assert(e.guess[0]!==e.guess[1] && e.guess[2] && e.pen && e.note[1], e.id);
+  for (const pair of e.words.split('　')) assert(/^[^｜]+｜[^｜]+$/.test(pair), pair);
+  assert(e.replies.length>=2 && e.replies.length<=3,e.id);
+  unique(e.replies.map(([you])=>plain(you[0])), e.id);
+  for (const [you,other,effect] of e.replies) assert(you[1] && other[1] && effect,e.id);
+}
+assert.deepEqual(episodes.find(e=>e.id==='moon').cue[0],episodes.find(e=>e.id==='scope').cue[0]);
+
+const waves = data('sceneWaves');
+const tracks = new Map();
+let framesTotal = 0;
+for (const name of ['leaves','path','scene']) {
+  const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
+  const spoken = data(name+'Speech');
+  const labels = new Set();
+  for (const [at,line] of Object.entries(script)) {
+    const label = typeof line==='string' ? plain(line) : line.word;
+    const kana = typeof line==='string' ? line.replace(/[一-龯々]+\[([ぁ-ゖー]+)]/g,'$1') : line.reading;
+    assert(kana && !/[[\]一-龯々]/.test(kana), at+': '+kana);
+    const id = spoken[label];
+    assert(id && (!tracks.has(label) || tracks.get(label)===id),at+': '+label);
+    labels.add(label);
+    if (!tracks.has(label)) {
+      const audio = readFileSync('public/oral/'+id+'.flac');
+      assert.equal(sha(audio).slice(0,20),id);
+      assert.equal(audio.subarray(0,4).toString(),'fLaC');
+      const info = audio.readBigUInt64BE(18);
+      assert.equal(info>>36n,(24000n<<8n)|15n);
+      const length = Number(info&0xfffffffffn);
+      assert(length>2000,label);
+      framesTotal+=length;
+      tracks.set(label,id);
+    }
+    if (name==='scene') {
+      const [ms,...bars] = waves[label];
+      assert(bars.length===100 && Math.max(...bars)===255 && Math.min(...bars)>=0,label);
+      const samples = Number(readFileSync('public/oral/'+id+'.flac').readBigUInt64BE(18)&0xfffffffffn);
+      assert(Math.abs(ms-samples/24)<=.5, label);
+    }
+  }
+  assert.deepEqual(labels,new Set(Object.keys(spoken)));
+  if (name==='scene') assert.deepEqual(labels,new Set(Object.keys(waves)));
+  console.log('OK',name,labels.size,'recordings');
+}
+assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()].map(id=>id+'.flac')));
+console.log('OK',lex.size,'words,',steps.size,'comparisons,',passages.length,'readings,',episodes.length,'scenes');
+console.log('OK',new Set(tracks.values()).size,'distinct FLACs,',Math.round(framesTotal/24000),'seconds');
+
+const readings = data('recitals');
+const inPrint = {};
+for(const [id,book] of Object.entries(readings)){
+  const {pages} = JSON.parse(readFileSync('public/books/'+id+'.json'));
+  inPrint[id] = book.pages.map(({phrases},p)=>phrases.map(([,line,start],i)=>{
+    const end = phrases[i+1]?.[1]===line ? phrases[i+1][2] : undefined;
+    return pages[p].lines[line].slice(start,end).trim();
+  }));
+}
+for(const id of ['tebukuro','yamanashi']){
+  const lines = readFileSync('content/'+id+'.txt','utf8').split(/\r?\n/)
+    .filter(s=>s && !/^[#+?]/.test(s))
+    .map(s=>s.slice(2).split(' | ')[0].replace(/([一-龯々]+)\[([^\]]+)]/g,'￹$1￺$2￻'));
+  inPrint[id] = {'-1':lines};
+}
+const kana = s => s.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const samples = new Set();
+const shards = readdirSync('public/lexicon');
+for (const file of shards.filter(f=>f.startsWith('cn-'))) {
+  for (const [term,[,choices]] of Object.entries(JSON.parse(readFileSync('public/lexicon/'+file)))) {
+    for(const [word,reading] of choices)samples.add([term,word,kana(reading)].join('|'));
+  }
+}
+const parts = data('weave');
+const links = new Map();
+const volumes = new Set();
+const needed = new Set();
+let occurrences=0,examples=0,pairs=0;
+for(const [i,hash] of parts.entries()){
+  const raw=readFileSync('public/weave/'+i+'.json');
+  assert.equal(sha(raw).slice(0,12),hash);
+  for(const [w,row] of Object.entries(JSON.parse(raw))){
+    assert.equal(w.codePointAt(0)%parts.length,i,w);
+    links.set(w,row);
+    for(const [term,r] of row.c??[]){
+      assert(samples.has([term,w,r].join('|')),term+' '+w);
+      examples++;
+    }
+    for(const [r,id,page,cue,line,form,peers] of row.b??[]){
+      assert.equal(line,inPrint[id][page][cue],id+' '+page+'/'+cue);
+      const sentence=line.replace(/￹([^￺]+)￺[^￻]+￻/g,'$1');
+      assert(form && sentence.includes(form) && !/[￹￺￻[\]]/.test(sentence),line);
+      assert(peers.length<=2);
+      needed.add([w,r].join('|'));
+      for (const peer of peers) needed.add(JSON.stringify(peer));
+      volumes.add(id);
+      occurrences++;
+    }
+  }
+}
+assert.deepEqual(volumes,new Set(Object.keys(inPrint)));
+for(const [word,row] of links){
+  for(const [id,r,other,vi,vt] of row.p??[]){
+    needed.add(JSON.stringify(other));
+    assert(links.get(other[1])?.p.some(([oid,or,reverse,a,b])=>
+      oid===other[0] && or===kana(other[2]) && reverse[0]===id && reverse[1]===word && kana(reverse[2])===r &&
+      vi===a && vt===b),word+' '+vi+' '+vt);
+    pairs++;
+  }
+}
+for (const file of shards.filter(f=>f.startsWith('words-'))) {
+  for(const entries of Object.values(JSON.parse(readFileSync('public/lexicon/'+file)))) {
+    for(const def of entries) {
+      needed.delete([def[1],kana(def[2])].join('|'));
+      needed.delete(JSON.stringify(def));
+    }
+  }
+}
+assert.deepEqual(needed,new Set());
+console.log('OK',links.size,'headwords,',pairs/2,'reciprocal pairs,',examples,'usages,',occurrences,'links into',volumes.size,'books');

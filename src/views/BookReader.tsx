@@ -13,90 +13,17 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 
 import { binding, useBookPages } from '../lib/bookParts';
 import destinations from '../data/literaryPlaces.json';
-import { annotation, plain, voiced, probe, useBoundaries, type Picked } from '../lib/reading';
+import { renderLine, type ReadNote } from '../components/japanese/renderLine';
+import { plain, voiced, probe, useBoundaries, type Picked } from '../lib/reading';
 
 const Facsimile = lazy(()=>import('../components/japanese/Facsimile').then(m=>({default:m.Facsimile})));
 const Jiguchi = lazy(()=>import('../components/japanese/Jiguchi'));
 
 type Origin = {city:string;trail?:string};
-type ReaderProps = {book:Book;targetPage:number;fromAlong?:number;origin?:Origin;back?:string};
+type ReaderProps = {book:Book;targetPage:number;fromTree?:number;fromAlong?:number;origin?:Origin;back?:string};
 type Annotation = {page:number;line:string;label:string};
-type ReadNote = (page:number,index:number,label:string)=>void;
 const places:Record<string,(string|number)[][]> = destinations;
 const readingRates = [0.7,0.85,1,1.2];
-
-function renderLine(line: string, mode: string, known: Set<string>, match: string, readNote?:ReadNote,
-  spoken?:[number,number?]):ReactNode {
-  if (spoken) {
-    const [from, end=line.length] = spoken;
-    const to=from+line.slice(from,end).trimEnd().length;
-    return <>{renderLine(line.slice(0,from),mode,known,match,readNote)}
-      <span className="reading-phrase">{renderLine(line.slice(from,to),mode,known,match,readNote)}</span>
-      {renderLine(line.slice(to),mode,known,match,readNote)}</>;
-  }
-  let pos = 0;
-  let cursor = 0;
-  const nodes: ReactNode[] = [];
-  const plainLine = plain(line);
-  const hits: number[] = [];
-  if (match) {
-    let start = plainLine.indexOf(match);
-    while (start >= 0) {
-      hits.push(start);
-      start = plainLine.indexOf(match, start + match.length);
-    }
-  }
-  const append = (s: string, reading?: string) => {
-    if (!s) return;
-    const from = cursor;
-    cursor += s.length;
-    const cut=reading?.startsWith('@cut:');
-    if (cut) reading=reading?.slice(5);
-    const visible = reading && mode !== 'none' && !(mode === 'unknown' && known.has(s));
-    const body: ReactNode[] = [];
-    let offset = 0;
-    for (const hit of hits) {
-      const a = Math.max(0,hit-from);
-      const b = Math.min(s.length, hit + match.length - from);
-      if (a >= b) continue;
-      body.push(s.slice(offset,a), <mark key={from+':'+hit}>{s.slice(a,b)}</mark>);
-      offset = b;
-    }
-    body.push(s.slice(offset));
-    const text = cut ? [<span key={'sort'+from} className="type-sort" title="按底本外字说明重组字形">{body}</span>] : body;
-    if (visible) nodes.push(<ruby key={from} className={mode === 'hover' ? 'furigana-hover' : ''}>
-      {text}<rt>{reading}</rt>
-    </ruby>);
-    else nodes.push(...text);
-  };
-  for (const m of line.matchAll(annotation)) {
-    append(line.slice(pos,m.index));
-    const [base,rt] = [m[1],m[2]];
-    const plate = /^@fig:(fig\d+_\d+\.png):(\d{1,4}):(\d{1,4})$/.exec(rt);
-    if (plate) {
-      const [,name,w,h]=plate;
-      const src='/books/'+name;
-      const inline=Number(w)<100 && Number(h)<115;
-      const img=<img src={src} width={Number(w)} height={Number(h)} alt={base} decoding="async" />;
-      nodes.push(inline
-        ? <span className="type-cut" key={m.index} title={base} onClick={e=>e.stopPropagation()}>{img}</span>
-        : <a className="woodcut-figure" key={m.index} href={src} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>{img}</a>);
-    } else if (readNote && rt.startsWith('@note:')) {
-      const [,p,n] = rt.split(':').map(Number);
-      nodes.push(<sup className="note-key" key={'n'+m.index}><button aria-label={'原注 '+base} onClick={e=>{
-        e.stopPropagation();
-        readNote(p,n,base);
-      }}>{base}</button></sup>);
-    } else if (rt==='@kaeriten') nodes.push(<sub key={'k'+m.index} className="kanbun">{base}</sub>);
-    else if (rt==='@superscript'||rt==='@subscript'||rt==='@okurigana') {
-      nodes.push(rt!=='@subscript'?<sup key={cursor}>{base}</sup>:<sub key={cursor}>{base}</sub>);
-      cursor+=base.length;
-    } else append(base,rt);
-    pos=m.index+m[0].length;
-  }
-  append(line.slice(pos));
-  return nodes;
-}
 
 type Sheet = 'toc' | 'settings' | 'search' | 'marks' | 'source' | 'lookup' | 'note' | 'voice';
 
@@ -211,7 +138,7 @@ function SearchBook({ pages, initial, choose }: {
   </>;
 }
 
-function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: ReaderProps & {edition:Edition}) {
+function OpenBook({ book, edition, targetPage, fromTree, fromAlong, origin, back }: ReaderProps & {edition:Edition}) {
   const { profile, knownBases, setBookPage, toggleBookmark, setReaderPrefs, markPassageRead } = useStudy();
   const length = edition.pages.length;
   const scan = book.scan;
@@ -219,7 +146,9 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   const variants = companions(book.id);
   const [page, setPage] = useState(Number.isInteger(targetPage) && targetPage>=1 && targetPage<=length
     ? targetPage-1 : Math.min(length - 1,profile.bookPages[book.id] ?? (book.id==='bunsho' ? 2 : 0)));
-  const [visiting,visit]=useState(!!origin||!!fromAlong);
+  const recital = book.local ? undefined : recitalFor(book.id);
+  const [reference]=useState(()=>fromTree && page===targetPage-1 && recital?.pages[page]?.phrases[fromTree-1]?fromTree-1:undefined);
+  const [visiting,visit]=useState(!!origin||!!fromAlong||reference!==undefined);
   const [previous]=useState(profile.bookPages[book.id]);
   const [note,setNote]=useState<Annotation>();
   const [ocr, showOCR] = useState(false);
@@ -238,13 +167,15 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   const current = pages[page];
   const included = useMemo(()=>isNarrated(book.id) && !book.local
     ? pageTracks(stories[book.id], book.id, page, current.lines.map(plain)) : undefined,[book,page,current]);
-  const recital = book.local ? undefined : recitalFor(book.id);
   const track = recital?.pages[page];
+  const cited=visiting?reference:undefined;
   const [phrase,setPhrase] = useState(0);
-  const currentPhrase = track?.phrases[phrase];
-  const following = track?.phrases[phrase+1];
-  const spoken:[number,number?] | undefined = currentPhrase && currentPhrase[1]===playing
-    ? [currentPhrase[2], following?.[1]===playing ? following[2] : undefined] : undefined;
+  const selected = playing===null && cited!==undefined ? cited : phrase;
+  const currentPhrase = track?.phrases[selected];
+  const following = track?.phrases[selected+1];
+  const activeLine = playing ?? (cited!==undefined ? currentPhrase?.[1] : undefined);
+  const spoken:[number,number?] | undefined = currentPhrase && currentPhrase[1]===activeLine
+    ? [currentPhrase[2], following?.[1]===activeLine ? following[2] : undefined] : undefined;
   const player = useRef<HTMLAudioElement | undefined>(undefined);
   const [transport,setTransport] = useState<'loading'|'playing'|'paused'>('loading');
   const ready = transport!=='loading';
@@ -305,11 +236,11 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     return () => window.removeEventListener('keydown',onKey);
   });
   useEffect(() => {
-    if (playing===null || pending) return;
-    const paragraph = textRef.current?.children[playing];
+    if (activeLine===undefined || pending) return;
+    const paragraph = textRef.current?.children[activeLine];
     const span = paragraph?.querySelector('.reading-phrase') ?? paragraph;
     span?.scrollIntoView({block:'nearest',inline:'nearest'});
-  }, [playing,phrase,pending,page]);
+  }, [activeLine,selected,pending,page]);
   useEffect(()=>{
     const text = textRef.current;
     if (!vertical || !text) return;
@@ -322,7 +253,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     text.addEventListener('wheel',wheel,{passive:false});
     return ()=>text.removeEventListener('wheel',wheel);
   },[vertical,page,ocr,pending]);
-  function readPage(index:number, continuous:boolean, prepared?:HTMLAudioElement, tempo=rate) {
+  function readPage(index:number, continuous:boolean, prepared?:HTMLAudioElement, tempo=rate, start=0) {
     if (!recital) return;
     const piece = recital.pages[index];
     const hasNext = continuous && index+1<recital.pages.length;
@@ -338,9 +269,12 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
       setPhrase(0);
       play(null);
     };
-    play(piece.lines[0]);
+    const source = prepared ?? new Audio(pageRecording(recital,index));
+    if(start)source.currentTime=piece.phrases[start][0]/1000;
+    setPhrase(start);
+    play(piece.phrases[start][1]);
     speakJapanese('', {
-      rate:tempo, recording:prepared ?? pageRecording(recital,index),
+      rate:tempo, recording:source,
       cues:{starts:piece.phrases.map(([ms])=>ms),mark:i=>{
         if (i<0) return;
         setPhrase(i);
@@ -422,7 +356,8 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
     : <p role="status" className="loading-paper">{needsText?'正在展开全书索引…':'正在翻到第 '+(page+1)+' 页…'}</p>;
   return <div className={'reader ' + (quiet ? 'quiet ' : '') + (scan ? 'scan-book' : '') + (imageOnly ? ' ehon' : '')}>
     <div className="read-bar">
-      <a className="text-link" href={book.local ? '#reading/local' : back ?? '#reading'} title="返回书架"><ArrowLeft />书架</a>
+      {reference!==undefined ? <a className="text-link" href="#tree" aria-label="回到词树"><ArrowLeft/>词树</a> :
+        <a className="text-link" href={book.local ? '#reading/local' : back ?? '#reading'} title="返回书架"><ArrowLeft />书架</a>}
       <h1 lang="ja">{book.title}</h1>
       {track && playing!==null && <button className="text-link phrase-replay" onClick={replayPhrase} disabled={!ready}>
         <RotateCcw/>重听这句
@@ -469,8 +404,10 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
         {recital && track && !quiet && (playing!==null && ready
           ? <PagePosition key={'position:'+page} player={player} length={track.length} jump={jump}/>
           : <div className="return-place recital-start">
-            <button className="text-link" onClick={()=>readPage(page,true)} disabled={pending||playing!==null}><Headphones/>从本页连听</button>
-            <span>哈基米朗读 · 全书 {duration(recital)}</span>
+            <button className="text-link" onClick={()=>readPage(page,true,undefined,rate,cited)} disabled={pending||playing!==null}>
+              <Headphones/>{cited!==undefined?'从这句连听':'从本页连听'}
+            </button>
+            <span>{cited!==undefined?'翻页后开始记进度':'哈基米朗读 · 全书 '+duration(recital)}</span>
           </div>)}
         {isNarrated(book.id)&&!quiet&&<div className="return-place">
           <a className="text-link" href={alongURL(book.id)+'/'+(visiting&&fromAlong?fromAlong:pageStarts[book.id][page]+1)}>
@@ -519,7 +456,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
             stop();
             setLookup(picked);
             open('lookup');
-          }}>{renderLine(s,furiganaMode,knownBases,match,['hosomichi','ugetsu'].includes(book.id)?readNote:undefined,playing===i?spoken:undefined)}</p>)}
+          }}>{renderLine(s,furiganaMode,knownBases,match,['hosomichi','ugetsu'].includes(book.id)?readNote:undefined,activeLine===i?spoken:undefined)}</p>)}
           {scan && !current.lines[0] && <p>本幅没有识别文字。</p>}
         </div>}
         {current.notes && <details key={'notes:'+page} className="editorial-notes">
@@ -617,7 +554,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   </div>;
 }
 
-export default function BookReader({ book, targetPage, fromAlong, origin, back }: ReaderProps) {
+export default function BookReader({ book, targetPage, fromTree, fromAlong, origin, back }: ReaderProps) {
   const [edition, setEdition] = useState<Edition>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -634,5 +571,5 @@ export default function BookReader({ book, targetPage, fromAlong, origin, back }
     <a href="#reading">返回书架</a>
   </div>;
   if (!edition) return <div className="loading-paper" role="status">正在打开《{book.title}》…</div>;
-  return <OpenBook book={book} edition={edition} targetPage={targetPage} fromAlong={fromAlong} origin={origin} back={back}/> ;
+  return <OpenBook book={book} edition={edition} targetPage={targetPage} fromTree={fromTree} fromAlong={fromAlong} origin={origin} back={back}/> ;
 }

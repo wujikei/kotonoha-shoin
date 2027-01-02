@@ -1,0 +1,74 @@
+.grove {
+  --rail:min(100% - var(--gutter)*2,1260px);
+  --line:1px solid var(--border-hairline);
+  --silk:color-mix(in srgb,var(--bg-canvas) 94%,transparent);
+  --foot:0px;
+  --tabs:59px;
+  font-family:var(--font-body);
+}
+.grove-crossing {display:flex;flex-wrap:wrap;gap:4px 20px;margin-block:14px}
+.grove-crossing .grove-link {min-height:36px;font-size:14px}
+.grove button,.grove-dialog button {align-items:center;justify-content:center;gap:.5em}
+.grove-nav,.grove-nav nav,.grove-link,.grove-sound {display:flex;align-items:center}
+.grove-nav {
+  z-index:6;
+  height:var(--tabs);
+  flex:none;
+  padding-inline:max(var(--gutter),(100% - 1460px)/2);
+  border-bottom:var(--line);
+  justify-content:space-between;
+  background:var(--bg-canvas);
+}
+.grove-nav nav {height:100%;gap:clamp(19px,3.5vw,52px)}
+.grove-nav a {
+  position:relative;
+  display:flex;
+  align-items:center;
+  height:100%;
+  font-size:14px;
+  letter-spacing:.075em;
+  color:var(--ink-secondary);
+  white-space:nowrap;
+}
+.grove-nav a:hover,.grove-nav a[aria-current] {color:var(--accent-primary)}
+.grove-nav a[aria-current]::after {
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:.1em;
+  height:2px;
+  background:currentColor;
+  content:"";
+}
+.grove-line {font-family:var(--font-serif-jp);line-height:2.02;letter-spacing:.045em;font-weight:550}
+.grove-line rt {font-size:.52em;font-weight:500;letter-spacing:.04em}
+.grove-link,.grove-sound {
+  display:inline-flex;
+  gap:7px;
+  width:fit-content;
+  font-size:14px;
+  color:var(--accent-primary);
+  min-height:36px;
+  vertical-align:middle;
+}
+.grove-link svg {width:16px;height:16px}
+.grove-link:hover {text-decoration:underline;text-underline-offset:4px}
+.grove-sound {font:500 13px var(--font-body);border-radius:40px;padding:3px 11px}
+.grove-sound.compact {min-width:38px;min-height:38px;padding:0;border:1px solid var(--border-hairline)}
+.grove-sound:hover,.grove-sound:not(.off) {background:var(--accent-primary-soft)}
+.grove-sound.playing svg {fill:currentColor;transform:scale(.74)}
+.grove-sound.waiting svg {animation:turn-grove 1.4s linear infinite}
+@keyframes turn-grove {to{transform:rotate(360deg)}}
+@media(max-width:900px){
+  .grove {--foot:calc(62px + env(safe-area-inset-bottom));--tabs:52px}
+}
+@media(max-width:600px){
+  .grove-nav {padding-inline:15px}
+  .grove-nav a {font-size:13px;letter-spacing:.045em}
+  .grove-nav nav {gap:clamp(12px,4.4vw,24px)}
+}
+@media(max-width:370px){
+  .grove-nav {padding-inline:10px}
+  .grove-nav nav {gap:10px}
+  .grove-nav a {font-size:12px;letter-spacing:0}
+}

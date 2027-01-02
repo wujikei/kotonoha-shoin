@@ -151,7 +151,7 @@ export function JLPTStudio() {
   const requested = getRoute().rest[0];
   const direct = questions.find(q=>q.id===requested);
   const [tab,setTab] = useState<Tab>(requested==='mistakes'?'mistakes':'practice');
-  const [level,setLevel] = useState<Level>(direct?.level ?? 'N5');
+  const [level,setLevel] = useState<Level>(direct?.level ?? levels.find(l=>l===requested) ?? 'N5');
   const [kind,filter] = useState<Kind|'all'>('all');
   const [index,select] = useState(direct ? questions.filter(q=>q.level===direct.level).indexOf(direct) : 0);
   const [review,reviewItem] = useState<JLPTQuestion>();
@@ -170,6 +170,7 @@ export function JLPTStudio() {
     <StudioHeading title="考级练习" ja="日本語能力試験" tabs={tabs} current={tab} choose={t=>{
       stopJapaneseSpeech();setTab(t);reviewItem(undefined);
     }}/>
+    <a className="text-link" href={'#path/'+(level==='all'?'':level)}>先学句型对照与整篇听读 <ArrowRight/></a>
     {tab === 'compare' ? <GrammarPairs/> : tab === 'mistakes' && !review ?
       <Mistakes start={id=>{reviewItem(questions.find(q=>q.id===id));window.scrollTo(0,0);}}/> : <>
         {!review ? <div className="study-filters">

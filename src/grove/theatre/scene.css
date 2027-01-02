@@ -1,0 +1,311 @@
+.theatre {
+  --book:min(100% - var(--gutter)*2,1172px);
+  --screen:min(100%,1700px);
+  --flare:color-mix(in srgb,var(--accent-primary) 8%,var(--bg-elevated));
+  --fade:color-mix(in srgb,var(--ink-primary) 15%,transparent);
+  padding-bottom:clamp(58px,9vw,124px);
+}
+.theatre .grove-nav>a {height:auto;gap:.45em;font-size:13px}
+.theatre :is(h1,h2,h3) {font-family:var(--font-display);font-weight:600;text-wrap:balance;line-height:1.45;letter-spacing:.055em}
+.theatre h2{font-size:clamp(20px,1.86vw,27px)}
+.theatre h3{font-size:clamp(19px,1.6vw,24px)}
+.playbill,.playbook-notes,.marquee,.playhouse-ink{width:var(--book);margin-inline:auto}
+.cinema-lead,.cinema-frame {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  color:#fffbf0;
+  background:linear-gradient(105deg,#161c25,#344c5d);
+}
+.cinema-lead{
+  min-height:clamp(368px,33vw,586px);
+  width:var(--screen);
+  margin-inline:auto;
+}
+.cinema-print {
+  display:block;
+  object-fit:cover;
+  width:100%;
+  height:100%;
+}
+.cinema-lead .cinema-print,.cinema-frame .cinema-print {
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  animation:project-film 1.15s var(--ease-atelier) both;
+}
+@keyframes project-film{from{transform:scale(1.034);opacity:.3}to{transform:none;opacity:1}}
+.cinema-lead:before,.cinema-frame:before{
+  position:absolute;
+  content:"";
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,rgba(8,14,28,.84),rgba(9,18,30,.6) 31%,rgba(5,16,31,.06) 62%,transparent 85%);
+}
+.cinema-lead>div,.frame-open{
+  width:var(--book);
+  margin-inline:auto;
+  padding-block:clamp(32px,4.3vw,84px);
+  text-shadow:0 2px 14px #05111d83;
+}
+.cinema-switch{display:flex;gap:26px}
+.cinema-switch button{
+  color:#e7e1d7;
+  font-size:14px;
+  letter-spacing:.16em;
+  min-height:42px;
+  border-bottom:1px solid transparent;
+}
+.cinema-switch button:hover,.cinema-switch [aria-pressed=true]{border-color:#f5cc8a;color:#ffe7be}
+.cinema-lead h1{font-size:clamp(38px,4.25vw,78px);font-family:var(--font-serif-jp);margin:.47em 0 .25em;letter-spacing:.06em}
+.cinema-lead p,.frame-open p{letter-spacing:.06em;font-size:clamp(15px,1.22vw,19px);line-height:1.96}
+.cinema-lead a,.cue-player{
+  display:inline-flex;
+  min-height:48px;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:10px 24px;
+  color:#15212e;
+  background:#fffbef;
+  border-radius:2px;
+  text-shadow:none;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:.06em;
+}
+.cinema-lead a{margin-top:clamp(24px,2.7vw,44px)}
+.cinema-lead a:hover,.cue-player:hover{background:#f8d79e}
+.cinema-lead :focus-visible,.turntable :focus-visible{outline-color:#fff2d5}
+.playbill,.playbook-notes{padding-top:clamp(32px,3.3vw,68px)}
+.playbill>header,.responses>header,.playbill-bottom,.marquee,.margin-pen>div,.footlights>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.playbill>header h2,.playbook-notes h1{font-size:clamp(29px,2.56vw,41px)}
+.playbill>nav{margin-top:22px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:var(--line)}
+.playbill>nav button{font-size:clamp(14px,1.14vw,17px);position:relative;display:flex;min-height:52px;letter-spacing:.05em}
+.playbill>nav button:first-child{justify-content:flex-start}
+.playbill>nav button:last-child{justify-content:flex-end}
+.playbill>nav button:nth-child(n+2):before{
+  content:"";
+  position:absolute;
+  left:0;
+  height:14px;
+  border-left:var(--line);
+}
+.playbill>nav button:nth-child(2):before{left:-12%}
+.playbill>nav button:hover,.playbill>nav [aria-pressed=true]{color:var(--accent-primary)}
+.playbill>nav [aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;height:2px;background:currentColor;width:5em}
+.playbill>nav [aria-pressed=true]:first-child:after{width:4.3em}
+.playbill>nav [aria-pressed=true]:last-child:after{width:7.4em}
+.theatre-program{display:grid;grid-template-columns:39% 1fr;gap:clamp(32px,6vw,106px);margin-top:32px}
+.theatre-program>div>p{font:550 clamp(18px,1.47vw,23px)/1.85 var(--font-display);letter-spacing:.03em;margin-bottom:22px;text-wrap:pretty}
+.theatre-program figure>div{aspect-ratio:1.64;background:var(--bg-subtle);overflow:hidden}
+.theatre-program figcaption{font-size:13px;color:var(--ink-secondary);margin-top:11px;letter-spacing:.055em}
+.theatre-program li+li{border-top:var(--line)}
+.theatre-program li a{display:grid;grid-template-columns:1fr max-content 20px;align-items:center;column-gap:20px;min-height:62px}
+.theatre-program li a:hover,.theatre-program li a:focus-visible{color:var(--accent-primary)}
+.theatre-program li b{font:600 clamp(18px,1.46vw,23px)/1.65 var(--font-display);letter-spacing:.055em}
+.theatre-program li span{font-size:13px;color:var(--ink-secondary)}
+.playbill-bottom{margin-top:40px;border-top:var(--line);padding-top:22px;color:var(--ink-secondary);font-size:14px}
+
+.marquee {min-height:64px;letter-spacing:.055em;color:var(--ink-secondary);font-size:14px}
+.marquee a,.footlights a,.scene-tools button,.margin-pen h3,.source-rail a{display:inline-flex;gap:9px;align-items:center}
+.marquee a:hover,.footlights>div a:hover,.source-rail a:hover {color:var(--accent-primary)}
+.cinema-frame{width:min(100%,1400px);margin-inline:auto;min-height:clamp(310px,29.5vw,465px)}
+.cinema-frame:before{background:linear-gradient(93deg,#0b101ef0,#0e1529b0 34%,#09102910 67%,transparent)}
+.frame-open h1{font-size:clamp(33px,3.25vw,58px);letter-spacing:.11em}
+.frame-open p{max-width:min(26em,50%);margin-top:16px;text-wrap:pretty}
+.turntable{display:flex;gap:25px;align-items:center;width:fit-content;position:relative;margin-top:clamp(22px,2.2vw,40px)}
+.turntable button{display:inline-flex;align-items:center;justify-content:center;min-height:46px}
+.turntable button:not(.cue-player){font-size:14px;letter-spacing:.045em}
+.turntable button:not(.cue-player):hover,.turntable [aria-pressed=true]{color:#ffdc9b}
+.cue-track {
+  position:relative;
+  display:flex;
+  width:min(318px,100% - 50px);
+  align-items:center;
+  height:40px;
+  margin:9px 0 -14px;
+  color:#fff5e4;
+}
+.cue-track>span {
+  display:flex;
+  flex:1;
+  align-items:center;
+  height:100%;
+  color:#fff8ed87;
+  pointer-events:none;
+}
+.cue-track>span i {flex:1;transform:scaleX(.72);border-radius:2px}
+.cue-track small{position:absolute;left:calc(100% + 12px);white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+.cue-track:hover>span{color:#fff8edc2}
+.playhouse-ink :is(.audience,.responses,.rejoinder,.playbook) {scroll-margin-bottom:calc(var(--foot) + 32px)}
+.audience,.rejoinder,.playbook {
+  display:grid;
+  gap:clamp(34px,5vw,100px);
+  padding-block:clamp(29px,3.5vw,64px);
+  grid-template-columns:minmax(0,4fr) minmax(0,5fr);
+}
+.libretto ul{margin-top:20px}
+.libretto li{display:flex;flex-wrap:wrap;gap:0 .75em;align-items:baseline;line-height:2.3;font-size:14px;color:var(--ink-secondary)}
+.libretto li span{color:var(--ink-primary);font:550 17px/1.86 var(--font-serif-jp)}
+.cue-copy{margin-top:18px}
+.cue-copy .grove-line,.rejoinder .grove-line{font-size:clamp(21px,1.85vw,30px)}
+.cue-copy p,.rejoinder p,.margin-essay>p,.cue-hint,.margin-pen label{margin-top:12px;font-size:16px;line-height:2;color:var(--ink-secondary);text-wrap:pretty;letter-spacing:.02em}
+.audition-hint{display:flex;gap:14px;align-items:center;margin-top:20px;min-height:55px;color:var(--ink-secondary)}
+.audition-hint button{display:inline-block;font-size:inherit;vertical-align:baseline}
+.interpret{margin-top:20px;display:grid;gap:10px}
+.interpret button{padding:13px 19px;display:flex;text-align:start;justify-content:space-between;min-height:52px;border:var(--line);background:var(--silk);line-height:1.8}
+.interpret button:hover:enabled,.interpret .supported,.responses button[aria-pressed=true],.responses>div button:hover {color:var(--accent-primary);background:var(--flare);border-color:currentColor}
+.interpret button:disabled:not(.supported){background:transparent;color:var(--ink-muted)}
+.cue-hint{margin-top:20px;scroll-margin-bottom:calc(var(--foot) + 152px)}
+.cue-hint b{font-weight:600;color:var(--ink-primary)}
+.responses,.rejoinder,.playbook,.footlights{border-top:var(--line)}
+.responses{padding-block:32px 40px}
+.responses>p{margin-top:5px;color:var(--ink-secondary);font-size:14px}
+.responses>div{display:flex;gap:16px;margin-top:24px;flex-wrap:wrap}
+.responses>div button{
+  position:relative;
+  border:var(--line);
+  background:var(--silk);
+  flex:1 1 260px;
+  padding:21px 46px 21px 22px;
+  text-align:left;
+}
+.responses .grove-line{font-size:clamp(18px,1.45vw,23px)}
+.responses button>span+span{display:block;margin-top:8px;font-size:14px;line-height:1.85;color:var(--ink-secondary)}
+.responses button>svg{position:absolute;top:28px;right:18px;width:18px;height:18px;color:var(--accent-primary)}
+.rejoinder,.playbook{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.rejoinder h2 {margin-bottom:16px}
+.scene-lines{list-style:none}
+.scene-lines button {display:block;width:100%;text-align:left;padding:9px 0 9px 15px;line-height:1.74;border-left:2px solid var(--fade)}
+.scene-lines [aria-current] button,.scene-lines button:hover{border-color:currentColor;color:var(--accent-primary)}
+.scene-lines button small,.scene-lines button>span:last-child{display:block;font-size:14px;color:var(--ink-secondary)}
+.scene-lines button small {display:flex;gap:9px;align-items:center;font-size:13px;margin-bottom:4px;letter-spacing:.08em}
+.scene-lines button svg {width:15px;height:15px;color:var(--accent-primary)}
+.scene-lines .grove-line{font-size:clamp(18px,1.45vw,23px)}
+.scene-lines li:nth-child(2){margin-left:1.5em}
+.scene-lines [aria-current] button{background:var(--flare)}
+.scene-tools,.source-rail {display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;margin-top:18px}
+.scene-tools button,.source-rail a{min-height:36px;font-size:14px;color:var(--accent-primary)}
+.scene-tools svg{height:16px;width:16px}
+.scene-tools button:hover,.source-rail a:hover{text-decoration:underline;text-underline-offset:5px}
+.rejoinder aside{border-left:2px solid var(--accent-primary);padding-left:clamp(19px,2.6vw,46px);align-self:center}
+.rejoinder aside button{margin-top:12px}
+.source-rail a {color:var(--ink-secondary);font-size:13px;border-bottom:var(--line);gap:4px}
+.margin-essay p{color:var(--ink-primary)}
+.margin-pen label{display:block}
+.margin-pen textarea {
+  display:block;
+  width:100%;
+  padding:9px 12px 13px;
+  margin:16px 0 5px;
+  background:repeating-linear-gradient(transparent 0 35px,var(--fade) 35px 36px) 0 8px/auto 36px,var(--silk);
+  border:var(--line);
+  border-radius:0;
+  font:500 18px/36px var(--font-serif-jp);
+  resize:vertical;
+  min-height:108px;
+  letter-spacing:.04em;
+}
+.margin-pen textarea::placeholder{font:400 14px/36px var(--font-body);color:var(--ink-muted)}
+.margin-pen small,.margin-study small,.footlights small,.playbook-note small{font-size:13px;color:var(--ink-secondary)}
+.margin-pen small.measure{color:var(--accent-primary)}
+.margin-study{margin-top:20px;border-left:2px solid var(--accent-primary);padding-left:22px}
+.margin-study small{display:block;line-height:1.95;text-wrap:pretty}
+.margin-study button{font-size:14px;padding:6px 0;min-height:36px}
+.margin-study button+button{margin-left:20px}
+.margin-study button[aria-pressed=true]{color:var(--accent-primary);border-bottom:1px solid}
+.margin-study p,.playbook-note p{margin:14px 0 8px;white-space:pre-line;font:550 clamp(19px,1.5vw,24px)/2 var(--font-serif-jp);overflow-wrap:anywhere}
+.footlights{padding-top:28px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:26px}
+.footlights>div{font-size:15px;gap:20px 36px;width:100%;justify-content:start}
+.another-take{flex:1 1 330px;max-width:510px;font:600 20px/1.8 var(--font-display)}
+.another-take>div{width:min(29vw,140px);aspect-ratio:1.62;overflow:hidden;margin-right:10px}
+.another-take small{display:block;font-family:var(--font-body);font-weight:400}
+.another-take svg{margin-left:auto;width:18px}
+.another-take:hover{color:var(--accent-primary)}
+.playbook-notes{max-width:820px}
+.playbook-notes h1{margin-bottom:36px}
+.playbook-note{display:block;padding-block:32px;border-top:var(--line)}
+.playbook-note:hover small{color:var(--accent-primary)}
+@media (prefers-reduced-motion:no-preference){
+  .theatre-program,.rejoinder,.interpret,.cue-hint,.responses,.margin-study>div[aria-live],.playbook,.cue-copy{animation:arrive .46s var(--ease-atelier)}
+}
+@media(max-width:960px){
+  .theatre {--book:min(100% - var(--gutter)*2,940px)}
+  .cinema-lead{min-height:348px}
+  .theatre-program{grid-template-columns:35% auto;gap:30px}
+  .playbill>nav button{min-height:48px;letter-spacing:0;font-size:14px}
+  .theatre-program li a{column-gap:12px}
+  .frame-open p{max-width:58%}
+  .turntable{gap:18px}
+  .cue-player{font-size:14px;padding-inline:16px}
+}
+@media(max-width:740px){
+  .theatre {--book:calc(100% - 40px)}
+  .cinema-lead,.cinema-frame{align-items:end}
+  .cinema-lead{min-height:clamp(338px,84vw,424px)}
+  .cinema-lead:before{background:linear-gradient(0deg,#070d19d9,#09122a70 43%,#09122a00 79%),linear-gradient(83deg,#080f1d83,transparent 81%)}
+  .cinema-lead>div{padding-block:110px 27px}
+  .cinema-lead h1{font-size:clamp(27px,8vw,41px);margin:.37em 0;letter-spacing:.07em}
+  .cinema-lead p{font-size:14px}
+  .cinema-lead a{font-size:14px;min-height:43px;margin-top:18px;padding-inline:18px}
+  .cinema-switch button{font-size:13px;min-height:36px}
+  .playbill>header{gap:7px}
+  .playbill>header .grove-link{font-size:13px}
+  .playbill>nav {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:15px;gap:4px}
+  .playbill>nav button{min-height:42px;font-size:13px}
+  .playbill>nav button:first-child,.playbill>nav button:last-child{justify-content:center}
+  .playbill>nav button:nth-child(n+2):before,.playbill>nav [aria-pressed=true]:after{display:none}
+  .playbill>nav [aria-pressed=true]{background:var(--flare)}
+  .theatre-program{display:block;margin-top:22px}
+  .theatre-program figure{display:none}
+  .theatre-program>div>p{font:400 14px/1.8 var(--font-body);color:var(--ink-secondary);margin-bottom:14px}
+  .theatre-program li a{min-height:58px;column-gap:7px;grid-template-columns:1fr auto 18px}
+  .theatre-program li span{font-size:12px;max-width:8.5em;text-align:right;text-wrap:balance}
+  .theatre-program li b{font-size:17px}
+  .playbill-bottom{margin-top:15px;padding-top:14px}
+  .marquee{font-size:13px;min-height:51px}
+  .cinema-frame{display:block;min-height:0;background:#121b28}
+  .cinema-frame .cinema-print{position:relative;height:clamp(184px,49vw,280px)}
+  .cinema-frame:before{inset:auto 0 0;height:100%;background:linear-gradient(0deg,#121b28 0,transparent 40%)}
+  .frame-open{padding:0 0 26px;margin-top:-26px;position:relative}
+  .frame-open:before{content:"";position:absolute;inset:-70px -10vw auto;z-index:-1;height:97px;background:linear-gradient(0deg,#121b28,transparent)}
+  .frame-open h1{font-size:25px}
+  .frame-open p{max-width:none;font-size:14px;line-height:1.85;margin-top:10px}
+  .turntable{gap:15px;margin-top:18px}
+  .turntable button:not(.cue-player){font-size:13px;gap:3px}
+  .turntable button{min-height:42px}
+  .cue-player{font-size:13px;padding:9px 13px}
+  .audience,.rejoinder,.playbook{display:block;padding-block:24px}
+  .libretto,.rejoinder>div,.margin-essay{margin-bottom:22px}
+  .libretto ul{margin-top:10px}
+  .libretto li{font-size:13px;line-height:2}
+  .libretto li span{font-size:15px}
+  .cue-copy{margin-top:10px}
+  .interpret{gap:8px;margin-top:16px}
+  .cue-copy p,.rejoinder p,.margin-essay>p,.cue-hint,.margin-pen label{font-size:15px;line-height:1.9}
+  .cue-hint {scroll-margin-bottom:calc(var(--foot) + 80px)}
+  .responses{padding-block:20px 27px}
+  .responses>div{gap:10px;margin-top:15px}
+  .responses>div button{flex-basis:100%;padding:14px 44px 14px 16px}
+  .responses button>span+span{margin-top:1px}
+  .scene-tools{gap:6px 17px}
+  .scene-tools button{min-height:40px}
+  .rejoinder h2{margin-bottom:8px}
+  .margin-pen{padding-top:18px;border-top:var(--line)}
+  .footlights>div{display:grid;gap:12px}
+  .footlights .primary-action{width:100%;white-space:normal}
+}
+@media(max-width:386px){
+  .theatre .grove-nav>a{font-size:12px;gap:4px}
+  .theatre{--book:calc(100% - 30px)}
+  .turntable{gap:9px}
+  .cue-player{padding-inline:9px;letter-spacing:0}
+  .playbill>nav button{font-size:12px}
+  .theatre-program li span{max-width:6.2em}
+}
+@media(prefers-reduced-motion:reduce){
+  .cinema-print{animation:none!important}
+}

@@ -73,13 +73,14 @@ function SidePrint({chapter,open}:{chapter:Chapter;open:()=>void}){
   </figure>;
 }
 
-export default function Lantern({id,target}:{id:StoryId;target:number}){
+export default function Lantern({id,target,fromTree}:{id:StoryId;target:number;fromTree:boolean}){
   const story=stories[id];
   const {scenes,tracks,cues,first}=story;
   const {title,author}=bookById(id)!;
   const alongId='audio:'+id;
   const {profile,setBookPage}=useStudy();
   const initial=cues[target-1]?target-1:Math.min(profile.bookPages[alongId]??0,cues.length-1);
+  const [visiting,visit]=useState(fromTree);
   const {audio,index,current:{scene,line},playing,go,pause,speed,rate,loop,repeat,error,ended,toggle}=useStoryAudio(initial,story);
   const [showKana,kana]=useState(true);
   const [bilingual,translate]=useState(false);
@@ -93,9 +94,9 @@ export default function Lantern({id,target}:{id:StoryId;target:number}){
   const printed='#reading/book/'+id+'/'+page+'/along/'+(index+1);
   const save=useEffectEvent(setBookPage);
   useEffect(()=>{
-    save(alongId,index);
-    history.replaceState(null,'',alongURL(id)+'/'+(index+1));
-  },[index,id,alongId]);
+    if(!visiting)save(alongId,index);
+    history.replaceState(null,'',alongURL(id)+'/'+(index+1)+(visiting?'/tree':''));
+  },[index,id,alongId,visiting]);
   useLayoutEffect(()=>{
     scroll.current!.scrollTop=0;
   },[scene]);
@@ -108,6 +109,7 @@ export default function Lantern({id,target}:{id:StoryId;target:number}){
       behavior:playing&&row.height<=area.height&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
   },[index,detached,showKana,bilingual,playing]);
   function move(next:number,play=playing){
+    visit(false);
     detach(false);
     show(undefined);
     go(next,play);
@@ -125,7 +127,7 @@ export default function Lantern({id,target}:{id:StoryId;target:number}){
   }
   return <div className="reader lantern" data-book={id}>
     <header className="lantern-bar">
-      <a href="#reading" aria-label="返回书架"><ArrowLeft/><span>书架</span></a>
+      <a href={fromTree?'#tree':'#reading'} aria-label={fromTree?'回到词树':'返回书架'}><ArrowLeft/><span>{fromTree?'词树':'书架'}</span></a>
       <h1 lang="ja">{title}</h1>
       <span lang="ja">{author}</span>
       <a href={printed}><BookOpen/>原页</a>

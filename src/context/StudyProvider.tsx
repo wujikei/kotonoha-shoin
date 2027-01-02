@@ -66,7 +66,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
   }, [profile, initial]);
 
   useEffect(() => {
-    const studying = () => !document.hidden && /^#(learn|kana|shadowing|jlpt|morphology|fsrs|kanji|reading|atlas|season)(\/|$)/.test(location.hash);
+    const studying = () => !document.hidden && /^#(learn|kana|shadowing|jlpt|morphology|fsrs|kanji|reading|atlas|season|tree|path|scene)(\/|$)/.test(location.hash);
     let last = Date.now();
     let active = last;
     let running = studying();
@@ -134,6 +134,23 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
 
   const value: StudyContextValue = {
     profile, knownBases,
+    saveGrove: (id, tree) => {
+      const at=Date.now();
+      setProfile(p=>{
+        const groves={...p.groves};
+        if (tree) groves[id]={...tree,at};
+        else delete groves[id];
+        return {...p,groves};
+      });
+    },
+    practice: (id,step) => {
+      const at=Date.now();
+      setProfile(p=>{
+        const last=p.traces[id];
+        const entry={...last,...step,at,seen:(last?.seen??0)|(step.seen??0)};
+        return {...(step.answer ? attendance(p) : p), traces:{...p.traces,[id]:entry}};
+      });
+    },
     setAmbient: ambient => patch({ ambient }),
     setTheme: theme => { sound('click'); patch({ theme }); },
     setCover: id => setProfile(p=>({ ...p, covers:{...p.covers, [p.theme]: id} })),

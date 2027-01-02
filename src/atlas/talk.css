@@ -49,11 +49,6 @@
 .talk-actions button{min-height:44px;font-size:15px;color:var(--accent-primary)}
 .talk-lesson .walk-entrances{margin:14px 0}
 .talk-lesson .walk-entrances a>span:first-child{color:var(--ink-primary)}
-.talk-recorder{width:min(92vw,530px)}
-.talk-recorder>div>div{padding:18px clamp(18px,4vw,32px) 26px}
-.talk-recorder p{line-height:1.65}
-.talk-recorder p[lang=ja]{font-family:var(--font-sans-jp);margin-bottom:5px}
-.talk-recorder p[lang=ja]:first-child{font:500 24px/1.65 var(--font-serif-jp)}
 @media(max-width:740px),(max-width:900px) and (orientation:portrait){
   .talk .talk-head:has(.talk-place){padding-block:3px 5px}
   .talk-head:has(.talk-place) h1{font-size:clamp(22px,6.2cqi,30px);margin:0}

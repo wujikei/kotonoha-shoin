@@ -37,6 +37,7 @@ export function attendance(profile: StudyProfile) {
 
 export function emptyProfile(): StudyProfile {
   return {
+    groves:{}, traces:{},
     theme: 'washi', covers:{}, ambient:true, furiganaMode: 'all', soundEnabled: true,
     bezierPreset: 'sumi-brush', customBezier: [0.22, 1, 0.36, 1], desiredRetention: 0.9,
     dailyGoalMinutes: 15, activityDate: localDate(), todayMinutes: 0, todaySeconds: 0,
@@ -77,6 +78,17 @@ export function readProfile(raw: string): StudyProfile {
     ![...p.atlasPins,...p.atlasLines,...p.atlasReplies].every(k => /^\d{5}$/.test(k)) ||
     !p.atlasVoices.every(k => /^\d{5}:[01]$/.test(k)) ||
     !p.stampedDates.every(date) ||
+    !record(p.groves) || !Object.entries(p.groves).every(([id,tree]) =>
+      /^g-[a-z0-9-]+$/.test(id) && tree && timestamp(tree.at) && Array.isArray(tree.nodes) &&
+      integer(tree.focus) && tree.focus < tree.nodes.length && tree.nodes.every((n,i) =>
+        n && (i===0 ? n.parent===-1 : integer(n.parent) && n.parent<i) &&
+        [n.key,n.word,n.reading,n.meaning,n.via].every(s=>typeof s==='string') && n.word && n.key &&
+        (!n.level || /^N[1-5]$/.test(n.level)) && (n.closed===undefined || typeof n.closed==='boolean') &&
+        (n.offset===undefined || (Array.isArray(n.offset) && n.offset.length===2 &&
+          n.offset.every(x=>Number.isFinite(x) && Math.abs(x)<1e7))))) ||
+    !record(p.traces) || !Object.entries(p.traces).every(([id,v]) =>
+      /^(path|scene|read)-[a-z0-9-]+$/.test(id) && v && timestamp(v.at) && integer(v.seen) &&
+      (v.answer===undefined || v.answer===1 || v.answer===-1) && (v.draft===undefined || typeof v.draft==='string')) ||
     ![p.fsrsCards, p.mistakes, p.savedWords, p.lessonSteps, p.listeningBest, p.bookPages, p.bookmarks].every(record) ||
     !Object.entries(p.listeningBest).every(([k,n]) => modules[Number(k)-1] && integer(n) && n<=5) ||
     !Object.values(p.bookmarks).every(v => Array.isArray(v) && v.every(integer)) ||

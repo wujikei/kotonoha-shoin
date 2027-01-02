@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { BookOpen, Bookmark, Map as AtlasIcon, CheckCheck, House, Layers3, Search, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Bookmark, Map as AtlasIcon, CheckCheck, House, Layers3, Sprout, Search, SlidersHorizontal } from 'lucide-react';
 import { StudyProvider } from './context/StudyProvider';
 import { useStudy } from './context/StudyContext';
 import { VOCAB_DECK } from './data/vocabData';
@@ -11,6 +11,9 @@ import { HomeView } from './views/HomeView';
 import type { NavSection } from './types';
 
 const loaders = {
+  tree: () => import('./grove/Tree'),
+  path: () => import('./grove/Path'),
+  scene: () => import('./grove/Scene'),
   learn: () => import('./views/Lessons').then(m => ({ default: m.Lessons })),
   kana: () => import('./views/KanaStudio').then(m => ({ default: m.KanaStudio })),
   fsrs: () => import('./views/FSRSStudio').then(m => ({ default: m.FSRSStudio })),
@@ -24,6 +27,9 @@ const loaders = {
   vault: () => import('./views/VaultStudio').then(m => ({ default: m.VaultStudio })),
   search: () => import('./components/ui/CommandPalette').then(m => ({ default: m.CommandPalette })),
 };
+const Tree = lazy(loaders.tree);
+const Path = lazy(loaders.path);
+const Scene = lazy(loaders.scene);
 const Lessons = lazy(loaders.learn);
 const Kana = lazy(loaders.kana);
 const Review = lazy(loaders.fsrs);
@@ -37,9 +43,9 @@ const Shadowing = lazy(loaders.shadowing);
 const Vault = lazy(loaders.vault);
 const SearchPanel = lazy(loaders.search);
 const vocab = Object.fromEntries(VOCAB_DECK.map(v => [v.id, v.word]));
-const mainLinks = ['home', 'learn', 'kana', 'practice', 'reading', 'atlas', 'vault'] as const;
+const mainLinks = ['home', 'learn', 'kana', 'practice', 'tree', 'reading', 'atlas', 'vault'] as const;
 const mobile = [
-  ['home', '首页', House], ['learn', '入门', Layers3], ['practice', '练习', CheckCheck],
+  ['home', '首页', House], ['learn', '入门', Layers3], ['practice', '练习', CheckCheck], ['tree', '词树', Sprout],
   ['reading', '阅读', BookOpen], ['atlas', '风土', AtlasIcon], ['vault', '记录', Bookmark],
 ] as const;
 
@@ -83,6 +89,9 @@ export function PracticeIndex() {
 function View({ section, rest }: ReturnType<typeof getRoute>) {
   switch (section) {
     case 'home': return <HomeView />;
+    case 'tree': return <Tree route={rest} />;
+    case 'path': return <Path route={rest} />;
+    case 'scene': return <Scene route={rest} />;
     case 'learn': return <Lessons route={rest} />;
     case 'practice': return <PracticeIndex />;
     case 'kana': return <Kana />;
@@ -124,7 +133,7 @@ function Shell() {
   const { section, path } = route;
   const [panel, setPanel] = useState<'search' | 'settings' | 'gallery' | null>(null);
   const inStudio = studios.some(s => s.id === section);
-  const current = section === 'season' ? 'atlas' : inStudio && section !== 'kana' ? 'practice' : section;
+  const current = section==='path' || section==='scene' ? 'tree' : section === 'season' ? 'atlas' : inStudio && section !== 'kana' ? 'practice' : section;
   const close = () => setPanel(null);
 
   useEffect(() => {
@@ -195,7 +204,7 @@ function Shell() {
     </footer>
     <nav className="mobile-nav" aria-label="手机导航">
       {mobile.map(([s, label, Icon]) => <a key={s} href={'#'+s} onPointerDown={() => prefetch(s)}
-        aria-current={(inStudio ? 'practice' : section) === s ? 'page' : undefined}>
+        aria-current={(inStudio ? 'practice' : current) === s ? 'page' : undefined}>
         <Icon />{label}
       </a>)}
     </nav>

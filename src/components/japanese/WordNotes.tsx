@@ -25,10 +25,11 @@ export function WordNotes({ id }: { id: string }) {
     if (!open || notes) return;
     const abort = new AbortController();
     loadIndex<Record<string,Notes>>('notes-' + Number(id)%256,abort.signal).then(data => {
-      if (!abort.signal.aborted) update(data[id]);
+      if (!abort.signal.aborted) update(data[id]??{});
     }).catch(() => { if (!abort.signal.aborted) setError(true); });
     return () => abort.abort();
   }, [id,open,notes]);
+  if (notes && !Object.keys(notes).length)return <p className="lexicon-credit">这条词义暂时没有补充批注。</p>;
   return <details className="word-notes" onToggle={e => { setError(false); toggle(e.currentTarget.open); }}>
     <summary>展开用法与辨析</summary>
     {!notes && <p role="status">{error ? '没有打开批注，请收起后重试。' : '读取中…'}</p>}

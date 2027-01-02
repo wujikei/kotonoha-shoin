@@ -303,6 +303,10 @@ export function speakJapanese(
   const resolve = async () => {
     const url = trackURL(await extraSpeech(text), text);
     if (url || controller.signal.aborted) return url;
+    if (/[一-龯。？…！]/.test(text)) {
+      const recording = (await import('../grove/speech')).groveRecording(text);
+      if (recording || controller.signal.aborted) return recording;
+    }
     const clip = await dictionaryClip(text, controller.signal);
     if (typeof clip !== 'string') return clip;
     return localSpeech(clip) ?? trackURL(await extraSpeech(clip), clip);

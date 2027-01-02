@@ -8,6 +8,9 @@ export type JLPTLevel = (typeof levels)[number];
 export type NavSection =
   | 'home'
   | 'learn'
+  | 'tree'
+  | 'path'
+  | 'scene'
   | 'practice'
   | 'kana'
   | 'fsrs'
@@ -264,7 +267,37 @@ export interface SavedWord {
   translation: string;
 }
 
+export interface Seed {
+  key: string;
+  word: string;
+  reading: string;
+  meaning: string;
+  level?: JLPTLevel;
+}
+
+export interface Branch extends Seed {
+  parent: number;
+  via: string;
+  closed?: boolean;
+  offset?: [number, number];
+}
+
+export interface Grove {
+  at: number;
+  focus: number;
+  nodes: Branch[];
+}
+
+export interface Trace {
+  at: number;
+  seen: number;
+  answer?: 1 | -1;
+  draft?: string;
+}
+
 export interface StudyProfile {
+  groves: Record<string, Grove>;
+  traces: Record<string, Trace>;
   activityDate: string;
   todaySeconds: number;
   lessons: number[];

@@ -24,6 +24,10 @@ export function mergeProfile(here: StudyProfile, incoming: StudyProfile): StudyP
 
   return {
     ...a,
+    groves: combine(a.groves, b.groves, (x,y)=>y.at>x.at?y:x),
+    traces: combine(a.traces, b.traces, (x,y)=>({
+      ...(x.at>=y.at?{...y,...x}:{...x,...y}), seen:x.seen|y.seen,
+    })),
     currentLesson: resume.length ? Math.max(...resume) : a.currentLesson,
     lessons,
     lessonSteps: combine(a.lessonSteps, b.lessonSteps, Math.max),

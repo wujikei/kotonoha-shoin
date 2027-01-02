@@ -53,6 +53,8 @@ function stats(p: StudyProfile) {
 function Journal() {
   const { profile:p } = useStudy();
   const { reviews, pending } = stats(p);
+  const traces=Object.keys(p.traces);
+  const studied=traces.filter(k=>k.startsWith('path-')||k.startsWith('read-'));
   const sections = [
     ['入门课', p.lessons.length + ' / ' + syllabus.length + ' 课', 'learn'],
     ['课外一句',p.echoes.length+' / '+syllabus.length+' 句','learn/echo/'+(syllabus.findIndex((_,i)=>!p.echoes.includes(i+1))+1||1)],
@@ -60,6 +62,10 @@ function Journal() {
     ['单词复习',reviews + ' 次','fsrs'],
     ['变形答对',p.conjugationSolved + ' 题','morphology/drill'],
     ['听力录音',p.shadowingRecorded + ' 次','shadowing'],
+    ['无限词树', Object.keys(p.groves).length+' 棵 · '+Object.values(p.groves).reduce((n,g)=>n+g.nodes.length,0)+' 个节点','tree'],
+    ['进阶研习', studied.filter(k=>p.traces[k].answer===1).length+' 节答对','path'],
+    ['情境听说', traces.filter(k=>k.startsWith('scene-')).length+' 场','scene'],
+    ['我的手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length+' 篇','scene/notes'],
     ['完成阅读',p.passagesRead.length + ' 篇','reading'],
     ['考级错题',pending + ' 题待订正','jlpt/mistakes'],
     ['阅读收藏',p.favorites.length + ' 项','reading/saved'],

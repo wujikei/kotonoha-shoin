@@ -117,6 +117,12 @@ python recital.py --root ../.. --volume first --takes fox-takes gon
 
 可在站点上逐页检查：`python scripts/verify-recital-pages.py hanasaki hananoki agni`。用 `KOTO_URL` 指定含录音的站点，`--vertical` 改用竖排，`--limit 2` 每本检查两页。逐句跳至真实音频时钟，核对撇开注音的原字、可视区域、页码对应的唯一进度条与连续翻页。末句后至少有 330 毫秒静音，播放器依此避开浏览器在 FLAC 末帧的定位错误。
 
+## 词树、进阶听读与情境接话
+
+台本从界面使用的同一份带注音文本生成。在制作目录执行 `python studio.py scene --root ../..`，把 `scene` 换成 `path`、`leaves` 分别准备另外两组。查生成的助词提示，再用与正文相同的引导音、识别与选版流程。词头和例句、提问和回答分别录制。指向同一行的两种情境故意使用同一次表演。确认后运行 `python studio.py scene --root ../.. --take 批次名`，选版表为 `scripts/批次名-takes.json`，个别人工选择在 `scripts/approved-scene.json`。发布成品存放在 `public/oral`，音量图从最终 FLAC 取样。
+
+每次新增全书后，在工程根运行 `python scripts/weave.py`（制作时使用 SudachiPy 0.7.0 和 sudachidict_core 20261015）。脚本把原页、分句号和可以连线的词头写进 `public/weave`；配合 `src/data/weave.json` 同步提交。普通构建不依赖分词器、模型或私人录音。
+
 ## 入门词表的音拍
 
 完成课程录音后，执行 `python wordbeats.py --root ../.. --cpu` 生成前十五课词表的 `wordCues.json` 和拼排练习的 `orderCues.json`。它对齐的是最终交付给读者的整词或整句 WAV。第 11 课的「は・ば・ぱ」直接按顺序播放三个独立的清晰单音，不拿例句的时间轴来代替。相邻元音、鼻音和长音的人工边界按录音文件 ID 保存，换录音后须重新复听。单拍词不切分。

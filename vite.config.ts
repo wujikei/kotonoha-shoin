@@ -62,6 +62,12 @@ export default defineConfig({
             if (/^#atlas\\/\\d{5}/.test(location.hash)) prime(${graph('CityArticle')},'low');
             if (location.hash === '#atlas') prime(${graph('AtlasIndex')},'low');
           },{once:true});
+        } else if (section === '#path') {
+          prime(${graph('Path')});
+        } else if (section === '#tree') {
+          prime(${graph('Tree')});
+        } else if (section === '#scene') {
+          prime(${graph('Scene')});
         } else if (section === '#learn') {
           prime(${graph('Lessons')});
         } else if (section === '#kana') {
@@ -79,13 +85,13 @@ export default defineConfig({
       // These large directories are outside Vite's watcher and its startup-only public file list.
       const serve=site(server.config.publicDir);
       server.middlewares.use((req,res,next)=>{
-        if (/^\/(atlas|books|voices|word-audio|diction|recitals)\//.test(req.url??'')) return serve(req,res);
+        if (/^\/(atlas|books|voices|word-audio|diction|recitals|oral)\//.test(req.url??'')) return serve(req,res);
         next();
       });
     },
   }],
   server: {
-    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**', '**/public/diction/**', '**/public/recitals/**'] },
+    watch: { ignored: ['**/.work/**', '**/public/atlas/**', '**/public/voices/**', '**/public/books/**', '**/public/diction/**', '**/public/recitals/**', '**/public/oral/**'] },
   },
   build: {
     copyPublicDir: process.env.KOTO_SHELL !== '1',

@@ -11,6 +11,8 @@ PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.work/android'
 OUTPUT = CACHE / 'volumes'
 BUNSHO_CHAPTER_THREE = 67
+READINGS = json.loads((ROOT / 'src/data/recitals.json').read_bytes())
+BUNDLED_PAGES = {page['voice'] for book in ('gon', 'momotaro') for page in READINGS[book]['pages']}
 PACKS = {
     'bunsho': ('文章読本 · 后卷影印', '谷崎润一郎，第三章至封底的 94 幅原件'),
     'field': ('风土选集', '补齐 365 篇特写的原片。已装六个地域卷可跳过'),
@@ -23,6 +25,7 @@ PACKS = {
     'kinki': ('近畿', '京都、大阪、三重等地'),
     'west': ('山阳山阴与四国', '中国地方、濑户内与四国'),
     'south': ('南国', '九州与冲绳'),
+    'tales-first': ('日本昔话 · 童话原声', '浦島太郎、一寸法師、金太郎'),
     'tales-folk': ('人间故事 · 童话原声', '楠山正雄、新美南吉、小川未明与芥川龙之介'),
     'tales-fairy': ('山野来信 · 童话原声', '宫泽贤治短篇，含《注文の多い料理店》与《よだかの星》'),
     'tales-train': ('银河旅途 · 童话原声', '《银河铁道之夜》《风之又三郎》和《古斯柯布多力传记》'),
@@ -98,7 +101,8 @@ def partition(covers):
         if key.startswith('dict-'):
             parts[key].extend((PUBLIC / 'diction' / key[-1]).glob('*.dat'))
         if key.startswith('tales-'):
-            parts[key].extend((PUBLIC / 'recitals' / key.removeprefix('tales-')).glob('*.flac'))
+            folder = PUBLIC / 'recitals' / key.removeprefix('tales-')
+            parts[key].extend(p for p in folder.glob('*.flac') if p.stem not in BUNDLED_PAGES)
     return parts
 
 
@@ -106,7 +110,7 @@ def internal(name, covers):
     if name.startswith('facsimile/bunsho/') and name.endswith('.jpg'):
         return int(Path(name).stem) < BUNSHO_CHAPTER_THREE
     if name.startswith('recitals/'):
-        return name.startswith('recitals/first/')
+        return Path(name).stem in BUNDLED_PAGES
     if name.startswith(('diction/', 'atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
                         'atlas/cover/12/', 'atlas/streets/2/', 'atlas/streets/3/')):
         return False
@@ -155,7 +159,7 @@ def prepare():
         size = target.stat().st_size
         print(name, count, size, digest[:12], flush=True)
         packs.append(dict(key=key, title=title, detail=detail, count=count, bytes=size, sha256=digest, file=name))
-    (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos, field=field), ensure_ascii=False), 'utf-8')
+    (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos, field=field, recitals=sorted(BUNDLED_PAGES)), ensure_ascii=False), 'utf-8')
     cache.write_text(json.dumps(signatures), 'utf-8')
 
 

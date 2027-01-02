@@ -1,6 +1,6 @@
 import titles from './recitals.json';
 import { hosted } from '../lib/online';
-import { installed, pocket } from '../lib/pocket';
+import { bundledPages, installed, pocket } from '../lib/pocket';
 
 type ReadingPage = {voice:string; length:number; starts:number[]; lines:number[]; phrases:number[][]};
 export type Recital = {volume:string; pages:ReadingPage[]};
@@ -12,7 +12,7 @@ export function recitalFor(book:string): Recital | undefined {
 
 export function pageRecording({volume, pages}:Recital, page:number) {
   const pack = 'tales-' + volume;
-  const remote = hosted || (pocket && volume !== 'first' && !installed(pack));
+  const remote = hosted || (pocket && !bundledPages.has(pages[page].voice) && !installed(pack));
   const base = remote ? 'https://raw.githubusercontent.com/wujikei/wujikei.github.io/v1-' + pack : '';
   return base + '/recitals/' + volume + '/' + pages[page].voice + '.flac';
 }

@@ -276,7 +276,14 @@ a:hover .print-window img,button.print-window:hover img {transform:scale(1.045)}
 .finder-results a:hover,.definition button:hover {color:var(--accent-primary)}
 .finder-results a span {color:var(--accent-primary);font-size:13px;min-width:58px}
 .finder-results a small,.definition small {display:block;font-size:13px;color:var(--ink-muted)}
-.finder-results a svg,.definition button:last-child {margin-left:auto}
+.finder-results a svg,.definition-tree {margin-left:auto}
+.definition-tree {flex:none;color:var(--accent-cool)}
+.definition>div {gap:10px}
+.definition>div .icon-button {flex:none}
+@media(max-width:480px) {
+  .definition>div {gap:4px}
+  .definition>div .icon-button {width:34px;min-width:34px}
+}
 .finder-results svg,.definition svg {width:18px;height:18px}
 .definition b {font:600 22px/1.5 var(--font-display)}
 .definition button:first-child {font:400 16px var(--font-display);flex-wrap:wrap;gap:6px 10px;text-align:left}

@@ -37,7 +37,7 @@ function Waveform({ wave, progress, speed = 1, label }: { wave: Wave; progress: 
 
 type NotebookProps = {
   before?:string; after?:string;
-  line: { id:string; plainText:string }; progress: number; rate: number;
+  line: { id:string; plainText:string; wave?:number[] }; progress: number; rate: number;
   play: () => void; stop: () => void; phase: Phase; setPhase: (v: Phase) => void;
 };
 
@@ -54,7 +54,7 @@ function LineRecorder({line,before,after,progress,rate,play,stop,phase,setPhase,
   takes: React.RefObject<Map<string, Take>>;
 }) {
   const { recordShadowingTake } = useStudy();
-  const preset = presets[line.plainText as keyof typeof presets];
+  const preset = line.wave ?? presets[line.plainText as keyof typeof presets];
   const reference = preset && {seconds:preset[0]/1000,bars:preset.slice(1).map(v=>v/255)};
   const [error, showError] = useState('');
   const [speaking, mark] = useState('');

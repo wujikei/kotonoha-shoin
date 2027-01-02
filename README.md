@@ -7,6 +7,9 @@
 给中文使用者的日语学习书院。从第一行假名，到一部有地图、图版和注释的日文小说。
 
 - **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。先学本课词语，再答题。前十五课可以连听、慢放、看整词亮拍。选错先听自己的选项或读提示，改对后对照听。课文图版可以放大，点词组能重听原句片段。
+- **[无限词树](https://wujikei.github.io/#tree)**：从「月」「き」「わけではない」或自己的一句话出发。点节点展开，拖动排布，滚轮或双指缩放。按线索定向长枝，或另种同一词试试不同的下一层。点「在书中听」回到原声，再把同句里的词接到树上。词树随学习记录导出。
+- **进阶研习**：N5 到 N1 共 60 组辨析、14 篇听读。先认新词，再用没听过的句子检验理解，答完回看证据。在 [N2](https://wujikei.github.io/#path/N2) 练否定范围、转折和职场分寸；在 [N1](https://wujikei.github.io/#path/N1) 练立场、反例、责任和叙述视角。为本书院编排的学习路线，不是完整官方考纲。
+- **[情境听说](https://wujikei.github.io/#scene)**：36 场、78 条回应路径。先去[桥头](https://wujikei.github.io/#scene/moon)，再到[天文台](https://wujikei.github.io/#scene/scope)。听同一句，换个场合会怎么接？可以录下自己的那一轮，连听对方开口、自己回答和对方的下句话。文字手记会保存，练习录音不写入档案。文学逸事区分原作与传说；剧本、电影感对白和歌词练笔使用原创文本。
 - **写字帖**：前十课点「写一遍」，五十音和汉字研习点「放大练字」。按圆点起笔，临写、默写或叠看。平片假名各 46 个另配手写提示；另有 6,410 个汉字的笔顺。回放与对照留在当前页面，不上传，也不给字打分。字典画数与路径笔数不一致时分开列出。
 - **形近字**：从「五十音 → 形近字」比较 24 组假名，拖动同一根时间轴看两三支笔怎样起落。可切换明朝体、黑体、毛笔，点大字练写；听词补字的 52 个例词都有内置发音。听完一组不等于标记掌握。
 - **课外一句**：每章下方或每课完成页可以试一句来自童话或城市对话的日语。40 道题由辨认一个元音逐步走到辨别时间、方向、语气和人物。能只听、慢放、看原句，答完接回故事原声或去地图上接话。
@@ -30,7 +33,7 @@
 ## 先听声音
 
 - [五十音图](https://wujikei.github.io/#kana)：点字单听，或按行、按全表连读。清音、浊音与半浊音、拗音共 104 格，平假名和片假名共用录音。
-- 入门词卡、选择题、听写、风土地图、分级词库、两部全书伴读和标有“全本朗读”的书使用预录文件。站点与 APK 都不访问制作者的电脑。网络中断时会提示重试，不会悄悄换成系统音色。
+- 词树内页的示范、进阶研习、情境听说、入门词卡、选择题、听写、风土地图、分级词库、两部全书伴读和标有“全本朗读”的书使用预录文件。站点与 APK 都不访问制作者的电脑。网络中断时会提示重试，不会悄悄换成系统音色。
 - 扩展词典按假名分卷。以「猫舌」为例，搜索后点喇叭，只取「ねこじた」对应的那段；手机装入「な行」后可断网播放。
 - 自选文本和未配音的长篇可在阅读器中主动制作单页录音。首次需下载约 1.07 GB 的本地制作工具，缓存保存在当前设备；暂停后已录的句子会保留。只有主动选择“设备日语”才使用系统声音。普通点读与听力练习不下载模型。
 
@@ -56,6 +59,7 @@ npm start
 ## 验证
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
+- `node scripts/verify-grove.mjs` 核对词树关系、语法、对话分支、录音摘要与原书句界。`npm start` 后运行 `python scripts/verify-tree.py`、`python scripts/verify-path.py` 和 `python scripts/verify-theatre.py`，环境变量 `KOTO_COMPLETE=1` 可逐个走完研习和对话。
 - `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对两部全本伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
 - 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-stream.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-voices.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 

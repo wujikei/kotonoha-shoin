@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Headphones, Mic, Pause, Volume2 } from 'lucide-react';
-import { VoiceNotebook, type Phase } from '../components/japanese/VoiceNotebook';
-import { Dialog } from '../components/ui/Dialog';
+import { Rehearsal } from '../components/japanese/Rehearsal';
 import { useStudy } from '../context/StudyContext';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { shuffle } from '../lib/quiz';
@@ -13,22 +12,6 @@ import './talk.css';
 
 type Topic=Exchange['topic'];
 type Props={ db:Gazetteer; city?:City; cities:City[]; topic?:Topic };
-
-function Rehearsal({line,prompt,answer,close}:{line:Term;prompt:string;answer:string;close:()=>void}) {
-  const [phase,change]=useState<Phase>('idle');
-  const [progress,move]=useState(0);
-  useEffect(()=>stopJapaneseSpeech,[]);
-  return <Dialog title="跟读我的回答" className="talk-recorder" close={close}>
-    <div>
-      <p lang="ja">{line[0]}</p>
-      <p lang="ja">{line[1]}</p>
-      <p>{line[2]}</p>
-      <VoiceNotebook before={prompt} after={answer} line={{id:line[0],plainText:line[0]}} progress={progress} rate={1}
-        play={()=>speakJapanese(line[0],{onProgress:move,onStart:()=>move(0),onEnd:()=>move(1)})}
-        stop={stopJapaneseSpeech} phase={phase} setPhase={change}/>
-    </div>
-  </Dialog>;
-}
 
 function Dialogue({city,prompt,next,topic}:{city:City;prompt:Term;next?:City;topic?:Topic}) {
   const {markAtlasLine}=useStudy();

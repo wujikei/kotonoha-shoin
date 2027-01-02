@@ -1,0 +1,181 @@
+"""Play branching scenes with real media, then try the private rehearsal with a fake microphone."""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+
+base = os.getenv("KOTO_URL", "http://127.0.0.1:4173/")
+engine = os.getenv("KOTO_ENGINE", "chromium")
+clips = json.loads(Path('src/data/sceneSpeech.json').read_bytes())
+episodes = json.loads(subprocess.check_output([
+    'node', '--input-type=module', '-e',
+    "import{episodes}from'./src/grove/theatre/episodes.ts';console.log(JSON.stringify(episodes))"
+]))
+everything = os.getenv('KOTO_COMPLETE') == '1'
+
+
+def recording(line):
+    return '/oral/' + clips[re.sub(r"\[.*?\]", "", line)] + '.flac'
+
+
+def button(name):
+    return page.get_by_role("button", name=name, exact=True)
+
+
+def heard(*turns):
+    expected = [recording(t[0]) if t else 'blob' for t in turns]
+    page.wait_for_function("n=>sounded.length>=n",arg=len(expected))
+    assert page.evaluate("sounded.map(t=>t[0])")==expected, (page.url, expected, page.evaluate("sounded"))
+
+
+def clear():
+    page.evaluate("sounded=[]")
+
+
+def fits():
+    widths = page.evaluate("[document.documentElement.scrollWidth, innerWidth]")
+    assert widths[0]<=widths[1], (page.url,widths)
+
+
+def entry(scene):
+    return page.evaluate("k=>JSON.parse(localStorage.kotonoha_atelier_profile_v1).traces['scene-'+k]", scene)
+
+
+with sync_playwright() as pw:
+    driver = getattr(pw, engine)
+    audio_test = engine == 'chromium'
+    flags = ['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'] if audio_test else []
+    browser = driver.launch(executable_path=os.getenv('KOTO_BINARY', driver.executable_path), args=flags)
+    page = browser.new_page(viewport={'width':375,'height':810}, reduced_motion='reduce', locale='zh-CN')
+    page.set_default_timeout(25000)
+    errors = []
+    page.on("pageerror", lambda e:errors.append(str(e)))
+    page.on("request",lambda r:errors.append(r.url) if re.search(r'\.onnx|[/:](?:localhost|127.0.0.1):\d+/(?:tts|v1/)',r.url) or r.method not in ('GET','HEAD','OPTIONS') else None)
+    page.on("response",lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
+    page.add_init_script("""
+      window.sounded=[];
+      window.addEventListener('speech-unavailable',e=>sounded.push(['error',e.detail]));
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        this.addEventListener('playing',()=>{
+          sounded.push([this.src.startsWith('blob:')?'blob':new URL(this.src).pathname,this.playbackRate,this.currentTime]);
+        },{once:true});
+        return play.call(this);
+      };
+    """)
+    page.goto(base+'#scene',wait_until='domcontentloaded',timeout=60000)
+    page.locator('.cinema-lead').wait_for()
+    button('天文台').click()
+    expect(page.locator('.cinema-lead a')).to_have_attribute("href","#scene/scope")
+    button('鸭川边').click()
+    page.locator('.cinema-lead a').click()
+    page.locator('.cue-player').wait_for()
+    moon = next(e for e in episodes if e['id']=='moon')
+    assert not page.locator('.interpret,.responses').count()
+    button('切换语速').click()
+    page.locator('.cue-player').click()
+    heard(moon['cue'])
+    assert page.evaluate("sounded[0][1]")==.75
+    page.locator('.interpret').wait_for()
+    assert not page.locator('.cue-copy').count()
+    clear()
+    button('从半句处听').focus()
+    page.keyboard.press('Enter')
+    heard(moon['cue'])
+    assert page.evaluate("sounded[0][2]") > .34
+    button(moon['guess'][1]).click()
+    expect(page.locator(".cue-hint")).to_contain_text('不能断定')
+    button('切换语速').click()
+    clear()
+    page.locator('.responses>div button').first.click()
+    page.locator('.scene-lines').wait_for()
+    heard(*moon['replies'][0][:2])
+    clear()
+    button('连听对话').click()
+    heard(moon['cue'], *moon['replies'][0][:2])
+    button('连听对话').wait_for()
+    if audio_test:
+        button('录下我的回答').click()
+        page.get_by_role('img',name='示范音量起伏').wait_for()
+        button('开始录音').click()
+        button('停止录音').wait_for()
+        page.wait_for_timeout(1050)
+        button('停止录音').click()
+        page.get_by_role('img',name='我的跟读音量起伏').wait_for()
+        clear()
+        button('把我放进对话').click()
+        heard(moon['cue'],None,moon['replies'][0][1])
+        button('把我放进对话').wait_for()
+        page.keyboard.press('Escape')
+        page.get_by_role('dialog').wait_for(state="detached")
+    button('重听开场').click()
+    assert not page.locator('.responses,.interpret,.playbook').count()
+    print('OK cold listen, slow cue seek, 3-line replay, microphone:',audio_test,flush=True)
+
+    tested=0
+    for i,e in enumerate(episodes):
+        key=e['id']
+        if not everything and key not in ('umbrella','saturday','credit','seeoff','moon','scope','letter','waka','cloud','glass'):
+            continue
+        print(key, flush=True)
+        width = [320,375,430,768,1050,1520][i%6]
+        page.set_viewport_size(dict(width=width,height=780))
+        page.evaluate("id=>location.hash='#scene/'+id",key)
+        expect(page.locator('.cinema-frame h1')).to_have_text(e['title'])
+        fits()
+        assert not page.locator('.interpret').count()
+        if everything or key in ('scope','seeoff'):
+            clear()
+            page.locator('.cue-player').click()
+            heard(e['cue'])
+        else:
+            button('原句').click()
+        button(e['guess'][0]).click()
+        expect(page.locator('.cue-hint')).to_contain_text(e['guess'][2])
+        choices=page.locator('.responses>div button')
+        expect(choices).to_have_count(len(e['replies']))
+        for j,(you,other,effect) in enumerate(e['replies']):
+            clear()
+            choices.nth(j).click()
+            expect(page.locator('.rejoinder aside p')).to_have_text(effect)
+            expect(page.locator('.scene-lines li')).to_have_count(3)
+            if everything:
+                heard(you,other)
+            tested+=1
+            fits()
+        flags=4|sum(8<<j for j in range(len(e['replies'])))
+        page.wait_for_function("([id,m])=>(JSON.parse(localStorage.kotonoha_atelier_profile_v1).traces['scene-'+id]?.seen&m)===m",arg=[key,flags])
+        assert entry(key)['answer']==1
+        if e['act']==5 or key in ('screen','sleeve','letter','gate'):
+            a=page.locator('.margin-study [aria-live]')
+            before=a.inner_text()
+            page.locator('.margin-study button').last.click()
+            assert a.inner_text()!=before
+        if key in ('waka','cloud'):
+            sample='みおくりの/ふねのきてきが/とおざかる/まだふるてには/あさのひかりが' if key=='waka' else 'なつのくも/こをかたにのせ/てをふった'
+            field=page.locator('#my-phrasing')
+            field.fill(sample)
+            result=page.locator('.measure').inner_text()
+            assert re.findall(r'([57]) / \1 拍',result)==list('57577' if key=='waka' else '575'),result
+            if key=='waka':
+                field.fill('まだふるてには\nあさのひかりが')
+                assert page.locator('.measure').inner_text().count('7 / 7')==2
+        if key=='glass':
+            page.locator('#my-phrasing').fill('雨がやんでも、傘がまだ二本。')
+        fits()
+    page.locator('.margin-pen a').click()
+    page.locator(".playbook-notes").wait_for()
+    test='雨がやんでも、傘がまだ二本。'
+    page.locator('.playbook-note',has_text=test).click()
+    expect(page.locator('#my-phrasing')).to_have_value(test)
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('#my-phrasing')).to_have_value(test)
+    button('重听开场').click()
+    assert not page.locator('.playbook').count()
+    assert not errors, errors[:10]
+    print("OK",tested,"branches, saved drafts, metre, narrow mobile layout and re-entry")
+    browser.close()

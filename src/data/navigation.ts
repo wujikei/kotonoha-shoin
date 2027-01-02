@@ -32,6 +32,7 @@ export function practiceOrder(order: string[]) {
 }
 
 export const sections: Record<NavSection, string> = {
+  tree: '无限词树', path: '进阶研习', scene: '情境听说',
   home: '首页', learn: '入门课', practice: '练习室', reading: '藏书阁', atlas: '风土志', season: '七十二候', vault: '学习记录',
   kana: '五十音', fsrs: '单词复习', shadowing: '听力跟读', morphology: '语法与变形',
   kanji: '汉字研习', jlpt: '考级练习',

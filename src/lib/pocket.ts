@@ -1,7 +1,7 @@
 export type Volume = {
   key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean; received?:number;
 };
-type Pocket = { packs:Volume[]; photos:string[]; field?:string[] };
+type Pocket = { packs:Volume[]; photos:string[]; field?:string[]; recitals?:string[] };
 type Speech = { id:number; start:()=>void; done:()=>void; error:()=>void };
 
 declare global {
@@ -14,6 +14,7 @@ declare global {
 const edition = typeof window !== 'undefined' ? window.shoinEdition : undefined;
 export const pocket = !!edition;
 const photos = new Set(edition?.photos);
+export const bundledPages = new Set(edition?.recitals);
 const anthology = new Set(edition?.field?.map(name=>'c'+name.split('.')[0]));
 let channel:MessagePort|undefined;
 let speech:Speech|undefined;

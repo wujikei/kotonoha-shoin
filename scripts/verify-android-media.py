@@ -31,6 +31,8 @@ def verify_volumes(apk, index):
     volumes = {p['key']: p for p in index['packs']}
     assert set(key for key in volumes if key.startswith('dict-')) == {
         key for key in manifest if key.startswith('dict-')}
+    assert set(key for key in volumes if key.startswith('tales-')) == {
+        key for key in manifest if key.startswith('tales-')}
     mounted = set()
     for pack in volumes.values():
         path = cache / 'volumes' / pack['file']
@@ -47,6 +49,17 @@ def verify_volumes(apk, index):
         if name.startswith('voices/'):
             continue
         assert name in mounted or 'assets/site/' + name in apk.NameToInfo, name
+    for book, reading in json.loads((root/'src/data/recitals.json').read_bytes()).items():
+        for page in reading['pages']:
+            name = f"recitals/{reading['volume']}/{page['voice']}.flac"
+            bundled = book in ('gon', 'momotaro')
+            assert (page['voice'] in index['recitals']) == bundled
+            assert (name in mounted) != bundled
+            if bundled:
+                assert digest(apk.read('assets/site/'+name)) == originals[name][1], name
+    for kind in ('oral', 'screens'):
+        for path in (root/'public'/kind).iterdir():
+            assert apk.read('assets/site/'+kind+'/'+path.name) == path.read_bytes()
     for n in range(1, 161):
         name = f'facsimile/bunsho/{n:03}.jpg'
         assert ('assets/site/' + name in apk.NameToInfo) == (n <= 66), name

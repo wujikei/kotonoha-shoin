@@ -5,6 +5,8 @@ type Preferences = Pick<StudyProfile, 'readerSize' | 'vertical'>;
 
 export interface StudyContextValue {
   profile: StudyProfile;
+  saveGrove: (id:string, tree:Omit<StudyProfile['groves'][string],'at'> | null) => void;
+  practice: (id:string, step:Partial<Omit<StudyProfile['traces'][string],'at'>>) => void;
   setAmbient: (enabled: boolean) => void;
   setTheme: (theme: ThemeId) => void;
   setCover: (id: string | undefined) => void;

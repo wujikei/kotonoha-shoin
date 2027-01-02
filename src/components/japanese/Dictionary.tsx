@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Plus, Volume2 } from 'lucide-react';
+import { Check, Plus, Sprout, Volume2 } from 'lucide-react';
 import { useStudy } from '../../context/StudyContext';
 import { speakJapanese } from '../../lib/audio';
 import { License, WordNotes } from './WordNotes';
@@ -39,6 +39,8 @@ function Results({ query, scan = false, sentence = '', compact = false, quiet = 
           <button onClick={() => speakJapanese(reading)} aria-label={'朗读' + word} lang="ja">
             <b>{word}</b>{reading !== word && <span>{reading}</span>}<Volume2 />
           </button>{level && <small>{level}</small>}
+          <a className="icon-button definition-tree" href={'#tree/'+encodeURIComponent(word)+'/'+id}
+            aria-label={'从'+word+'种词树'} title="以这个词为种子"><Sprout/></a>
           <button className="icon-button" title={saved ? '已加入复习' : '加入复习'}
             aria-label={(saved ? '已加入复习 ' : '加入复习 ') + word} disabled={saved}
             onClick={() => enqueueCardToFSRS(key, { word, reading, meaning, level: level || undefined, example:sentence, translation:'' })}>

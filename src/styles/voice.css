@@ -13,3 +13,9 @@
 .voice-splice>span {display:flex;gap:9px;color:var(--ink-muted);font-size:13px}
 .voice-splice span span {padding-block:4px;border-bottom:2px solid transparent}
 .voice-splice span[aria-current] {color:var(--accent-primary);border-color:currentColor}
+
+.talk-recorder{width:min(92vw,530px)}
+.talk-recorder>div>div{padding:18px clamp(18px,4vw,32px) 26px}
+.talk-recorder p{line-height:1.65}
+.talk-recorder p[lang=ja]{font-family:var(--font-sans-jp);margin-bottom:5px}
+.talk-recorder p[lang=ja]:first-child{font:500 24px/1.65 var(--font-serif-jp)}

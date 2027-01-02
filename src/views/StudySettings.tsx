@@ -59,6 +59,10 @@ function counts(p: StudyProfile) {
     ['城市接话', p.atlasReplies.length],
     ['听后拼句', p.atlasVoices.length],
     ['课外一句', p.echoes.length],
+    ['词树', Object.keys(p.groves).length],
+    ['进阶研习', Object.keys(p.traces).filter(k=>!k.startsWith('scene-')).length],
+    ['情境听说', Object.keys(p.traces).filter(k=>k.startsWith('scene-')).length],
+    ['手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length],
     ['打卡天数', p.stampedDates.length],
   ] as const;
 }
@@ -84,7 +88,7 @@ function Comparison({ current, file, merged, merge }: {
       '备份将替换本机的记录和偏好。'}</p>
     {!merge && losses.some(n=>n>0) && <p>表中另标了仅在本机、替换后会丢失的条目数。</p>}
     {merge && <details><summary>同一条记录，保留哪份？</summary>
-      <p>同一课、同一本书取较后的步骤和页码，听辨取最高分。复习卡沿用最后一次复习的安排，错题按最近一次答错及之后的作答保留。积分、练习次数与今日时长取较大值，不相加。此前移除的收藏若仍在备份中，会重新出现。</p>
+      <p>同一课、同一本书取较后的步骤和页码，听辨取最高分。复习卡沿用最后一次复习的安排，错题按最近一次答错及之后的作答保留。积分、练习次数与今日时长取较大值，不相加。同一棵词树采用最近一次保存的版本；同一情境保留较新的作答与手记。此前移除的收藏若仍在备份中，会重新出现。</p>
     </details>}
   </>;
 }
@@ -153,7 +157,7 @@ function Backup() {
     {preview && <Dialog title={preview==='clear'?'重置学习记录？':'导入学习记录'} close={()=>prepare(null)}>
       <div className="backup-check">
         {preview==='clear'?<><strong>当前记录</strong><Summary p={profile}/>
-          <p>学习进度、词本、收藏、书签与偏好都将清空，导入的电子书保留。可以先导出备份。</p></>:merged && <>
+          <p>学习进度、词本、词树、手记、收藏、书签与偏好都将清空，导入的电子书保留。可以先导出备份。</p></>:merged && <>
           <div className="choices">
             <button aria-pressed={merge} onClick={()=>setMerge(true)}>合并进度</button>
             <button aria-pressed={!merge} onClick={()=>setMerge(false)}>整份替换</button>
@@ -175,12 +179,14 @@ function PocketLibrary() {
   const progress=current && Math.floor(received/current.bytes*100);
   const groups = [
     {title:'词典语音', packs:packs.filter(v=>v.key.startsWith('dict-'))},
+    {title:'童话原声', packs:packs.filter(v=>v.key.startsWith('tales-'))},
     {title:'书房', packs:packs.filter(v=>v.key==='bunsho')},
-    {title:'地图与图版', packs:packs.filter(v=>v.key!=='bunsho'&&!v.key.startsWith('dict-'))},
+    {title:'地图与图版', packs:packs.filter(v=>v.key!=='bunsho'&&!v.key.startsWith('dict-')&&!v.key.startsWith('tales-'))},
   ];
   return <section className="pocket-shelf">
     <h2>离线馆藏</h2>
-    <p>课程、五十音、地图地名和分级词汇已配音。扩展词典可联网点听，断网前按首个假名下载即可。</p>
+    <p>课程、五十音、情境听说、地图地名和分级词汇已配音。扩展词典可联网点听，断网前按首个假名下载即可。</p>
+    <p>《手袋を買いに》《やまなし》《ごん狐》《桃太郎》随书附音。其余童话可联网听，也可按卷装入。</p>
     <p>按卷下载可暂停续传。已有云盘里的 ZIP？直接选取，无需解压。</p>
     <button className="button-outline" disabled={busy} onClick={()=>native('volumes')}><Upload/>从文件装入馆藏包</button>
     <output>{message || (current && (progress===100 ? '正在校验「'+current.title+'」…' : '正在下载「'+current.title+'」'))}</output>

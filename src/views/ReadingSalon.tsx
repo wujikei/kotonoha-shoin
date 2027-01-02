@@ -213,9 +213,10 @@ export function ReadingSalon({ route }: { route: string[] }) {
   if (isLocal && !book) return local.status==='loading' ? <p className="loading-paper">正在打开本地书籍…</p> :
     <div className="empty-shelf"><p>本机书架没有这本书。可重新导入原文件来接续进度。</p>
       <a className="button-outline" href="#reading/local">打开本地藏书</a></div>;
-  if (section==='along' && isNarrated(id)) return <Lantern key={id} id={id} target={Number(route[2])}/>;
+  if (section==='along' && isNarrated(id)) return <Lantern key={id} id={id} target={Number(route[2])} fromTree={route[3]==='tree'}/>;
   if (section === 'book' && book) return <Reader key={book.id} book={book} targetPage={Number(route[2])}
     back={route[2]==='shelf'?'#reading/'+route.slice(3).map(encodeURIComponent).join('/'):undefined}
+    fromTree={route[3]==='tree'?Number(route[4]):undefined}
     fromAlong={route[3]==='along'?Number(route[4]):undefined}
     origin={route[3]==='atlas' && /^\d{5}$/.test(route[4]) ? {city:route[4],trail:/^[a-z-]+$/.test(route[5]??'')?route[5]:undefined} : undefined} />;
   if (id && (active === 'guide' || active === 'stories')) return <StudyText section={active} id={id} />;

@@ -52,6 +52,11 @@ async function recording([block, start, length]:Cut, signal:AbortSignal) {
   return new Blob([clip], {type:'audio/flac'});
 }
 
+export async function hasReading(text:string) {
+  const key=reading(text);
+  return !!key && !!await find(key);
+}
+
 export async function dictionaryClip(text:string, signal:AbortSignal) {
   const key = reading(text);
   if (!key) return;
