@@ -118,6 +118,11 @@ def grove_checks():
     wait("document.querySelector('.twig-title h2')?.textContent==='月光'")
     if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
     wait("document.querySelector('.ways-gloss')?.textContent==='月の光'")
+    visit('#home', "!!document.querySelector('.cover-choices')")
+    js("document.querySelector('.cover-choices button:nth-child(2)').click()")
+    wait("!!document.querySelector('.cover-levels button')")
+    js("document.querySelector('.cover-levels button:last-child').click()")
+    wait("document.querySelector('.feature-buttons .primary-action')?.hash.startsWith('#path/N1/')")
     visit('#path/N1/unit/trace', "!!document.querySelector('.syllabus-compact select')")
     wait("!!document.querySelector('a[href=\"#path/N1/doorbell\"]')")
     ma = json.loads((Path(__file__).resolve().parents[1] / 'src/data/speech.json').read_bytes())['ま']
@@ -166,17 +171,46 @@ def grove_checks():
     wait("document.querySelectorAll('.facet-choices button').length===3")
     js("document.querySelector('.facet-choices button').click()")
     wait("!!document.querySelector('.facet-review')")
+    assert '/oral/' in trial('#scene/letters/maple','.post-first .grove-sound')
+    js("document.querySelector('.post-fold')?.click()")
+    wait("!!document.querySelector('.post-leaf .grove-sound')")
+    assert '/oral/' in trial(None,'.post-leaf .grove-sound')
+    js("document.querySelectorAll('.post-choices button')[1].click()")
+    wait("document.querySelectorAll('.post-choices button')[1].getAttribute('aria-pressed')==='true'")
+    assert '/oral/' in trial(None,'.post-dialogue>div:nth-child(2) .grove-sound')
+    a = trial('#scene/tone/fine','.tone-lane:first-child .tone-take')
+    wait("!!document.querySelector('.tone-lane:first-child [aria-label=已听]')")
+    b = trial(None,'.tone-lane:nth-child(2) .tone-take')
+    assert a!=b and all('/inflection/' in src for src in [a,b])
+    press('直接看对照')
+    wait("document.querySelectorAll('.tone-line path').length===2")
+    compare = '.tone-contexts section:first-child li:nth-child(2) .grove-sound'
+    first = trial(None,compare)
+    press('把两遍对调')
+    assert {first,trial(None,compare)}=={a,b}
+    assert '/oral/' in trial(None,'.tone-contexts section:first-child li .grove-sound')
     installed = js("shoinEdition.packs.filter(v=>v.ready).map(v=>v.key)")
     visit('#tree/景気変動', "document.querySelector('.seed-orb[aria-busy=false]')?.innerText.includes('景気変動')")
     js("document.querySelector('.seed-orb').click()")
     wait("document.querySelector('.twig-title h2')?.textContent==='景気変動'")
     assert '/pronunciation/' in trial(None, '.twig-title .grove-sound')
-    if 'dict-k' in installed:
-        visit('#tree/紙袋', "document.querySelector('.seed-orb')?.innerText.includes('紙袋')")
+    if 'dict-x' in installed:
+        visit('#tree/天真爛漫', "document.querySelector('.seed-orb[aria-busy=false]')?.innerText.includes('天真爛漫')")
         js("document.querySelector('.seed-orb').click()")
-        wait("document.querySelector('.twig-title h2')?.textContent==='紙袋'")
+        wait("document.querySelector('.twig-title h2')?.textContent==='天真爛漫'")
+        if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
+        wait("!!document.querySelector('.book-slip summary')")
+        js("document.querySelector('.book-slip summary').click()")
+        wait("!!document.querySelector('.slip-phrase .grove-sound')")
+        trial(None,'.slip-phrase .grove-sound', blob=True)
+    for group, word in zip('nrmatksh','日本風 隣人愛 免税店 隠遁者 跳躍力 紙袋 神秘性 副産物'.split(),strict=True):
+        if 'dict-'+group not in installed:
+            continue
+        visit('#tree/'+word, f"document.querySelector('.seed-orb[aria-busy=false]')?.innerText.includes('{word}')")
+        js("document.querySelector('.seed-orb').click()")
+        wait(f"document.querySelector('.twig-title h2')?.textContent==='{word}'")
         trial(None, '.twig-title .grove-sound', blob=True)
-        print('Offline dictionary OK',flush=True)
+    print('Offline dictionary OK',[v for v in installed if v.startswith('dict-')],flush=True)
     titles = json.loads(Path('src/data/recitals.json').read_bytes())
     books = [key for key,item in titles.items() if key in ('gon','momotaro') or 'tales-'+item['volume'] in installed]
     for book in books:

@@ -1,5 +1,8 @@
 export type ThemeId = 'washi' | 'glass' | 'ukiyo' | 'yozakura' | 'anime';
 
+export const tracks = {intro:'入门课', path:'进阶研习', scene:'情境听说', tree:'无限词树'} as const;
+export type Track = keyof typeof tracks;
+
 export type FuriganaMode = 'all' | 'unknown' | 'hover' | 'none';
 
 export const levels = ['N5','N4','N3','N2','N1'] as const;
@@ -319,6 +322,8 @@ export interface StudyProfile {
   readerSize: number;
   vertical: boolean;
   theme: ThemeId;
+  homeTrack: Track;
+  homeLevel?: JLPTLevel;
   covers: Partial<Record<ThemeId,string>>;
   ambient: boolean;
   furiganaMode: FuriganaMode;

@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useReviewTime } from '../lib/useReviewTime';
 import { useStudy } from '../context/StudyContext';
-import { syllabus } from '../data/syllabus';
+import HomeFeature from './HomeFeature';
 import { practiceOrder, plate } from '../data/navigation';
 import { ArtLesson } from '../components/ui/ArtLesson';
 
@@ -10,9 +10,6 @@ const HomeShelf = lazy(() => import('./HomeShelf'));
 
 export function HomeView() {
   const { profile } = useStudy();
-  const lesson = syllabus[profile.currentLesson - 1] ? profile.currentLesson : 1;
-  const started = Boolean(profile.lessons.length || profile.lessonSteps[lesson] !== undefined);
-  const done = profile.lessons.length === syllabus.length;
   const now = useReviewTime(profile.fsrsCards);
   const due = Object.values(profile.fsrsCards).filter(c => c.due <= now).length;
   const shelf = useRef<HTMLDivElement>(null);
@@ -27,17 +24,7 @@ export function HomeView() {
 
   return <div className="home">
     <section className="feature content-rail">
-      <div className="feature-copy">
-        <div className="lesson-kicker"><i />{done ? '已完成入门课' : '零基础入门'}<span />{done ? '回顾' : '第 ' + lesson + ' 课'} · {syllabus[lesson - 1][0]}</div>
-        <h1 lang="ja"><span>{started ? 'きょうの' : 'はじめての'}</span><span>日本語<b>。</b></span></h1>
-        <p>{syllabus[lesson - 1][2]}</p>
-        <div className="feature-buttons">
-          <a className="primary-action" href={'#learn/' + lesson}>
-            {done ? '重温课程' : started ? '继续学习' : '开始第一课'}<ArrowRight />
-          </a>
-          <a href="#learn" className="text-link">课程目录<ChevronRight /></a>
-        </div>
-      </div>
+      <HomeFeature/>
       <ArtLesson key={profile.theme} />
     </section>
 

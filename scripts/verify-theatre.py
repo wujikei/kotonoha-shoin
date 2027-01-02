@@ -69,6 +69,110 @@ with sync_playwright() as pw:
     """)
     page.goto(base+'#scene',wait_until='domcontentloaded',timeout=60000)
     page.locator('.cinema-lead').wait_for()
+    if os.getenv("KOTO_LETTERS"):
+        clips.update(json.loads(Path('src/data/postSpeech.json').read_bytes()))
+        proof = Path('src/data/echoesSpeech.json')
+        if proof.exists():
+            clips.update(json.loads(proof.read_bytes()))
+        letters = json.loads(subprocess.check_output([
+            'node', '--input-type=module', '-e',
+            "import{letters}from'./src/grove/theatre/letters.ts';console.log(JSON.stringify(letters))"
+        ]))
+        page.locator('a[href="#scene/letters"]').first.click()
+        cards=page.locator('.post-sorting li')
+        expect(cards).to_have_count(len(letters))
+        button('创作').click()
+        expect(cards).to_have_count(sum(l["theme"]=='创作' for l in letters))
+        button('全部').click()
+        page.evaluate("""() => {
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(){
+            this.addEventListener('playing',()=>{if(!this.src.startsWith("blob:")) this.playbackRate=4},{once:true});
+            return play.call(this)
+          }
+        }""")
+        total=0
+        for n,l in enumerate(letters):
+            key=l['id']
+            if not everything and key not in ('maple','light'):
+                continue
+            print('letter',key,flush=True)
+            page.set_viewport_size(dict(width=[320,375,720,900,1440,965][n%6],height=801))
+            fits()
+            page.locator('.post-sorting a[href="#scene/letters/'+key+'"]').click()
+            page.locator('.post-fold').wait_for()
+            assert not page.locator('.post-cue,.post-leaf,.post-replies').count()
+            clear()
+            button('听来信').click()
+            heard(l['incoming'])
+            button('原句与提示').click()
+            expect(page.locator('.post-cue')).to_contain_text(l['hint'])
+            first='追问一句？ '+key
+            second='もう一度、聞かせて。 '+key
+            page.locator('.post-first textarea').fill(first)
+            page.locator('.post-fold').click()
+            leaf=page.locator('.post-leaf')
+            expect(leaf.locator('h2')).to_have_text(l['author'])
+            assert leaf.locator('nav a').evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==[v for _,v in l['sources']]
+            quotes=[l] if 'exchange' not in l else [l['exchange'][0],l,l['exchange'][1]]
+            for j,q in enumerate(quotes):
+                if j:
+                    leaf.locator('.post-follow').click()
+                expect(leaf.locator('blockquote')).to_have_text(q['excerpt'].replace('　',''))
+                expect(leaf).to_contain_text(q['gloss'])
+                if proof.exists():
+                    clear()
+                    leaf.locator('.grove-sound').click()
+                    heard([q['now']])
+                fits()
+            expect(leaf.locator('.post-margin')).to_have_text(l['reading'])
+            for i,(style,word,echo,note) in enumerate(l['replies']):
+                page.locator('.post-choices button').nth(i).click()
+                expect(page.locator('.post-reason')).to_have_text(note)
+                expect(page.locator('.post-choices button[aria-pressed=true]')).to_have_text(style)
+                clear()
+                button('听完整来回').click()
+                heard(l['incoming'],word,echo)
+                button('听完整来回').wait_for()
+                if total==0 and audio_test:
+                    button('换我说中间这句').click()
+                    page.get_by_role('img',name='示范音量起伏').wait_for()
+                    button('开始录音').click()
+                    button('停止录音').wait_for()
+                    page.wait_for_timeout(1150)
+                    button('停止录音').click()
+                    page.get_by_role('img',name='我的跟读音量起伏').wait_for()
+                    clear()
+                    button('把我放进对话').click()
+                    heard(l['incoming'],None,echo)
+                    button('把我放进对话').wait_for()
+                    page.keyboard.press('Escape')
+                    page.get_by_role('dialog').wait_for(state='detached')
+                fits()
+                total+=1
+            assert entry('post-'+key)['seen']==7
+            expect(page.locator('.post-edit p')).to_have_text(first)
+            page.locator('.post-edit textarea').fill(second)
+            button('暂时合上').click()
+            page.locator('.post-fold').click()
+            expect(page.locator('.post-edit textarea')).to_have_value(second)
+            page.locator('.post-edit a[href="#scene/notes"]').click()
+            note=page.locator('.playbook-note[href="#scene/letters/'+key+'"]')
+            expect(note).to_contain_text(first)
+            expect(note).to_contain_text(second)
+            note.click()
+            expect(page.locator('.post-first textarea')).to_have_value(first)
+            expect(page.locator('.post-edit textarea')).to_have_value(second)
+            page.locator('.post-reading header a[href="#scene/letters"]').click()
+            expect(page.locator('.post-cover a')).to_have_attribute('href','#scene/letters/'+key)
+        page.reload(wait_until='domcontentloaded')
+        page.locator('.post-cover a').click()
+        expect(page.locator('.post-first textarea')).to_have_value(first)
+        expect(page.locator('.post-edit textarea')).to_have_value(second)
+        assert not errors, errors[:10]
+        print('OK',engine,total,'exchanges, annotated sources, two drafts, microphone',audio_test)
+        browser.close()
+        raise SystemExit
     if os.getenv("KOTO_SECOND"):
         clips.update(json.loads(Path('src/data/sequelSpeech.json').read_bytes()))
         sequels = json.loads(subprocess.check_output([

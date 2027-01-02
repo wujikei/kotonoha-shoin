@@ -108,3 +108,14 @@
 .pocket-shelf li button {min-height:44px;white-space:nowrap}
 .pocket-shelf .volume-action {align-items:end}
 .pocket-shelf .volume-action button+button {font-size:13px;color:var(--ink-secondary)}
+
+.collect-volumes{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  padding:13px 16px;gap:4px 12px;margin:0 0 12px;
+  background:var(--accent-primary-soft);border-left:2px solid var(--accent-primary);
+}
+.collect-volumes b,.collect-volumes small{display:block;line-height:1.65}
+.collect-volumes b{font-size:15px;font-weight:500}
+.collect-volumes small{font-size:13px;color:var(--ink-secondary)}
+.collect-volumes button{font-size:14px;min-height:44px;color:var(--accent-primary);margin-left:auto}
+.collect-volumes button svg{width:16px}

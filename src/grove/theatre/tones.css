@@ -1,0 +1,159 @@
+.tone-room{
+  --tone-cool:var(--accent-cool);
+  width:var(--book);
+  margin:clamp(22px,3vw,46px) auto;
+  display:grid;
+  grid-template-columns:minmax(178px,20%) minmax(0,1fr);
+  align-items:start;
+  gap:clamp(32px,5vw,90px);
+}
+.tone-room>nav{border-top:var(--line)}
+.tone-room>nav a{
+  min-height:52px;
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  align-items:center;
+  border-bottom:var(--line);
+  font:500 clamp(16px,1.25vw,20px) var(--font-serif-jp);
+  padding:8px 12px;
+}
+.tone-room>nav svg{width:16px;flex:none;color:var(--accent-primary)}
+.tone-room>nav a:hover,.tone-room>nav a[aria-current]{color:var(--accent-primary);background:var(--flare)}
+.tone-room>nav a[aria-current]{box-shadow:inset 2px 0 currentColor}
+.tone-select{display:none}
+.tone-lab>header,.tone-contexts>header,.tone-lab footer,.tone-probe>div{
+  display:flex;
+  gap:8px 22px;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+}
+.tone-lab h1{font-size:clamp(27px,2.4vw,38px);letter-spacing:.06em}
+.tone-lab p{font-size:15px;line-height:1.9;text-wrap:pretty;color:var(--ink-secondary);margin-top:5px}
+.tone-lab>header button{font-variant-numeric:tabular-nums}
+.tone-source{padding:clamp(30px,4vw,68px) 0;text-align:center;border-top:var(--line);margin-top:20px}
+.tone-source .grove-line{font-size:clamp(29px,4vw,64px);letter-spacing:.085em;line-height:1.8;white-space:nowrap}
+.tone-source ruby rt{font-size:.32em}
+.tone-listen{display:flex;justify-content:center;gap:clamp(12px,1.6vw,28px)}
+.tone-lane{--tone:var(--tone-cool);color:var(--tone)}
+.tone-lane:nth-child(2){--tone:var(--accent-primary)}
+.tone-listen:not(.measured) .tone-lane{width:min(42%,236px)}
+.tone-take{
+  padding:0;
+  width:100%;
+  border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
+  height:clamp(72px,6.8vw,92px);
+  position:relative;
+  display:flex;
+  background:color-mix(in srgb,var(--tone) 4%,var(--bg-elevated));
+}
+.tone-take b{font:500 clamp(24px,2.4vw,35px)/1 var(--font-display);margin-left:.2em}
+.tone-take svg,.tone-trio svg{width:18px;height:18px}
+.tone-take svg:first-child{width:15px;fill:currentColor}
+.tone-take svg:last-child{position:absolute;top:8px;right:8px}
+.tone-take:hover,.tone-take:focus-visible,.tone-trio:hover{
+  background:color-mix(in srgb,var(--tone) 12%,var(--bg-elevated));
+  border-color:currentColor;
+}
+.tone-probe{padding-block:24px;text-align:center}
+.tone-probe p{color:var(--ink-primary);font-size:17px}
+.tone-probe>div{margin:14px auto;justify-content:center}
+.tone-probe button:not(.grove-link){min-width:96px;min-height:48px;border-bottom:1px solid currentColor;font-size:17px}
+.tone-probe button:not(.grove-link):hover{color:var(--accent-primary)}
+.tone-probe .grove-link{width:100%;color:var(--ink-secondary)}
+.tone-listen.measured{flex-direction:column;gap:0;border-bottom:var(--line)}
+.measured .tone-lane{
+  display:grid;
+  gap:clamp(14px,2vw,38px);
+  grid-template-columns:96px minmax(0,1fr) 82px;
+  align-items:center;
+  border-top:var(--line);
+  padding-block:18px;
+}
+.tone-line{
+  position:relative;
+  height:88px;
+  background:repeating-linear-gradient(transparent 0 21px,var(--fade) 21px 22px);
+  overflow:hidden;
+}
+.tone-line svg{width:100%;height:100%;display:block}
+.tone-line i{position:absolute;top:0;bottom:0;border-right:2px solid var(--tone);opacity:.8}
+.tone-tail span{font-size:15px;font-variant-numeric:tabular-nums}
+.tone-tail .grove-link{color:inherit}
+.tone-analysis{padding-block:24px 30px;border-bottom:var(--line)}
+.tone-lab :is(h2,h3){text-wrap:balance}
+.tone-lab h2{font-size:clamp(20px,1.7vw,27px)}
+.tone-analysis h2+p{color:var(--ink-primary);margin-top:12px;font-size:16px}
+.tone-analysis p:not(h2+p){font-size:14px}
+.tone-analysis summary{cursor:pointer;color:var(--accent-primary);padding:10px 0;font-size:14px}
+.tone-analysis nav{gap:14px;flex-wrap:wrap}
+.tone-contexts{margin-top:24px}
+.tone-contexts>div{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(26px,3vw,48px);
+  margin-top:22px;
+}
+.tone-contexts h3{font-size:clamp(18px,1.55vw,22px)}
+.tone-contexts section{min-width:0}
+.tone-contexts ol{list-style:none;margin:14px 0 18px;padding:0}
+.tone-contexts li{
+  display:grid;
+  grid-template-columns:2em minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  padding-block:15px;
+  border-top:var(--line);
+}
+.tone-contexts small{color:var(--ink-secondary);font-size:14px}
+.tone-contexts li:nth-child(2) small{color:var(--accent-primary);font:600 18px var(--font-display)}
+.tone-contexts .grove-line{display:block;font-size:19px;text-wrap:balance}
+.tone-contexts li p{margin-top:0;font-size:14px}
+.tone-contexts li[data-active=true] .grove-line{color:var(--accent-primary)}
+.tone-trio{
+  --tone:var(--accent-primary);
+  display:flex;color:var(--accent-primary);
+  font-size:15px;
+  min-height:44px;
+  padding:6px 20px;
+  margin-bottom:15px;
+  background:var(--flare);
+  border-radius:28px;
+}
+.tone-lab footer{padding-top:25px;margin-top:30px;border-top:var(--line)}
+.tone-lab footer .primary-action{margin-left:auto}
+@media(prefers-reduced-motion:no-preference){
+  .tone-line i{animation:sync-take linear forwards}
+  .tone-analysis,.tone-contexts,.measured{animation:arrive .36s var(--ease-atelier)}
+}
+@keyframes sync-take{from{left:0}to{left:100%}}
+@media(max-width:980px){
+  .tone-room{display:block;max-width:810px}
+  .tone-room>nav{display:none}
+  .tone-select{display:flex;align-items:center;position:relative;margin-bottom:22px}
+  .tone-select select{
+    width:100%;background:var(--bg-elevated);font:500 17px var(--font-serif-jp);color:var(--ink-primary);
+    appearance:none;border-radius:0;border:var(--line);min-height:47px;padding:0 38px 0 16px;
+  }
+  .tone-select svg{position:absolute;right:12px;pointer-events:none}
+}
+@media(max-width:710px){
+  .tone-contexts>div{grid-template-columns:minmax(0,1fr)}
+  .tone-contexts section+section{border-top:var(--line);padding-top:24px}
+  .tone-source{margin-top:7px;padding-block:25px}
+  .tone-source .grove-line{font-size:clamp(24px,7.4vw,38px);letter-spacing:.05em}
+  .tone-lab>header{display:grid;grid-template-columns:1fr auto;gap:2px 6px}
+  .tone-lab>header>div{display:contents}
+  .tone-lab>header p{grid-column:1/-1;grid-row:2;margin-block:3px 10px}
+  .tone-lab>header h1{font-size:clamp(19px,5.5vw,27px)}
+  .tone-lab>header .grove-link{font-size:13px}
+  .measured .tone-lane{grid-template-columns:60px minmax(0,1fr) 60px;gap:11px;padding-block:10px}
+  .measured .tone-take{height:54px}
+  .grove .measured .tone-take{gap:3px}
+  .measured .tone-take b{font-size:21px;margin-left:0}
+  .measured .tone-take svg{width:13px}
+  .tone-tail span,.tone-tail .grove-link{font-size:13px;white-space:nowrap}
+  .tone-probe p{font-size:16px}
+  .tone-lab footer .primary-action{width:100%;margin-top:10px}
+}

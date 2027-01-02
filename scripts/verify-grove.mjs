@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { tones } from '../src/grove/theatre/tones.ts';
+import { sequence } from '../src/grove/courseIndex.ts';
+import { letters } from '../src/grove/theatre/letters.ts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { episodes } from '../src/grove/theatre/episodes.ts';
 import { sequels } from '../src/grove/theatre/sequels.ts';
-import { acts, nextStill, openingStill, sceneCount } from '../src/grove/theatre/stage.ts';
+import { acts, nextStill, openingStill, noteCount, sceneCount } from '../src/grove/theatre/stage.ts';
 import { sources } from '../src/grove/theatre/sources.ts';
 import { facets, idioms, facetByWord } from '../src/grove/idioms.ts';
 import { leaves } from '../src/grove/leaves.ts';
@@ -153,16 +156,69 @@ for (const d of duets) {
 }
 console.log('OK',duets.length,'readings in parallel, evidence choices and writing prompts');
 
+const front = {
+  levels:Object.fromEntries(['N5','N4','N3','N2','N1'].map(l=>[l,
+    sequence.filter(s=>s.level===l).map(s=>({key:s.key,name:s.name})),
+  ])),
+  plays:Object.fromEntries(episodes.map(e=>[e.id,e.title])),
+  tones:Object.fromEntries(tones.map(t=>[t.id,t.title])),
+  letters:Object.fromEntries(letters.map(l=>[l.id,l.title])),
+  facets:Object.fromEntries(facets.map(f=>[f.id,f.title])),
+};
+if(process.argv.includes('--terms')) writeFileSync('src/data/coverIndex.json',JSON.stringify(front)+'\n');
+assert.deepEqual(data('coverIndex'),front,'refresh with node scripts/verify-grove.mjs --terms');
+
 const locator = [...lessonWords].sort();
 if(process.argv.includes('--terms')) writeFileSync('src/data/studyTerms.json',JSON.stringify(locator)+'\n');
 assert.deepEqual(data('studyTerms'),locator,'refresh with node scripts/verify-grove.mjs --terms');
 console.log('OK',locator.length,'lesson headwords linked to the tree');
 if(process.argv.includes('--terms')) process.exit(0);
 
+unique(letters.map(l=>l.id),'letter');
+assert(frames.has('maple'));
+assert.equal(sceneCount(['scene-post-maple','scene-post-maple-revision']),1);
+assert.equal(noteCount({'scene-post-maple':{draft:'a'},'scene-post-maple-revision':{draft:'b'},'read-note':{draft:'　'}}),1);
+for (const l of letters) {
+  assert(lex.has(l.seed) && stages.has(l.scene),l.id);
+  assert(l.sources.length && l.sources.every(([s,to])=>s && new URL(to).protocol==='https:'),l.id);
+  assert(l.hint && l.account && l.now && l.excerpt && l.gloss && l.reading && l.prompt && l.rewrite,l.id);
+  for (const q of l.exchange??[]) assert(q.excerpt && q.now && q.gloss,l.id);
+  unique(l.replies.map(([title])=>title),l.id);
+  for (const [,words,echo,note] of l.replies) assert(words[1] && echo[1] && note,l.id);
+}
+console.log('OK',letters.length,'historical readings and modern responses');
+
+const takes = data('inflection');
+const files = new Set();
+unique(tones.map(t=>t.id),'tone');
+assert.deepEqual(new Set(Object.keys(takes)),new Set(tones.map(t=>t.id)));
+for(const t of tones){
+  const [a,b]=takes[t.id];
+  assert(t.seed && t.prompt && t.line && t.title && t.places.length===2);
+  assert(t.places.every(([at,open,next,why])=>at && open[1] && next[1] && why));
+  assert(a.id!==b.id,t.id);
+  const movement=Math.abs(a.tail-b.tail)>=3 && (Math.max(a.tail,b.tail)>=2 || Math.min(a.tail,b.tail)<=-2);
+  assert(movement || Math.abs(a.ms-b.ms)>=150,t.id);
+  for(const take of [a,b]){
+    const file=take.id+'.flac';
+    assert(!files.has(file),file);
+    files.add(file);
+    const wave=readFileSync('public/inflection/'+file);
+    const header=wave.readBigUInt64BE(18);
+    assert.equal(sha(wave).slice(0,20),take.id);
+    assert.equal(header>>36n,(24000n<<8n)|15n);
+    assert(Math.abs(take.ms-Number(header&0xfffffffffn)/24)<=.5,file);
+    assert(take.pitch.filter(Boolean).length>=7 && take.pitch.every(hz=>!hz || hz>=135 && hz<=620),file);
+    assert(Math.abs(take.ms-take.offset*2-10*(take.pitch.length-1))<=2,file);
+  }
+}
+assert.deepEqual(files,new Set(readdirSync('public/inflection')));
+console.log('OK',tones.length,'pairs of independently measured takes');
+
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom','sequel','seminar','counterpoint','advance']) {
-  const waves = ['scene','sequel'].includes(name) ? data(name+'Waves') : null;
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom','sequel','seminar','counterpoint','advance','post']) {
+  const waves = ['scene','sequel','post'].includes(name) ? data(name+'Waves') : null;
   const measured = new Set();
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
@@ -185,7 +241,7 @@ for (const name of ['leaves','path','scene','primer','sketch','briefing','exam',
       framesTotal+=length;
       tracks.set(label,id);
     }
-    if (name==='scene' || (name==='sequel' && /-(cue|you)$/.test(at))) {
+    if (name==='scene' || (name==='sequel' && /-(cue|you)$/.test(at)) || (name==='post' && at.endsWith('-word'))) {
       measured.add(label);
       const [ms,...bars] = waves[label];
       assert(bars.length===100 && Math.max(...bars)===255 && Math.min(...bars)>=0,label);

@@ -1,6 +1,6 @@
-import { units, type Point } from './course';
-import { passages, type Passage } from './passages';
-import { duets, type Duet } from './duets';
+import { units, type Point } from './course.ts';
+import { passages, type Passage } from './passages.ts';
+import { duets, type Duet } from './duets.ts';
 
 type Exercise =
   | {kind:'contrast'; point:Point}

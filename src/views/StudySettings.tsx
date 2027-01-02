@@ -1,8 +1,8 @@
-import { pocket, native, snapshot, subscribe } from '../lib/pocket';
+import { pocket, native, snapshot, subscribe, collectVolumes, pauseDownloads, type Volume } from '../lib/pocket';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Download, Play, RotateCcw, Upload } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { sceneCount } from '../grove/theatre/stage';
+import { noteCount, sceneCount } from '../grove/theatre/stage';
 import { readProfile, localDate } from '../lib/profile';
 import { mergeProfile } from '../lib/mergeProfile';
 import { BEZIER_PRESETS } from '../lib/easing';
@@ -65,7 +65,7 @@ function counts(p: StudyProfile) {
     ['考级练习', Object.keys(p.traces).filter(k=>k.startsWith('exam-')&&p.traces[k].answer).length],
     ['分级词课', Object.keys(p.traces).filter(k=>k.startsWith('term-')).length],
     ['情境听说', sceneCount(Object.keys(p.traces))],
-    ['手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length],
+    ['手记', noteCount(p.traces)],
     ['打卡天数', p.stampedDates.length],
   ] as const;
 }
@@ -176,13 +176,29 @@ function Backup() {
   </section>;
 }
 
+function volumeSize(bytes:number) {
+  return bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(1)+' MB';
+}
+
+function Collect({list,title,disabled}:{list:Volume[];title:string;disabled:boolean}){
+  const needed=list.filter(v=>!v.ready);
+  if (needed.length<2) return null;
+  const size=needed.reduce((s,v)=>s+v.bytes-(v.received??0),0);
+  return <div className="collect-volumes">
+    <div><b>还差 {needed.length} 卷</b><small>{size?'还需下载 '+volumeSize(size):'文件已接收，待校验'}</small></div>
+    <button className="text-link" aria-label={'补齐'+title} onClick={()=>collectVolumes(needed)} disabled={disabled}>
+      <Download/>补齐{title}
+    </button>
+  </div>;
+}
+
 function PocketLibrary() {
-  const {packs,busy,message,active,received}=useSyncExternalStore(subscribe,snapshot);
+  const {packs,busy,message,active,received,batch}=useSyncExternalStore(subscribe,snapshot);
   const current=packs.find(v=>v.key===active);
   const progress=current && Math.floor(received/current.bytes*100);
   const groups = [
-    {title:'词典语音', packs:packs.filter(v=>v.key.startsWith('dict-'))},
-    {title:'童话原声', packs:packs.filter(v=>v.key.startsWith('tales-'))},
+    {title:'词典语音', audio:true, packs:packs.filter(v=>v.key.startsWith('dict-'))},
+    {title:'童话原声', audio:true, packs:packs.filter(v=>v.key.startsWith('tales-'))},
     {title:'书房', packs:packs.filter(v=>v.key.startsWith('bunsho'))},
     {title:'地图与图版', packs:packs.filter(v=>!v.key.startsWith('bunsho')&&!v.key.startsWith('dict-')&&!v.key.startsWith('tales-'))},
   ];
@@ -190,11 +206,17 @@ function PocketLibrary() {
     <h2>离线馆藏</h2>
     <p>课程、五十音、情境听说、地图地名和分级词汇已配音。扩展词典可联网点听，断网前按首个假名下载即可。</p>
     <p>《手袋を買いに》《やまなし》《ごん狐》《桃太郎》随书附音。其余童话可联网听，也可按卷装入。</p>
-    <p>按卷下载可暂停续传。已有云盘里的 ZIP？直接选取，无需解压。</p>
+    <p>可以单卷下载，也可以按顺序补齐语音卷。随时暂停，下次会接着未完成的部分。已有 ZIP 可多选，不用解压。</p>
     <button className="button-outline" disabled={busy} onClick={()=>native('volumes')}><Upload/>从文件装入馆藏包</button>
     <output>{message || (current && (progress===100 ? '正在校验「'+current.title+'」…' : '正在下载「'+current.title+'」'))}</output>
+    {batch.length>0&&current&&<div className="collect-volumes collecting">
+      <div><b>{current.title}</b><small>本卷 {progress}% · 含本卷还剩 {batch.length} 卷</small></div>
+      <button className="text-link" onClick={pauseDownloads}>暂停全部</button>
+    </div>}
     {groups.map(group=>group.packs.length>0&&<details key={group.title} open={group.title==='词典语音'}>
       <summary>{group.title} <small>已装入 {group.packs.filter(v=>v.ready).length} / {group.packs.length}</small></summary>
+      {group.audio && !group.packs.some(v=>v===current) &&
+        <Collect list={group.packs} title={group.title} disabled={busy}/>}
       <ul>{group.packs.map(v=><li key={v.key}>
       <div>
         <b>{v.title}</b><span>{v.detail}</span>
@@ -203,10 +225,10 @@ function PocketLibrary() {
       </div>
       {v.ready?<button className="text-link" disabled={busy} onClick={()=>native('remove',{key:v.key})}
         aria-label={'移除'+v.title}>已装入 · 移除</button>
-      :current===v?<button className="text-link" onClick={()=>native('pauseDownload')} disabled={progress===100}>
+      :current===v?<button className="text-link" onClick={pauseDownloads} disabled={progress===100}>
         {progress===100?'校验中':progress+'% · 暂停'}</button>
       :<div className="volume-action">
-        <button className="text-link" disabled={busy} onClick={()=>native('download',{key:v.key})}
+        <button className="text-link" disabled={busy} onClick={()=>collectVolumes([v])}
           aria-label={(v.received?'继续下载':'下载')+v.title}><Download/>{v.received?'继续 '+Math.floor(v.received/v.bytes*100)+'%':'下载'}</button>
         {!!v.received && <button className="text-link" disabled={busy} aria-label={'清除'+v.title+'未完成的下载'}
           onClick={()=>native('discard',{key:v.key})}>清除暂存</button>}

@@ -7,7 +7,8 @@ import waveforms from '../../data/sceneWaves.json';
 import { Ruby } from '../common';
 import { units } from '../course';
 import { groveRecording } from '../speech';
-import { plain } from '../text';
+import { phonetics, plain } from '../text';
+import { letters, letterURL } from './letters';
 import { acts, nextAct, nextKey, openingStill, type Episode, type Turn } from './stage';
 import { episodes } from './episodes';
 import { Journal } from './Journal';
@@ -15,7 +16,6 @@ import { Still } from './Still';
 import type { Sequel } from './sequels';
 
 const waves:Record<string,number[]>=waveforms;
-const phonetics=(s:string)=>s.replace(/[一-龯々]+\[([ぁ-ゖー]+)]/g,'$1');
 function nearby(selector:string,position:ScrollLogicalPosition='nearest'){
   requestAnimationFrame(()=>document.querySelector<HTMLElement>(selector)?.scrollIntoView({block:position}));
 }
@@ -25,11 +25,13 @@ function Footlights({e}:{e:Episode}) {
   const course=units.find(u=>u.points.some(p=>p[0]===e.point))!;
   const point=course.points.find(p=>p[0]===e.point)!;
   const next=episodes[episodes.indexOf(e)+1];
+  const letter=letters.find(l=>l.scene===e.id);
   return <footer className="footlights">
     <div>
       <a href={'#tree/'+encodeURIComponent('w:'+e.seed)}><Sprout size={18}/>展开「{e.seed}」</a>
       <a href={'#path/'+course.level+'/'+e.point}>{course.level} · {point[1]}<ChevronRight size={16}/></a>
     </div>
+    {letter&&<a href={letterURL(letter)} className="grove-link">回信室 · {letter.title}（读{letter.author}）<ArrowRight/></a>}
     {other && <a href={'#scene/'+other.id} className="another-take">
       <div><Still name={other.image}/></div>
       <span><small>{['moon','scope'].includes(other.id)?'同一段录音，换一个地方':'换个角度再听'}</small>{other.title}</span><ArrowRight/>

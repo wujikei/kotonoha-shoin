@@ -1,4 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { tones } from '../src/grove/theatre/tones.ts';
+import { letters } from '../src/grove/theatre/letters.ts';
 import { sequels } from '../src/grove/theatre/sequels.ts';
 import { episodes } from '../src/grove/theatre/episodes.ts';
 import { duets } from '../src/grove/duets.ts';
@@ -67,6 +69,18 @@ function entries(items) {
   ]);
 }
 const sets = {
+  intonation: tones.map(t=>[t.id,t.line]),
+  tone: tones.flatMap(t=>t.places.flatMap(([,a,b],i)=>[
+    [t.id+'-'+i+'-start',a[0]],[t.id+'-'+i+'-end',b[0]],
+  ])),
+  echoes: [
+    ...letters.map(l=>[l.id+'-excerpt',l.now]),
+    ...letters.flatMap(l=>l.exchange?.map((q,i)=>[l.id+'-verse-'+i,q.now])??[]),
+  ],
+  post: letters.flatMap(l=>[
+    [l.id+'-call',l.incoming[0]],
+    ...l.replies.flatMap(([, [word],[echo]],i)=>[[l.id+'-'+i+'-word',word],[l.id+'-'+i+'-echo',echo]]),
+  ]),
   sequel: episodes.flatMap(e=>sequels[e.id].flatMap(([,,cue,,left,right],i)=>[
     [e.id+'-'+i+'-cue',cue[0]],
     ...[left,right].flatMap(([[you],[other]],k)=>[[e.id+'-'+i+'-'+k+'-you',you],[e.id+'-'+i+'-'+k+'-other',other]]),

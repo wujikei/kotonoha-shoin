@@ -152,6 +152,7 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
       });
     },
     setAmbient: ambient => patch({ ambient }),
+    setTrack: (homeTrack,homeLevel) => patch(homeLevel?{homeTrack,homeLevel}:{homeTrack}),
     setTheme: theme => { sound('click'); patch({ theme }); },
     setCover: id => setProfile(p=>({ ...p, covers:{...p.covers, [p.theme]: id} })),
     setFuriganaMode: furiganaMode => patch({ furiganaMode }),

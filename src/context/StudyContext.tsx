@@ -8,6 +8,7 @@ export interface StudyContextValue {
   saveGrove: (id:string, tree:Omit<StudyProfile['groves'][string],'at'> | null) => void;
   practice: (id:string, step:Partial<Omit<StudyProfile['traces'][string],'at'>>) => void;
   setAmbient: (enabled: boolean) => void;
+  setTrack: (track:StudyProfile['homeTrack'],level?:StudyProfile['homeLevel']) => void;
   setTheme: (theme: ThemeId) => void;
   setCover: (id: string | undefined) => void;
   setFuriganaMode: (mode: FuriganaMode) => void;

@@ -82,6 +82,25 @@
 .playbill,.playbook-notes{padding-top:clamp(32px,3.3vw,68px)}
 .playbill>header,.responses>header,.playbill-bottom,.marquee,.margin-pen>div,.footlights>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .playbill>header h2,.playbook-notes h1{font-size:clamp(29px,2.56vw,41px)}
+.scene-lanes{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(17px,4vw,80px);
+  margin-top:22px;
+}
+.scene-lanes a{
+  display:grid;grid-template-columns:1fr auto;gap:6px 4px;align-items:center;
+  border-top:var(--line);border-bottom:var(--line);padding:17px 0;
+}
+.scene-lanes a b{font:600 clamp(18px,1.45vw,22px) var(--font-display);letter-spacing:.06em}
+.scene-lanes a small{font-size:14px;color:var(--ink-secondary)}
+.scene-lanes svg{grid-area:1/2/3/3;width:18px;color:var(--accent-primary)}
+.scene-lanes a:hover b{color:var(--accent-primary)}
+@media(max-width:700px){
+  .scene-lanes{gap:12px;margin-top:10px}
+  .scene-lanes a{padding-block:11px;grid-template-columns:1fr}
+  .scene-lanes a b{font-size:15px;letter-spacing:0}
+  .scene-lanes a small{display:none}
+  .scene-lanes svg{width:14px;grid-area:1/2/2/3}
+}
 .playbill>nav{margin-top:22px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:var(--line)}
 .playbill>nav button{font-size:clamp(14px,1.14vw,17px);position:relative;display:flex;min-height:52px;letter-spacing:.05em}
 .playbill>nav button:first-child{justify-content:flex-start}

@@ -1,4 +1,5 @@
 const frames:Record<string,[string,number]> = {
+  maple:['/screens/maple-261c6e6774.png',71],
   mado:['/screens/mado-d6df4b3678.png',77],
   shavings:['/screens/shavings-3ca96bffe0.png',73],
   streetlight:['/screens/streetlight-6acdb9484f.png',78],

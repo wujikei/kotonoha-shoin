@@ -6,11 +6,14 @@
 
 给中文使用者的日语学习书院。从第一行假名，到一部有地图、图版和注释的日文小说。
 
+- **首页学习方向**：点封面左上方的「进阶研习」后可切换 N5 至 N1。从半途读到的单元继续；已经答完则接下一节，末尾再回到前面没学过的部分。也可直接回到最近那一幕、那封信或那棵词树。选择跟着本机记录保存，第一次打开仍从入门课开始。
 - **入门课**：40 课，从认字、口型、笔顺到听辨、跟读、问答与间隔复习。先学本课词语，再答题。前十五课可以连听、慢放、看整词亮拍。选错先听自己的选项或读提示，改对后对照听。课文图版可以放大，点词组能重听原句片段。
-- **[无限词树](https://wujikei.github.io/#tree)**：从「月」「き」「わけではない」或自己的一句话出发。点节点展开，拖动排布，滚轮或双指缩放。按线索定向长枝，或另种同一词试试不同的下一层。「按词义分枝」可以从「月」的「月の光」走到「月光」，直达对应义项，回点祖先不会造出重复节点。点「在书中听」回到原声，再把同句里的词接到树上。在课文里点「先认词 → 词树」，会带上这一次的读音、上下文和同课词，点篇名可回原课。「听辨」从当前节点沿枝挑出最多六项，只有听完的词和句子才会进入题面或选项。答错能对比回听、只重练错项。词树随学习记录导出。
+- **[无限词树](https://wujikei.github.io/#tree)**：从「月」「き」「わけではない」或自己的一句话出发。点节点展开，拖动排布，滚轮或双指缩放。按线索定向长枝，或另种同一词试试不同的下一层。「按词义分枝」可以从「月」的「月の光」走到「月光」，直达对应义项，回点祖先不会造出重复节点。点「在书中听」回到原声，再把同句里的词接到树上。在课文里点「先认词 → 词树」，会带上这一次的读音、上下文和同课词，点篇名可回原课。「听辨」从当前节点沿枝挑出最多六项，只有听完的词和句子才会进入题面或选项。答错能对比回听、只重练错项。还可以在[天真爛漫](https://wujikei.github.io/#tree/天真爛漫)的「搭配辨析」里听短语，或顺着「月」去读紫式部。词树随学习记录导出。
 - **进阶研习**：N5 到 N1 共 140 组辨析、30 篇听读、24 组双文对读。先认新词，再用没听过的句子检验理解，答完回看证据。在 [N2](https://wujikei.github.io/#path/N2) 练否定范围、转折和职场分寸；在 [N1](https://wujikei.github.io/#path/N1) 练立场、反例、责任和叙述视角。两个高阶级别各 12 单元，每单元 5 组辨析、1 篇听读、1 组对读。可用汉字或假名查找单元。试读[铃响以后的两秒](https://wujikei.github.io/#path/N1/doorbell)，再对读[第二次经过那扇门](https://wujikei.github.io/#path/N1/soundgap)。这是书院自编路线，不是官方考纲。
 - **[词课](https://wujikei.github.io/#path/N2/words)**：五级共 7,777 个词条。先听读、辨义，再在学过的词中回想。28 组「六词小景」把词放进完整故事，答完能整段重听。
+- **[同一句，两种语气](https://wujikei.github.io/#scene/tone/fine)**：12 句话，每句两遍独立录制。先盲听，辨别尾音或时长，再放进两个场合，对调中间的那句话，听前后语境怎样改变理解。可慢放，单听句尾，看两遍录音实际测得的音高。做题只判断可听到的差别，不拿音高给人贴情绪标签。
 - **[情境听说](https://wujikei.github.io/#scene)**：36 场原创对话。第一句回应分出 78 个不同的第二幕、156 种收尾。先去[桥头](https://wujikei.github.io/#scene/moon)，再到[天文台](https://wujikei.github.io/#scene/scope)。听同一句，换个场合会怎么接？也可以[直接走进第二幕](https://wujikei.github.io/#scene/moon/after/3)，展开「上一幕，我说」回听来路。可以录下自己的那一轮，连听对方开口、自己回答和对方的下句话。两幕连听时台词随人声换幕。文字手记会保存，练习录音不写入档案。文学逸事区分原作与传说；剧本、电影感对白和歌词练笔使用原创文本。
+- **[回信室](https://wujikei.github.io/#scene/letters)**：十封信，先听今天的情境，写自己的第一反应。拆开[山里的红叶](https://wujikei.github.io/#scene/letters/maple)，逐首读紫式部与来信人的三首往复歌；也可以看[漱石如何鼓励芥川](https://wujikei.github.io/#scene/letters/first)。原文附出处和今音示读，均为哈基米合成，不是人物录音。每封另写两种当代回法，能把自己的声音放进对话。两稿保存在「我的手记」。
 - **写字帖**：前十课点「写一遍」，五十音和汉字研习点「放大练字」。按圆点起笔，临写、默写或叠看。平片假名各 46 个另配手写提示；另有 6,410 个汉字的笔顺。回放与对照留在当前页面，不上传，也不给字打分。字典画数与路径笔数不一致时分开列出。
 - **形近字**：从「五十音 → 形近字」比较 24 组假名，拖动同一根时间轴看两三支笔怎样起落。可切换明朝体、黑体、毛笔，点大字练写；听词补字的 52 个例词都有内置发音。听完一组不等于标记掌握。
 - **课外一句**：每章下方或每课完成页可以试一句来自童话或城市对话的日语。40 道题由辨认一个元音逐步走到辨别时间、方向、语气和人物。能只听、慢放、看原句，答完接回故事原声或去地图上接话。
@@ -60,8 +63,8 @@ npm start
 ## 验证
 
 - `npm run verify:media` 对照逐文件长度与 SHA-256；`npm run build` 包含 TypeScript 类型检查。
-- `node scripts/verify-grove.mjs` 核对词树关系、语法、对话分支、录音摘要与原书句界。`npm start` 后运行 `python scripts/verify-tree.py`、`python scripts/verify-ear.py`、`python scripts/verify-ways.py`、`python scripts/verify-syllabus.py`、`python scripts/verify-links.py`、`python scripts/verify-path.py`、`python scripts/verify-words.py`、`python scripts/verify-exam.py`、`python scripts/verify-duet.py` 和 `python scripts/verify-theatre.py`，环境变量 `KOTO_COMPLETE=1` 可逐个走完研习和对话；另加 `KOTO_SECOND=1` 后重跑听说测试，遍历第二幕、两幕连听和录音代入。
-- 增减课前词后用 `node scripts/verify-grove.mjs --terms` 更新词树检索表，再单独运行 `node scripts/verify-grove.mjs` 检查录音。让 `KOTO_URL` 指向正式站并设 `KOTO_STALL_ATLAS=1` 运行 `python scripts/verify-street-zoom.py`，可检查城市在全国目录返回之前能否画出实景建筑，以及目录恢复后的整块替换。
+- `node scripts/verify-grove.mjs` 核对词树关系、语法、对话分支、录音摘要与原书句界。`npm start` 后运行 `python scripts/verify-home.py`、`python scripts/verify-tree.py`、`python scripts/verify-ear.py`、`python scripts/verify-ways.py`、`python scripts/verify-syllabus.py`、`python scripts/verify-links.py`、`python scripts/verify-path.py`、`python scripts/verify-words.py`、`python scripts/verify-exam.py`、`python scripts/verify-duet.py`、`python scripts/verify-tone.py` 和 `python scripts/verify-theatre.py`，环境变量 `KOTO_COMPLETE=1` 可逐个走完研习和对话；另加 `KOTO_SECOND=1` 后重跑听说测试，遍历第二幕、两幕连听和录音代入。改设 `KOTO_LETTERS=1` 可检查原典、回信连听、录音代入和两稿的保存恢复。`python scripts/verify-collect.py` 用模拟 Android 桥检查语音卷补齐、暂停、断点续传与异常提示。
+- 增减课程、来信、场景或课前词后用 `node scripts/verify-grove.mjs --terms` 更新首页目录和词树检索表，再单独运行 `node scripts/verify-grove.mjs` 检查录音。让 `KOTO_URL` 指向正式站并设 `KOTO_STALL_ATLAS=1` 运行 `python scripts/verify-street-zoom.py`，可检查城市在全国目录返回之前能否画出实景建筑，以及目录恢复后的整块替换。
 - `node scripts/verify-data.cjs` 检查路线、城市、书籍和图版引用，并逐段比对发音切片与原句，逐页核对两部全本伴读和原文；`node scripts/verify-server.mjs` 检查中文路径、分段取书、缓存与边界。
 - 保持 `npm start` 运行。安装 Python Playwright 和 Chromium 后，分别运行 `python scripts/verify-lessons.py`、`verify-echo.py`、`verify-writing.py`、`verify-pairs.py`、`verify-catalog.py`、`verify-jiguchi.py`、`verify-lantern.py`、`verify-stream.py`、`verify-imports.py`、`verify-transfer.py`、`verify-calendar.py`、`verify-daybook.py`、`verify-search.py`、`verify-trails.py`、`verify-talk.py`、`verify-voices.py`、`verify-atlas.py` 和 `verify-roads.py`（都在 scripts 目录）。测试使用新的浏览器上下文，不读取个人学习进度。通过 `KOTO_ENGINE` 指定 firefox 或 webkit，可用 `KOTO_URL` 指向其他本地端口。
 

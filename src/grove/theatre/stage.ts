@@ -31,6 +31,11 @@ export function nextStill(e:Episode,index:number) {
   return later[e.id]??e.image;
 }
 
+export function noteCount(traces:Record<string,{draft?:string}>) {
+  const keys=Object.keys(traces).filter(k=>traces[k].draft?.trim());
+  return new Set(keys.map(k=>k.replace(/^scene-post-(.+)-revision$/,'scene-post-$1'))).size;
+}
+
 export function sceneCount(keys:string[]) {
-  return new Set(keys.filter(k=>k.startsWith('scene-')).map(k=>k.replace(/^scene-after-(.+)-[1-3]$/,'scene-$1'))).size;
+  return new Set(keys.filter(k=>k.startsWith('scene-')).map(k=>k.replace(/^scene-after-(.+)-[1-3]$/,'scene-$1').replace(/^scene-post-(.+)-revision$/,'scene-post-$1'))).size;
 }

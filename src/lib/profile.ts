@@ -1,6 +1,6 @@
 import { modules, syllabus } from '../data/syllabus';
 import { defaultOrder } from '../data/navigation';
-import type { StudyProfile } from '../types';
+import { levels, tracks, type StudyProfile } from '../types';
 
 export const STORAGE_KEY = 'kotonoha_atelier_profile_v1';
 
@@ -38,7 +38,7 @@ export function attendance(profile: StudyProfile) {
 export function emptyProfile(): StudyProfile {
   return {
     groves:{}, traces:{},
-    theme: 'washi', covers:{}, ambient:true, furiganaMode: 'all', soundEnabled: true,
+    theme: 'washi', homeTrack:'intro', covers:{}, ambient:true, furiganaMode: 'all', soundEnabled: true,
     bezierPreset: 'sumi-brush', customBezier: [0.22, 1, 0.36, 1], desiredRetention: 0.9,
     dailyGoalMinutes: 15, activityDate: localDate(), todayMinutes: 0, todaySeconds: 0,
     todayReviews: 0, streakDays: 0, stampedDates: [], xp: 0, kanaMastered: [], contrastSets: [],
@@ -61,6 +61,7 @@ export function readProfile(raw: string): StudyProfile {
   const p: StudyProfile = { ...emptyProfile(), ...data };
   if (
     !['washi', 'glass', 'ukiyo', 'yozakura', 'anime'].includes(p.theme) ||
+    typeof p.homeTrack!=='string' || !Object.hasOwn(tracks,p.homeTrack) || (p.homeLevel!==undefined && !levels.includes(p.homeLevel)) ||
     !['all', 'unknown', 'hover', 'none'].includes(p.furiganaMode) ||
     !record(p.covers) || !Object.values(p.covers).every(v => typeof v === 'string') ||
     ![p.vertical,p.ambient,p.soundEnabled].every(v=>typeof v==='boolean') ||

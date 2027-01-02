@@ -12,6 +12,7 @@ import { outline, sequence } from './courseIndex';
 import Syllabus from './Syllabus';
 import { studyLinks } from './studyLinks';
 import { Annotation, Preview } from './Primers';
+import { continuation } from '../lib/continuation';
 import { GroveNav, Listen, Ruby } from './common';
 import { plain } from './text';
 import Crossing from './Crossing';
@@ -37,10 +38,9 @@ function Road({level,backTo}:{level:JLPTLevel;backTo?:string}){
   const list=outline.filter(u=>u.level===level);
   const rail=sequence.filter(row=>row.level===level);
   const terms=Object.keys(traces).filter(k=>k.startsWith('term-'+level.toLowerCase()+'-'));
-  const right=rail.filter(s=>traces[s.key]?.answer===1);
   const wrong=rail.filter(s=>traces[s.key]?.answer===-1);
   const [review,filter]=useState(false);
-  const resume=rail.find(s=>traces[s.key] && !traces[s.key].answer)??rail.find(s=>!traces[s.key])??wrong[0];
+  const resume=continuation(rail,traces);
   const chapters=rail.filter(s=>s.kind==='contrast').length;
   const comparisons=rail.filter(s=>s.kind==='duet').length;
   return <div className="trail-rail">
@@ -57,7 +57,7 @@ function Road({level,backTo}:{level:JLPTLevel;backTo?:string}){
         <p>{aim}</p>
         <div>
           <a className="primary-action" href={resume?routeOf(level,resume.id):'#jlpt/'+level}>
-            {resume ? right.length || wrong.length?'继续研习':'从第一组开始':'去做分级练习'}<ArrowRight/>
+            {resume ? rail.some(s=>traces[s.key])?'继续研习':'从第一组开始':'去做分级练习'}<ArrowRight/>
           </a>
           <a className="grove-link trail-word-course" href={routeOf(level,'words')}>
             <BookOpen size={17}/>分级词课 · {terms.length?terms.filter(k=>traces[k].answer===1).length+'/':''}{dictionary.levels[level].toLocaleString('zh-CN')} 词
