@@ -82,8 +82,9 @@ def listen_pair(selector):
 
 
 def grove_checks():
-    def trial(route, selector):
-        visit(route, f"!!document.querySelector({json.dumps(selector)})")
+    def trial(route, selector, blob=False):
+        if route:
+            visit(route, f"!!document.querySelector({json.dumps(selector)})")
         src = js("""(async()=>{
             const play=HTMLMediaElement.prototype.play;
             try {
@@ -97,7 +98,10 @@ def grove_checks():
                 });
             } finally { HTMLMediaElement.prototype.play=play; }
         })()""".replace('SELECTOR',json.dumps(selector)))
-        assert src.startswith('https://appassets.androidplatform.net/') and src.endswith('.flac'), (route,src)
+        if blob:
+            assert src.startswith('blob:https://appassets.androidplatform.net/'), src
+        else:
+            assert src.startswith('https://appassets.androidplatform.net/') and src.endswith('.flac'), (route,src)
         return src
 
     visit('#tree/月', "document.querySelector('.seed-orb')?.innerText.includes('月')")
@@ -119,27 +123,38 @@ def grove_checks():
         ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
         ('#path/N1/futon','.duet-leaf .grove-sound'),
         ('#scene/moon','.cue-player'),
-        ('#scene/moon/after/3','.second-act .cue-player'),
     ]
     for route, selector in check:
         assert '/oral/' in trial(route,selector)
     wait("!!document.querySelector('.interpret')")
+    assert '/oral/' in trial('#scene/moon/after/3','.second-act .cue-player')
+    wait("document.querySelectorAll('.second-act .responses>div button').length===2")
+    js("document.querySelector('.second-act .responses>div button').click()")
+    wait("document.querySelector('.rejoinder aside')?.textContent.includes('需要时间')")
+    press('两幕连听')
+    wait("document.querySelector('.rejoinder h2')?.textContent.includes('第一幕')")
+    wait("document.querySelector('.rejoinder h2')?.textContent.includes('第二幕')")
+    wait("document.querySelector('.rejoinder h2')?.textContent==='刚才的对话'")
     sample=trial('#scene/facets/mizu','.facet-term .grove-sound')
     assert '/oral/' in sample
-    press('开始听辨')
+    js("document.querySelector('.facet-tools .primary-action').click()")
     assert '/oral/' in trial('#scene/facets/mizu','.facet-quiz .grove-sound')
     wait("document.querySelectorAll('.facet-choices button').length===3")
-    press('抛出一句近况问候')
+    js("document.querySelector('.facet-choices button').click()")
     wait("!!document.querySelector('.facet-review')")
-    books = ['gon','momotaro']
-    if js("shoinEdition.packs.some(v=>v.key==='tales-first'&&v.ready)"):
-        books.extend(['urashima','issun','kintaro'])
-    if js("shoinEdition.packs.some(v=>v.key==='tales-train'&&v.ready)"):
-        books.extend(['gingatetsudou','matasaburo','budori'])
+    installed = js("shoinEdition.packs.filter(v=>v.ready).map(v=>v.key)")
+    if 'dict-k' in installed:
+        visit('#tree/紙袋', "document.querySelector('.seed-orb')?.innerText.includes('紙袋')")
+        js("document.querySelector('.seed-orb').click()")
+        wait("document.querySelector('.twig-title h2')?.textContent==='紙袋'")
+        trial(None, '.twig-title .grove-sound', blob=True)
+        print('Offline dictionary OK',flush=True)
+    titles = json.loads(Path('src/data/recitals.json').read_bytes())
+    books = [key for key,item in titles.items() if key in ('gon','momotaro') or 'tales-'+item['volume'] in installed]
     for book in books:
         assert '/recitals/' in trial('#reading/book/'+book+'/1','.recital-start button')
         wait("!!document.querySelector('.reading-phrase')")
-    print('Offline tree, sketch, exam, paired reading, theatre, idioms and books OK',flush=True)
+    print('Offline tree, sketch, exam, paired reading, theatre, idioms and',len(books),'books OK',flush=True)
 
 
 def cross_city():
@@ -368,7 +383,8 @@ def checks():
         assert js("document.querySelector('.town-body>.field-photo img').currentSrc.endsWith('/album/12224556.jpg')")
     else:
         wait("document.querySelector('.town-body>.field-photo .missing-plate')?.innerText.includes('风土选集')")
-    for n, key in [(19,None),(20,'bunsho-style'),(49,'bunsho-style'),(50,'bunsho-writing'),(66,'bunsho-writing'),(67,'bunsho')]:
+    for n, key in [(10,None),(11,'bunsho-language'),(19,'bunsho-language'),(20,'bunsho-style'),
+                   (49,'bunsho-style'),(50,'bunsho-writing'),(66,'bunsho-writing'),(67,'bunsho')]:
         local = not key or js(f"shoinEdition.packs.some(v=>v.key==='{key}'&&v.ready)")
         visit(f'#reading/book/bunsho/{n}', f"document.querySelector('.scan-stage img')?.src.endsWith('/facsimile/bunsho/{n:03}.jpg')")
         if local:

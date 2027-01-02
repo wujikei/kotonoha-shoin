@@ -60,15 +60,16 @@ def verify_volumes(apk, index):
     for kind in ('oral', 'screens'):
         for path in (root/'public'/kind).iterdir():
             assert apk.read('assets/site/'+kind+'/'+path.name) == path.read_bytes()
-    assert [p['scanStart'] for p in index['packs'] if 'scanStart' in p] == [20,50,67]
-    for key, pages in [('bunsho-style', range(20, 50)), ('bunsho-writing', range(50, 67)), ('bunsho', range(67,161))]:
+    assert [p['scanStart'] for p in index['packs'] if 'scanStart' in p] == [11,20,50,67]
+    for key, pages in [('bunsho-language', range(11, 20)), ('bunsho-style', range(20, 50)),
+                        ('bunsho-writing', range(50, 67)), ('bunsho', range(67,161))]:
         with ZipFile(cache / 'volumes' / volumes[key]['file']) as scans:
             assert scans.namelist() == [f'facsimile/bunsho/{n:03}.jpg' for n in pages]
     for n in range(1, 161):
         name = f'facsimile/bunsho/{n:03}.jpg'
-        assert ('assets/site/' + name in apk.NameToInfo) == (n <= 19), name
-        assert (name in mounted) == (n > 19), name
-    print(f'{len(volumes)} offline volumes: {len(mounted)} distinct originals, including scans 20–160')
+        assert ('assets/site/' + name in apk.NameToInfo) == (n <= 10), name
+        assert (name in mounted) == (n > 10), name
+    print(f'{len(volumes)} offline volumes: {len(mounted)} distinct originals, including scans 11–160')
 
 with ZipFile(app) as apk, ZipFile(cache / 'volumes/field.zip') as supplement:
     index = json.loads(apk.read('assets/shelf.json'))
