@@ -93,7 +93,7 @@ export default function Footnotes({word,connect}:{word:Seed;connect:Link}){
   if(!items)return null;
   const labels=[items.quotes.length && '在书中听',items.pairs.length && '自他对照',items.terms.length && '搭配辨析'].filter(Boolean);
   if(!labels.length)return null;
-  return <details className="tree-slip" onToggle={e=>toggle(e.currentTarget.open)}>
+  return <details className="tree-slip book-slip" onToggle={e=>toggle(e.currentTarget.open)}>
     <summary><BookOpen size={16}/>{labels.join(' · ')}<ChevronDown size={15}/></summary>
     {open && <Contents items={items} word={word} connect={connect}/>}
   </details>;

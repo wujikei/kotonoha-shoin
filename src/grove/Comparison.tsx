@@ -68,7 +68,7 @@ export default function Comparison({page,following}:{page:Duet;following:ReactNo
     <div className="duet-prep">
       <details open={terms} onToggle={event=>expand(event.currentTarget.open)}>
         <summary>先认词 · {page.words.length}<ChevronDown size={18}/></summary>
-        <Preview words={page.words}/>
+        <Preview words={page.words} id={page.id}/>
       </details>
       <button className="grove-link" onClick={()=>{stopJapaneseSpeech();show('.duet-toolbar','start');}}>读两篇原文<ArrowDown/></button>
     </div>

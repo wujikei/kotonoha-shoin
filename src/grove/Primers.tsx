@@ -4,6 +4,7 @@ import { useStudy } from '../context/StudyContext';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { Listen } from './common';
 import { plain } from './text';
+import { studyKey } from './studySeed';
 import type { Primer } from './course';
 import type { Passage, WordNote } from './passages';
 import './primers.css';
@@ -38,7 +39,7 @@ function WordList({words,selected,select,rate=1}:{
   </>;
 }
 
-function WordActions({entry:[word,reading,meaning],source}:{entry:Entry;source?:[string,string]}){
+function WordActions({entry:[word,reading,meaning],source,id}:{entry:Entry;source?:[string,string];id:string}){
   const {profile,enqueueCardToFSRS}=useStudy();
   const key='primer-'+word+'-'+reading;
   const saved=!!profile.fsrsCards[key];
@@ -47,18 +48,18 @@ function WordActions({entry:[word,reading,meaning],source}:{entry:Entry;source?:
     <button className="grove-link" disabled={saved} onClick={()=>enqueueCardToFSRS(key,{
       word,reading,meaning,example:source?plain(source[0]):'',translation:source?.[1]??'',
     })}>{saved?<><Check/>已加入</>:<><Plus/>加入复习</>}</button>
-    <a className="grove-link" href={'#tree/'+encodeURIComponent(word)} aria-label={'在词树里展开'+word}>
+    <a className="grove-link" href={'#tree/'+encodeURIComponent(word)+'/'+studyKey(id,reading)} aria-label={'在词树里展开'+word}>
       <Sprout/>词树
     </a>
   </div>;
 }
 
-export function Preview({words}:{words:Primer[]}){
+export function Preview({words,id}:{words:Primer[];id:string}){
   const [selected,select]=useState(-1);
   return <aside className="prep-preview">
     <h3>先认词</h3>
     <WordList words={words} selected={selected} select={select}/>
-    {selected>=0&&<WordActions entry={words[selected]}/>}
+    {selected>=0&&<WordActions entry={words[selected]} id={id}/>}
   </aside>;
 }
 
@@ -86,7 +87,7 @@ export function Annotation({page,rate,playing,queue}:{
         </button>
         <p>{note}</p>
       </div>
-      <WordActions entry={entry} source={page.lines[number]}/>
+      <WordActions entry={entry} id={page.id} source={page.lines[number]}/>
     </div>
   </section>;
 }

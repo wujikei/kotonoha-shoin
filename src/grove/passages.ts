@@ -1,3 +1,6 @@
+import { essaysN2 } from './essaysN2.ts';
+import { essaysN1 } from './essaysN1.ts';
+
 export type WordNote = [head:string, reading:string, gloss:string, quote:string, note:string];
 export type Challenge = [question:string, answer:string, foil:string, clue:number, why:string];
 export type Passage = {
@@ -256,6 +259,7 @@ export const passages:Passage[] = [
       ['收件人接下来被请做什么？','收到后简短回复。','把文件重新发给编辑。',4,'お送りする 是发信人的动作。ご一報いただく 才是盼望对方做的事。ご一報 指简短通知。'],
     ],
   },
+  ...essaysN2,
   {
     id:'hall', after:'danger', title:'掌声的长度', genre:'短评',
     lead:'一段演出录像只拍到了台上。评论者能从这段记录知道多少？',
@@ -370,4 +374,5 @@ export const passages:Passage[] = [
       ['最后一个动作怎样改变了前一句？','东西已收好，感情却未必已经放下。','说话人终于明确了风铃损坏的原因。',4,'反复轻触与“本该就好”形成张力。眷恋是一种可以由动作支持的解读，并非唯一能读出的情绪。'],
     ],
   },
+  ...essaysN1,
 ];

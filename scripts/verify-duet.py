@@ -17,7 +17,8 @@ duets = json.loads(subprocess.check_output([
 data = Path("src/data")
 voice = {}
 for path in [data/"speech.json", *(data/"extraSpeech").glob("*.json"),
-             data/"primerSpeech.json", data/"briefingSpeech.json", data/"preludeSpeech.json", data/"duetSpeech.json"]:
+             data/"primerSpeech.json", data/"briefingSpeech.json", data/"preludeSpeech.json", data/"duetSpeech.json",
+             data/"advanceSpeech.json", data/"counterpointSpeech.json"]:
     voice.update(json.loads(path.read_bytes()))
 
 
@@ -44,6 +45,7 @@ def hear(label,line,rate=1):
 def study(d,index):
     route = "#path/"+d["level"]
     page.goto(base+route, wait_until="domcontentloaded")
+    button('双文对读').click()
     target = route+"/"+d["id"]
     page.locator('.trail-step[href="'+target+'"]').click()
     expect(page.locator(".duet h1")).to_have_text(d["title"])

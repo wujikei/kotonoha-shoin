@@ -136,7 +136,7 @@ function Question({ item, next, retry, review }: {
         </div>
       </div>
       <p className="exam-hint">{lesson.tip}</p>
-      <Preview words={lesson.words}/>
+      <Preview words={lesson.words} id={item.id}/>
       <button className="primary-action" onClick={()=>changePage(false)}>
         {answered?'回到解析':familiar?'继续作答':'合上例句，开始作答'}<ArrowRight/>
       </button>

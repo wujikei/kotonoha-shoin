@@ -118,10 +118,22 @@ def grove_checks():
     wait("document.querySelector('.twig-title h2')?.textContent==='月光'")
     if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
     wait("document.querySelector('.ways-gloss')?.textContent==='月の光'")
+    visit('#path/N1/unit/trace', "!!document.querySelector('.syllabus-compact select')")
+    wait("!!document.querySelector('a[href=\"#path/N1/doorbell\"]')")
+    assert '/oral/' in trial('#path/N1/doorbell','button[aria-label="听读 間"]')
+    wait("!!document.querySelector('a[aria-label=在词树里展开間]')")
+    js("document.querySelector('a[aria-label=在词树里展开間]').click()")
+    wait("!!document.querySelector('.seed-orb[aria-busy=false]')")
+    js("document.querySelector('.seed-orb').click()")
+    wait("document.querySelectorAll('.twig').length>=5 && document.querySelector('.twig-title h2')?.textContent==='間'")
+    if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
+    wait("document.querySelectorAll('.study-slip ruby:has(mark) rt')[1]?.textContent==='ま'")
+    assert '/oral/' in trial(None,'.study-slip .grove-sound')
     check = [
         ('#path/N1/words/parting','.word-sound button[aria-label="听例句"]'),
         ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
         ('#path/N1/futon','.duet-leaf .grove-sound'),
+        ('#path/N1/soundgap','.duet-leaf .grove-sound'),
         ('#scene/moon','.cue-player'),
     ]
     for route, selector in check:

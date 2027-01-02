@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { episodes } from '../src/grove/theatre/episodes.ts';
 import { sequels } from '../src/grove/theatre/sequels.ts';
 import { acts, nextStill, openingStill, sceneCount } from '../src/grove/theatre/stage.ts';
@@ -50,12 +50,14 @@ const steps = unique(points.map(r=>r[0]), 'lesson');
 assert.deepEqual(new Set(Object.keys(bridges)), steps);
 assert.deepEqual([...new Set(units.map(u=>u.level))],['N5','N4','N3','N2','N1']);
 const starters = new Set();
+const lessonWords = new Set();
 function checkPrimer(words, id) {
   assert(words.length > 0, id);
   unique(words.map(row=>row[0]), id);
   for (const [word,reading,meaning] of words) {
     assert(word && /^[ぁ-ゖー]+$/.test(reading) && meaning, id+': '+word);
     starters.add(reading);
+    lessonWords.add(word);
   }
 }
 for (const [id,goal,a,b,probe] of points) {
@@ -151,9 +153,15 @@ for (const d of duets) {
 }
 console.log('OK',duets.length,'readings in parallel, evidence choices and writing prompts');
 
+const locator = [...lessonWords].sort();
+if(process.argv.includes('--terms')) writeFileSync('src/data/studyTerms.json',JSON.stringify(locator)+'\n');
+assert.deepEqual(data('studyTerms'),locator,'refresh with node scripts/verify-grove.mjs --terms');
+console.log('OK',locator.length,'lesson headwords linked to the tree');
+if(process.argv.includes('--terms')) process.exit(0);
+
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom','sequel']) {
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom','sequel','seminar','counterpoint','advance']) {
   const waves = ['scene','sequel'].includes(name) ? data(name+'Waves') : null;
   const measured = new Set();
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
@@ -193,7 +201,7 @@ assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()
 console.log('OK',lex.size,'words,',steps.size,'comparisons,',passages.length,'readings,',episodes.length,'scenes');
 console.log('OK',new Set(tracks.values()).size,'distinct FLACs,',Math.round(framesTotal/24000),'seconds');
 
-const audioWords = {...data('speech'), ...data('primerSpeech'), ...data('briefingSpeech'), ...data('preludeSpeech')};
+const audioWords = {...data('speech'), ...data('primerSpeech'), ...data('briefingSpeech'), ...data('preludeSpeech'), ...data('advanceSpeech')};
 for (const file of readdirSync('src/data/extraSpeech')) Object.assign(audioWords, data('extraSpeech/'+file.slice(0,-5)));
 for (const term of starters) assert(audioWords[term], term);
 console.log('OK',starters.size,'distinct introductory readings');

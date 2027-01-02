@@ -1,0 +1,51 @@
+.tree-meta .ear-open {color:var(--accent-cool);padding-inline:11px}
+.tree-meta .ear-open:hover {color:var(--accent-primary)}
+.branch-ear {padding:20px 28px 0;line-height:1.75;overflow-wrap:anywhere}
+.branch-ear h3 {font:600 24px/1.55 var(--font-display);letter-spacing:.02em}
+.branch-ear p {color:var(--ink-secondary);font-size:14px;margin-top:8px}
+.branch-ear ul {list-style:none;padding:0;margin:18px 0 0;border-top:var(--line)}
+.branch-ear li {display:flex;scroll-margin-block:73px 92px;border-bottom:var(--line);border-inline-start:2px solid transparent}
+.branch-ear li.ear-active {background:color-mix(in srgb,var(--accent-secondary) 12%,transparent);border-inline-start-color:var(--accent-primary)}
+.branch-ear button svg {width:17px;height:17px;flex:none}
+.branch-ear .ear-load {animation:ear-spinner .9s linear infinite}
+@keyframes ear-spinner {to{transform:rotate(1turn)}}
+.branch-ear li button:first-child {flex:1;min-width:0;justify-content:flex-start;gap:17px;text-align:left;padding:13px 7px}
+.branch-ear li button+button {width:40px;color:var(--accent-cool)}
+.branch-ear li button>span {flex:1;font-size:14px;color:var(--ink-secondary)}
+.branch-ear li button>span>span {display:block}
+.branch-ear li b {color:var(--ink-primary);font:600 21px/1.45 var(--font-serif-jp)}
+.branch-ear li small {font-size:13px;margin-left:10px}
+.branch-ear li button>svg:first-child {color:var(--accent-primary)}
+.branch-ear li button:hover b {color:var(--accent-primary)}
+.branch-ear li button>span+svg {color:var(--accent-cool)}
+.branch-ear li button>span+svg[aria-label="重试"] {color:var(--accent-primary)}
+.branch-ear li .ear-role {margin-left:0;color:var(--ink-secondary);font-size:12px}
+.branch-ear li .grove-line {font-size:17px;color:var(--ink-primary);margin-top:7px}
+.branch-ear footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;padding:19px 0;position:sticky;bottom:0;background:var(--bg-elevated)}
+.branch-ear footer button {min-height:42px;font-size:14px;white-space:nowrap}
+.branch-ear .primary-action:disabled {opacity:.42;cursor:not-allowed}
+.ear-players,.ear-options {display:grid;gap:10px}
+.ear-players {grid-template-columns:1fr 1fr;margin:22px 0 26px}
+.ear-players button {border-block:var(--line);min-height:52px;font-size:15px;color:var(--accent-primary)}
+.ear-options button {font-size:16px;text-align:left;justify-content:space-between;padding:13px 17px;min-height:55px;border:var(--line);border-radius:var(--radius-card);line-height:1.7}
+.ear-players button:hover,.ear-options button:hover:not(:disabled) {background:var(--bg-canvas)}
+.ear-options button:disabled:not([data-tone=""]) {opacity:1;cursor:default}
+.ear-options button[data-tone=right] {border-color:var(--accent-cool);color:var(--accent-cool)}
+.ear-options button[data-tone=miss] {border-color:var(--accent-primary);color:var(--accent-primary)}
+.ear-options button[data-tone=other] {color:var(--ink-muted)}
+.ear-proof>p {margin-top:20px;color:var(--ink-primary)}
+.ear-proof ul {margin-top:9px}
+@media(max-width:600px) {
+  .branch-ear {padding:16px var(--gutter) 0}
+  .branch-ear li button:first-child {gap:13px;padding:11px 4px}
+  .branch-ear .primary-action {padding-inline:12px}
+  .branch-ear footer {padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+  .tree-desk:not(.opened) .ear-open {font-size:0;min-width:31px;padding-inline:5px}
+}
+@media(max-width:360px) {
+  .branch-ear footer button {font-size:13px}
+  .branch-ear .primary-action {padding-inline:8px}
+}
+@media(max-height:530px) {
+  .branch-ear footer {position:static}
+}

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronUp, ChevronsDownUp, CircleHelp, FolderOpen, Plus, RotateCw, Search as Glass, Shuffle, Sprout, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, ChevronsDownUp, CircleHelp, FolderOpen, Headphones, Plus, RotateCw, Search as Glass, Shuffle, Sprout, Trash2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { Dialog } from '../components/ui/Dialog';
 import { License, WordNotes } from '../components/japanese/WordNotes';
@@ -7,6 +7,7 @@ import { stopJapaneseSpeech } from '../lib/audio';
 import { normalize } from '../lib/lookup';
 import type { Branch, Grove, Seed } from '../types';
 import Canvas from './Canvas';
+import BranchEar from './BranchEar';
 import Crossing from './Crossing';
 import Footnotes from './Footnotes';
 import Ways from './Ways';
@@ -14,6 +15,7 @@ import { facetByWord } from './idioms';
 import { sketchIndex } from './sketches';
 import { coreMatches, draw, freeSeed, grammar, leafByWord, localShoots, matchesSeed, possible, related, search, syllables } from './garden';
 import { plain } from './text';
+import { hasLesson } from './studySeed';
 import { GroveNav, Listen, Ruby } from './common';
 import './tree.css';
 
@@ -121,6 +123,17 @@ function FindBranch({nodes,jump}:{nodes:Branch[];jump:(i:number)=>void}){
   </div>;
 }
 
+function WithLessons({word,connect}:{word:Seed;connect:(s:Seed,via:string)=>void}){
+  const [slip,set]=useState<typeof import('./StudySlip')>();
+  useEffect(()=>{
+    let live=true;
+    import('./StudySlip').then(m=>{if(live)set(m);},()=>{});
+    return ()=>{live=false;};
+  },[]);
+  const Card=slip?.default;
+  return Card?<Card word={word} connect={connect}/>:null;
+}
+
 function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
   nodes:Branch[];focus:number;close:()=>void;grow:(via?:string)=>void;change:(i:number)=>void;
   again:()=>void;fold?:()=>void;connect:(seed:Seed,via:string,origin?:string)=>void;busy:boolean;
@@ -139,8 +152,17 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
   const line=leaf?.[4]??concept?.example[2]??context?.line[2];
   const zh=leaf?.[5]??concept?.example[3]??context?.line[3];
   const oldCard='tree:'+n.key+':'+n.reading;
-  const card=dictionary&&!profile.savedWords[oldCard]?'dict-'+n.key.slice(2):oldCard;
-  const saved=Object.hasOwn(profile.savedWords,card);
+  const card=n.key.startsWith('u:')?'primer-'+n.word+'-'+n.reading:
+    dictionary&&!profile.savedWords[oldCard]?'dict-'+n.key.slice(2):oldCard;
+  const saved=Object.hasOwn(profile.fsrsCards,card);
+  async function rememberWord(){
+    const quote=n.key.startsWith('u:')?await import('./studySlips')
+      .then(m=>m.studySlips(n).find(s=>s.entry.key===n.key)?.line,()=>undefined):undefined;
+    enqueueCardToFSRS(card,{
+      word:n.word,reading:n.reading||n.word,meaning:concept?.example[1]??n.meaning,
+      level:n.level,example:plain(quote?.[0]??line??''),translation:quote?.[1]??zh??'',
+    });
+  }
   const route:number[]=[];
   for(let i=focus;i>=0;i=nodes[i].parent)route.unshift(i);
   return <aside className={'tree-detail'+(tall?' taller':'')} aria-label="枝上笔记">
@@ -172,6 +194,7 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
         {facet && <a className="grove-link" href={'#scene/facets/'+facet.id}>一字多面 · {facet.title}<ArrowRight/></a>}
         <Crossing word={n.word} point={concept?.point[0]}/>
         {!isSound && !concept && !custom && <>
+          {hasLesson(n.word)&&<WithLessons word={n} connect={connect}/>}
           <Ways word={n} connect={connect}/>
           <Footnotes word={n} connect={connect}/>
         </>}
@@ -185,10 +208,7 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
         {route.length>1 && <nav className="twig-trail" aria-label="探索路径">{route.map(i=>
           <button disabled={i===focus} onClick={()=>change(i)} key={i} lang="ja">{nodes[i].word}</button>)}</nav>}
         <div className="twig-actions">
-          {!isSound && !custom && <button disabled={saved} onClick={()=>enqueueCardToFSRS(card,{
-            word:n.word,reading:n.reading||n.word,meaning:concept?.example[1]??n.meaning,
-            level:n.level,example:plain(line??''),translation:zh??'',
-          })}>{saved?<Check/>:<Plus/>}{saved?'已加入复习':'加入复习'}</button>}
+          {!isSound && !custom && <button disabled={saved} onClick={rememberWord}>{saved?<Check/>:<Plus/>}{saved?'已加入复习':'加入复习'}</button>}
           <button onClick={again}><Sprout/>以此另种</button>
           {n.offset && <span>已手动移位</span>}
         </div>
@@ -214,7 +234,7 @@ export default function Tree({route}:{route:string[]}){
   const [resolving,pending]=useState(()=>Boolean(initial && (definition || !coreMatches(initial).some(s=>matchesSeed(s,initial)))));
   const [attempt,retry]=useState(0);
   const [offset,shift]=useState(1);
-  const [dialog,panel]=useState<'seeds'|'help'|'trees'|'find'>();
+  const [dialog,panel]=useState<'seeds'|'help'|'trees'|'find'|'ear'>();
   const [confirm,request]=useState('');
   const [message,notify]=useState('');
   const [detail,show]=useState(true);
@@ -271,7 +291,7 @@ export default function Tree({route}:{route:string[]}){
       const nearby=localShoots(here).filter(s=>!via||s.via===via);
       const known=possible(nearby,current,k);
       const enough=known.filter(s=>s.via!=='同一行').length>=count;
-      const preferLocal=via || here.key.startsWith('p:') || enough && !current.some(n=>n.parent===k);
+      const preferLocal=via || here.key.startsWith('p:') || !here.key.startsWith('u:') && enough && !current.some(n=>n.parent===k);
       let adds=preferLocal?draw(known,current,k,last,count):[];
       if(!via && (adds.length<count || last && adds.every(t=>last.some(n=>n.parent===0&&n.key===t.key)))){
         const pool=await related(here,task.signal);
@@ -364,6 +384,9 @@ export default function Tree({route}:{route:string[]}){
       <div className="tree-meta">
         <button onClick={()=>inspect(0)}><span lang="ja">{nodes[0].word}</span>　{nodes.length} 个节点</button>
         <button aria-label="在树中查找" title="在树中查找" onClick={()=>panel('find')}><Glass size={15}/></button>
+        {nodes.length>1&&<button className="ear-open" aria-label="沿枝听辨" title="沿枝听辨" onClick={()=>{
+          stopJapaneseSpeech();panel('ear');
+        }}><Headphones size={15}/>听辨</button>}
         {nodes.some(n=>n.offset) && <button onClick={()=>{
           cancel();edit({nodes:nodes.map(n=>({...n,offset:undefined})),focus});
         }}><RotateCw size={13}/>整理</button>}
@@ -376,8 +399,8 @@ export default function Tree({route}:{route:string[]}){
     {!resolving && (busy>=0 || message) && <div className="twig-message" role="status">
       {busy>=0?'正在找线索…':message}{message && <button onClick={()=>notify('')} aria-label="知道了"><X size={15}/></button>}
     </div>}
-    {dialog && <Dialog title={dialog==='help'?'词树怎么玩':dialog==='trees'?'我的词树':dialog==='find'?'在树中查找':'另种一棵'} close={()=>panel(undefined)} className="grove-dialog">
-      {dialog==='find'?<FindBranch nodes={nodes} jump={jump}/>:dialog==='help'?<div className="seed-help">
+    {dialog && <Dialog title={dialog==='ear'?'沿枝听辨':dialog==='help'?'词树怎么玩':dialog==='trees'?'我的词树':dialog==='find'?'在树中查找':'另种一棵'} close={()=>panel(undefined)} className="grove-dialog">
+      {dialog==='ear'?<BranchEar nodes={nodes} focus={focus} jump={jump}/>:dialog==='find'?<FindBranch nodes={nodes} jump={jump}/>:dialog==='help'?<div className="seed-help">
         <p><b>从一个音、一句话里的词或句型开始。</b>试试「き」「月」「わけではない」。也可以输入片假名、罗马音或中文释义来检索。</p>
         <p>词典里没有的日语短句，也能按原文种下。遇到「原文」标签，先试着从里面认字或认假名，这一项没有自动猜出的读音和释义。</p>
         <p>点一片叶，长出几种有来由的联系。再点它，会优先长出没见过的分枝。想细看一个方向，可在释义里选一条线索，或点「再长一枝」。可以随时收枝、撤回，或拿这片叶另种一棵。</p>

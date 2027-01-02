@@ -6,6 +6,7 @@ import { units } from './course';
 import { sketchIndex } from './sketches';
 import { strands, bridges } from './ties';
 import { evidence } from './evidence';
+import { hasLesson, studySeed } from './studySeed';
 import { ideas, markSense, routes } from './relations';
 
 const leaves=[...originals,...idioms];
@@ -109,6 +110,11 @@ export async function search(input:string,signal:AbortSignal,definition?:string)
   const q=query(input);
   if (!q) return [];
   const local=coreMatches(input);
+  if(definition?.startsWith('u:')){
+    const {fromLesson}=await import('./studySlips');
+    const item=fromLesson(input,definition);
+    return item?[item]:[];
+  }
   if(definition){
     const entries=await lookUp(input,false,signal);
     const selected=entries.find(([id])=>id===definition);
@@ -148,10 +154,15 @@ for(const [via,line] of strands) {
   const group=line.split(' ').map(w=>words.get(w)!);
   for(const a of group)for(const b of group)tie(a,b,via);
 }
-for(const {unit,point:[id]} of points) {
+for(const {unit,point:[id,,,,probe]} of points) {
   const left=formsByKey.get('p:'+id+':0')!, right=formsByKey.get('p:'+id+':1')!;
   for(const form of [left,right]) {
     tie(form,form===left?right:left,'容易混淆',36);
+    for(const row of probe[4]) {
+      const term=studySeed(id,unit.level,row);
+      tie(form,term,'同课词',5);
+      tie(term,form,'本课句型',13);
+    }
     for(const word of bridges[id].split(' ')) {
       const leaf=words.get(word)!;
       tie(form,leaf,'放进语境',10);
@@ -179,6 +190,12 @@ function rootOf(s:Seed){
 }
 export function localShoots(from:Seed) {
   const candidates=[...links.get(from.key)??[]];
+  if(from.key.startsWith('u:')){
+    const known=words.get(from.word);
+    if(known && normalize(known.reading)===normalize(from.reading)){
+      candidates.push(...links.get(known.key)??[]);
+    }
+  }
   if(from.key.startsWith('k:') || from.key.startsWith('p:'))return candidates;
   const yomi=rootOf(from);
   const sounds=mora(yomi);
@@ -266,7 +283,17 @@ export async function related(from:Seed,signal:AbortSignal) {
       const group=await table<Record<string,Character>>('chars-'+ch.codePointAt(0)!%128);
       for(const d of group[ch]?.[5]??[])add(glossary(d),'同字 · '+ch,d[4]?2.3:.9);
     });
-    const all=await Promise.allSettled([vocabulary(),...characters,...(isKana?[]:[dictionary(),contexts(),neighbors()])]);
+    const school=async()=>{
+      if(!hasLesson(written))return;
+      const {studySlips,otherWords}=await import('./studySlips');
+      if(signal.aborted)return;
+      const cards=studySlips(from);
+      const card=from.key.startsWith('u:')?cards[0]:cards[Math.floor(Math.random()*cards.length)];
+      if(!card)return;
+      const others=otherWords(card);
+      for(const term of others)add(term,'同课 · '+card.source.name,36/others.length);
+    };
+    const all=await Promise.allSettled([vocabulary(),...characters,...(isKana?[]:[dictionary(),contexts(),neighbors(),school()])]);
     if(signal.aborted)return [];
     if(all[0].status==='fulfilled'){
       const matches:Record<string,Seed[]>={};
@@ -335,7 +362,9 @@ export function draw(pool:Shoot[],nodes:Branch[],parent:number,previous:Branch[]
   }).sort((a,b)=>a.rank-b.rank);
   const picked:typeof tickets=[];
   const anchor=tickets.find(t=>t.via==='容易混淆'||t.via==='自他对照')??tickets.find(t=>t.seed.key.startsWith('w:'));
-  if(anchor)picked.push(anchor);
+  const companion=nodes[parent].key.startsWith('u:')&&tickets.find(t=>t.via.startsWith('同课 · '));
+  if(companion&&!seenLabels.has(companion.via))picked.push(companion);
+  if(anchor&&anchor!==companion&&picked.length<count)picked.push(anchor);
   for(const item of tickets)if(picked.length<count && !picked.some(n=>n.via===item.via)){
     picked.push(item);
     if(picked.length===count)break;

@@ -93,6 +93,8 @@ python whole.py a --approve reference/approved-a
 
 原卷已经上线时，可在 `--bind n` 后加 `--retakes reference/diff-n.json`（补录 ID 的 JSON 数组）。此时仅追加替换片段，旧版页面仍能按旧地址播放；必须保留原版 `reference/index-n.json` 和已发布的数据块。按上面的 `--index` 重建所有已完成卷的索引。
 
+中文辨析例句另有一道核听。制作目录中 `python diction.py willow --plan xrnmakt` 从分卷挑出可能把「働く」「話す」的「は」当助词读、或原音与读稿出入大的片段。把 `reference/willow-head.json`、`reference/willow-clear.json` 分别交给 `speak.py` 录到 `willowhead`、`willowclear`，仍用基米参考音色。对两个目录跑 `listen.py --dictionary reference/items.json --speaker` 后用 `python diction.py willow --compare` 生成 `reference/willow-report.json`。这一步只提出候选，不覆盖已有版本。听完再按 `whole.py --approve` 的约定收录，不能把都读作「は」的音节机械地换成「わ」。
+
 ## 正文全本朗读
 
 `recite.py` 在制作用环境里另用 `pyopenjtalk-plus==0.4.1.post11`。原文及注音以读者正在看的版本为准。讲解与朗读分开，例：底本把《ごん狐》末尾「前」标作「まい」，不把它自动改成日常会话的「まえ」。两处难读的停顿另录过较轻的版本；`opener/night` 和 `opener/village` 是同一音色第一遍录出的日文参考。原书选本、整理者和出处见各书的「版本与出处」。
@@ -119,7 +121,7 @@ python recital.py --root ../.. --volume first --takes fox-takes gon
 
 ## 词树、进阶听读与情境接话
 
-台本从界面使用的同一份带注音文本生成。在制作目录执行 `python studio.py scene --root ../..`，第二幕用 `sequel`（每条分支包含新开场、两组回应和回话）。语法、例词、短篇分别使用 `path`、`leaves`、`sketch`，惯用语用 `idiom`，双文对读用 `duet`，考前示范用 `exam`。`primer`、`briefing`、`prelude` 补先修词，跨课复用相同的读音。查生成的助词提示，再用与正文相同的引导音、识别与选版流程。词头和例句、提问和回答分别录制。指向同一行的两种情境故意使用同一次表演。确认后运行 `python studio.py scene --root ../.. --take 批次名`，选版表为 `scripts/批次名-takes.json`，个别人工选择在 `scripts/approved-scene.json`。发布成品存放在 `public/oral`，音量图从最终 FLAC 取样。
+台本从界面使用的同一份带注音文本生成。在制作目录执行 `python studio.py scene --root ../..`，第二幕用 `sequel`（每条分支包含新开场、两组回应和回话）。语法、例词、短篇分别使用 `path`、`leaves`、`sketch`，惯用语用 `idiom`，双文对读用 `duet`，考前示范用 `exam`。`primer`、`briefing`、`prelude` 补先修词，跨课复用相同的读音。进阶增订分三个台本：`seminar` 是 N2、N1 的辨析与随堂练习，`counterpoint` 是整篇听读和双文对读，`advance` 是这批新课的先修词。可以先依次生成台本，再用 `python narrate.py cedar seminar counterpoint advance --polish` 批录、选版。遇到同字异读（如「あの短い間」）请按原稿的注音核听，不能用识别器的一轮分数代替。查生成的助词提示，再用与正文相同的引导音、识别与选版流程。词头和例句、提问和回答分别录制。指向同一行的两种情境故意使用同一次表演。确认后运行 `python studio.py scene --root ../.. --take 批次名`，选版表为 `scripts/批次名-takes.json`，个别人工选择在 `scripts/approved-scene.json`。发布成品存放在 `public/oral`，音量图从最终 FLAC 取样。
 
 每次新增全书后，在工程根运行 `python scripts/weave.py`（制作时使用 SudachiPy 0.7.0 和 sudachidict_core 20261015）。脚本把原页、分句号和可以连线的词头写进 `public/weave`；配合 `src/data/weave.json` 同步提交。普通构建不依赖分词器、模型或私人录音。
 

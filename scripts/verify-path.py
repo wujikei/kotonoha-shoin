@@ -10,7 +10,9 @@ from playwright.sync_api import expect, sync_playwright
 
 url = os.getenv("KOTO_URL", "http://127.0.0.1:4173/")
 all_lessons = os.getenv("KOTO_COMPLETE") == "1"
-tracks = json.loads(Path("src/data/pathSpeech.json").read_bytes())
+tracks = {}
+for name in ["path", "seminar", "counterpoint"]:
+    tracks.update(json.loads(Path(f"src/data/{name}Speech.json").read_bytes()))
 units, readings = json.loads(subprocess.check_output([
     "node", "--input-type=module", "-e",
     """import {units} from './src/grove/course.ts';import {passages} from './src/grove/passages.ts';
@@ -40,10 +42,17 @@ def trace(key, answer):
     }""", arg=[key, answer])
 
 
-def rail(level):
+def rail(level, chapter=None):
     page.goto(url + "#path/" + level, wait_until="domcontentloaded", timeout=60000)
     page.locator(".trail-hero").wait_for()
     expect(page.locator(".trail-levels a")).to_have_count(5)
+    if chapter and level in ("N1", "N2"):
+        selector = page.locator(".syllabus-compact select")
+        if selector.is_visible():
+            selector.select_option(value=chapter["points"][0][0])
+        else:
+            page.locator(".syllabus-index button", has_text=chapter["title"]).click()
+        expect(page.locator(".trail-list h2")).to_have_text(chapter["title"])
     fits()
 
 
@@ -70,7 +79,7 @@ with sync_playwright() as pw:
         prefix = "#path/" + level + "/"
         for item, title, a, b, probe in unit["points"] if all_lessons else unit["points"][:1]:
             page.set_viewport_size({"width": [320, 390, 768, 1365][pairs % 4], "height": 810})
-            rail(level)
+            rail(level,unit)
             page.locator(f'a.trail-step[href="{prefix}{item}"]').click()
             expect(page.locator(".trail-lesson h1")).to_have_text(title)
             preview = page.locator(".prep-preview .prep-terms button")
@@ -105,7 +114,7 @@ with sync_playwright() as pw:
             pairs += 1
             fits()
         reading = next(r for r in readings if r["after"] == unit["points"][-1][0])
-        rail(level)
+        rail(level,unit)
         page.locator(f'a.trail-step[href="{prefix}{reading["id"]}"]').click()
         expect(page.locator(".trail-lesson h1")).to_have_text(reading["title"])
         terms = page.locator(".prep-note .prep-terms button")

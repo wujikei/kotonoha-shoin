@@ -4,6 +4,7 @@ import tracks from '../data/speech.json';
 import primers from '../data/primerSpeech.json';
 import examTerms from '../data/briefingSpeech.json';
 import duetTerms from '../data/preludeSpeech.json';
+import advancedTerms from '../data/advanceSpeech.json';
 import { dictionaryClip } from './wordAudio';
 
 let audioCtx: AudioContext | null = null;
@@ -111,7 +112,7 @@ export function getJapaneseVoices(): SpeechSynthesisVoice[] {
   return voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
 }
 
-const starters: Record<string, string> = { ...primers, ...examTerms, ...duetTerms };
+const starters: Record<string, string> = { ...primers, ...examTerms, ...duetTerms, ...advancedTerms };
 
 export function localSpeech(text: string) {
   if (Object.hasOwn(starters, text)) return '/oral/' + starters[text] + '.flac';

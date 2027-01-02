@@ -54,7 +54,7 @@ function Contents({level,groups}:{level:JLPTLevel;groups:WordLesson[]}){
         <figcaption><span lang="ja">{picture.name}</span>　{picture.artist} · {picture.date}</figcaption>
       </figure>
     </header>
-    <div className="word-filter" ref={section}>
+    <div className="word-filter trail-filters" ref={section}>
       <div>{bands.map((label,i)=><button key={label} aria-pressed={filter===i}
         onClick={()=>{select(i);turn(1);}}>{label}{i===2&&errors>0?' '+errors:''}</button>)}</div>
       <SearchField query={query} change={q=>{search(q);turn(1);}} placeholder="查日语、读音或中文"/>

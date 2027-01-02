@@ -60,18 +60,18 @@ def excerpt(word, reading, book):
     choices = [r for r in refs[word]["b"] if r[0] == reading]
     i, record = next((i, r) for i, r in enumerate(choices) if r[1] == book)
     _, _, p, cue, line, target, _ = record
-    page.locator(".tree-slip summary").click()
+    page.locator(".book-slip summary").click()
     w = page.locator(".witness")
     w.wait_for()
     if len(choices)>3:
         picker = page.get_by_role("combobox", name="选择原文出处")
         expect(picker.locator("option")).to_have_count(len(choices))
         picker.select_option(str((i-1) % len(choices)))
-        page.locator(".tree-source").first.locator(".next-example").click()
+        page.locator(".book-slip .tree-source").first.locator(".next-example").click()
         expect(picker).to_have_value(str(i))
     else:
         for _ in range(i):
-            page.locator(".tree-source").first.locator(".next-example").click()
+            page.locator(".book-slip .tree-source").first.locator(".next-example").click()
     expect(w.locator("mark").first).to_contain_text(target[0])
     clean = w.locator(".grove-line").evaluate("""e=>{
         const t=e.cloneNode(true); t.querySelectorAll('rt').forEach(x=>x.remove()); return t.textContent;
@@ -125,9 +125,9 @@ def excerpt(word, reading, book):
     page.get_by_role("link", name="回到词树").click()
     grow(word)
     if page.viewport_size["width"] > 1000:
-        page.locator(".tree-slip summary").click()
+        page.locator(".book-slip summary").click()
         for _ in range(i):
-            page.locator(".tree-source").first.locator(".next-example").click()
+            page.locator(".book-slip .tree-source").first.locator(".next-example").click()
 
 
 with sync_playwright() as pw:
@@ -225,7 +225,7 @@ with sync_playwright() as pw:
     grow("秋空")
     assert saved(5)[0]["nodes"][0]["key"] == "d:2571380"
     plant("閉める")
-    page.locator(".tree-slip summary").click()
+    page.locator(".book-slip summary").click()
     page.locator(".slip-links button").filter(has_text="閉まる").first.click()
     grow("閉まる", None)
     phrase = "雨の夜に猫と月を見に行こう"

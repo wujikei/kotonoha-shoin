@@ -1,3 +1,5 @@
+import { studyN2 } from './studyN2.ts';
+import { studyN1 } from './studyN1.ts';
 import type { JLPTLevel } from '../types';
 
 export type Example = [form:string, guide:string, line:string, meaning:string];
@@ -257,6 +259,7 @@ export const units:Unit[] = [
           [['心配する','しんぱいする','担心'],['何度も','なんども','许多次'],['電話する','でんわする','打电话']]]],
     ],
   },
+  ...studyN2,
   {
     level:'N1', title:'断言与保留', aim:'把听到的事实、说话人的判断和保留的余地分开。',
     points:[
@@ -377,4 +380,5 @@ export const units:Unit[] = [
           [['故郷','ふるさと','故乡'],['愛する','あいする','爱'],['人','ひと','人']]]],
     ],
   },
+  ...studyN1,
 ];

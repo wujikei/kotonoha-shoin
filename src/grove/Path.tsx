@@ -1,14 +1,15 @@
 import { lazy, Suspense, useState } from 'react';
 import dictionary from '../data/lexicon.json';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Eye, EyeOff, Headphones, RotateCcw, Sprout, Square, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, EyeOff, Headphones, RotateCcw, Sprout, Square, Volume2 } from 'lucide-react';
 import { levels, type JLPTLevel, type StudyProfile } from '../types';
 import { gallery, plateURL } from '../data/gallery';
 import { groveRecording } from './speech';
 import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
-import { units, type Point } from './course';
-import { passages, type Passage } from './passages';
-import { duets } from './duets';
+import type { Point } from './course';
+import type { Passage } from './passages';
+import { outline, sequence } from './courseIndex';
+import Syllabus from './Syllabus';
 import { studyLinks } from './studyLinks';
 import { Annotation, Preview } from './Primers';
 import { GroveNav, Listen, Ruby } from './common';
@@ -27,25 +28,21 @@ const themes:Record<JLPTLevel,[string,string,number]> = {
   N1:['没有明说的那一半','在短评、投书与散文中，沿着语气和视角追溯依据，分辨事实与解读。',111652],
 };
 const routeOf=(level:JLPTLevel,id='')=>'#path/'+level+(id?'/'+id:'');
-const sequence=units.flatMap(u=>[...u.points.map(p=>({level:u.level,id:p[0],name:p[1],key:'path-'+p[0]})),
-  ...passages.filter(p=>p.after===u.points.at(-1)![0]).flatMap(p=>[p,...duets.filter(d=>d.after===p.id)])
-    .map(p=>({level:u.level,id:p.id,name:p.title,key:'read-'+p.id}))]);
 const found=(logs:StudyProfile['traces'])=>sequence.filter(s=>logs[s.key]).sort((a,b)=>logs[b.key].at-logs[a.key].at)[0];
 
-function Road({level}:{level:JLPTLevel}){
+function Road({level,backTo}:{level:JLPTLevel;backTo?:string}){
   const {profile:{traces}}=useStudy();
   const [heading,aim,art]=themes[level];
   const picture=gallery.find(g=>g.id===art)!;
-  const list=units.filter(u=>u.level===level);
+  const list=outline.filter(u=>u.level===level);
   const rail=sequence.filter(row=>row.level===level);
   const terms=Object.keys(traces).filter(k=>k.startsWith('term-'+level.toLowerCase()+'-'));
   const right=rail.filter(s=>traces[s.key]?.answer===1);
   const wrong=rail.filter(s=>traces[s.key]?.answer===-1);
   const [review,filter]=useState(false);
   const resume=rail.find(s=>traces[s.key] && !traces[s.key].answer)??rail.find(s=>!traces[s.key])??wrong[0];
-  const chapters=list.flatMap(u=>u.points).length;
-  const comparisons=duets.filter(d=>rail.some(r=>r.id===d.id)).length;
-  const home=routeOf(level);
+  const chapters=rail.filter(s=>s.kind==='contrast').length;
+  const comparisons=rail.filter(s=>s.kind==='duet').length;
   return <div className="trail-rail">
     <nav className="trail-levels" aria-label="研习级别">{levels.map(label=>{
       const subset=sequence.filter(s=>s.level===label);
@@ -74,44 +71,13 @@ function Road({level}:{level:JLPTLevel}){
         <figcaption><span lang="ja">{picture.name}</span>　{picture.artist} · {picture.date}</figcaption>
       </figure>
     </header>
-    <div className="trail-list">
-      {list.map(unit=>{
-        const reading=passages.find(p=>p.after===unit.points.at(-1)![0])!;
-        const rows=unit.points.filter(([id])=>!review || traces['path-'+id]?.answer===-1);
-        const showReading=!review || traces['read-'+reading.id]?.answer===-1;
-        const pair=duets.find(d=>d.after===reading.id && (!review || traces['read-'+d.id]?.answer===-1));
-        if(!showReading && !rows.length && !pair)return null;
-        return <section key={unit.title}>
-          <div><h2>{unit.title}</h2><p>{unit.aim}</p></div>
-          <div>
-            {rows.map(([id,name,a,b])=><a key={id} className="trail-step" href={home+'/'+id}>
-              <span><b lang="ja">{a[0]}</b><i>／</i><b lang="ja">{b[0]}</b></span>
-              <small>{name}</small><Status id={'path-'+id}/>
-            </a>)}
-            {showReading && <a className="trail-step trail-read" href={home+'/'+reading.id}>
-              <span><Headphones/>{reading.title}</span><small>{reading.genre} · 两道题</small><Status id={'read-'+reading.id}/>
-            </a>}
-            {pair && <a className="trail-step trail-read" href={home+'/'+pair.id}>
-              <span><BookOpen/>{pair.title}</span><small>双文对读 · {traces['read-'+pair.id]?.draft?.trim()?'回看手记':'举证与写作'}</small>
-              <Status id={'read-'+pair.id}/>
-            </a>}
-          </div>
-        </section>;
-      })}
-    </div>
+    <Syllabus list={list} resume={resume} review={review} backTo={backTo}/>
     <div className="trail-ref">
       <p>分级为书院编排，方便循序研习，不是官方语法清单。例句、短文与练习均为原创。</p>
       <a href="https://www.jlpt.jp/about/levelsummary.html" target="_blank" rel="noreferrer">日本語能力試験 · 认定目安 ↗</a>
       <a className="grove-link" href={'#jlpt/'+level}>{level} 分级练习<ArrowRight/></a>
     </div>
   </div>;
-}
-
-function Status({id}:{id:string}){
-  const {profile:{traces}}=useStudy();
-  const value=traces[id];
-  return value?.answer===1?<Check className="trail-done" aria-label="已答对"/>:
-    value?.answer===-1?<RotateCcw aria-label="待复习"/>:value?.seen?<BookOpen aria-label="读过"/>:<ChevronRight/>;
 }
 
 function revealNext(selector:string){
@@ -179,7 +145,7 @@ function Pair({point:[id,name,a,b,test]}:{point:Point}){
       </div>
     </article>)}</div>
     <div className="trail-bench">
-      <Preview words={preview}/>
+      <Preview words={preview} id={id}/>
       {!trial?<button className="primary-action" onClick={start}>
         <Headphones/>准备好了，听一句新的</button>:
         <section className="trail-probe" aria-label="换句试试">
@@ -279,11 +245,11 @@ export default function Path({route}:{route:string[]}){
   const {profile:{traces}}=useStudy();
   const latest=found(traces);
   const level=levels.find(l=>l===route[0]?.toUpperCase())??latest?.level??'N2';
-  const unit=units.find(u=>u.level===level && u.points.some(p=>p[0]===route[1]));
-  const point=unit?.points.find(p=>p[0]===route[1]);
-  const page=passages.find(p=>p.id===route[1] && sequence.some(s=>s.level===level && s.id===p.id));
   const index=sequence.findIndex(s=>s.id===route[1] && s.level===level);
-  const pair=index<0?undefined:duets.find(d=>d.id===route[1]);
+  const step=sequence[index];
+  const point=step?.kind==='contrast'?step.point:undefined;
+  const page=step?.kind==='reading'?step.reading:undefined;
+  const pair=step?.kind==='duet'?step.pair:undefined;
   const [version,retry]=useState(0);
   const back=sequence[index-1];
   return <div className="grove trail">
@@ -294,8 +260,8 @@ export default function Path({route}:{route:string[]}){
       <Words level={level} slug={route[2]} selected={route[3]}/>
     </Suspense>:point || page || pair?<div className="trail-lesson">
       <nav className="trail-chapter">
-        <a href={routeOf(level)}><ArrowLeft size={16}/>{level} 目录</a>
-        <span>{unit?.title??(pair?'进阶写作':'综合听读')}</span>
+        <a href={routeOf(level,'unit/'+step.chapter)}><ArrowLeft size={16}/>{level} 目录</a>
+        <span>{step.title}</span>
         {back && <a href={routeOf(back.level,back.id)}>上一节</a>}
       </nav>
       {point?<Pair point={point}/>:page?<Reading page={page}/>:pair&&
@@ -306,6 +272,6 @@ export default function Path({route}:{route:string[]}){
               requestAnimationFrame(()=>document.querySelector('.duet-toolbar')?.scrollIntoView({block:'start'}));
             }}/>}/>
         </Suspense>}
-    </div>:<Road level={level}/>}
+    </div>:<Road level={level} backTo={route[1]==='unit'?route[2]:undefined}/>}
   </div>;
 }

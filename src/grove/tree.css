@@ -416,3 +416,13 @@
   .tree-detail:not(.taller) .twig-scroll {max-height:none}
   .tree-detail:not(.taller) .twig-meaning {white-space:normal}
 }
+.study-slip .study-source {display:flex;justify-content:space-between;min-height:36px;line-height:1.5;font:600 17px/1.55 var(--font-display)}
+.study-slip .study-source svg {flex:none}
+.study-slip .twig-quote {margin:12px 0;padding:9px 0 8px;border:0}
+.study-slip .study-topic {display:flex;gap:7px;align-items:center;justify-content:space-between;margin-top:8px}
+.study-slip .study-topic button {gap:6px;min-height:32px;font-size:12px}
+.study-slip .study-topic button:hover {color:var(--accent-primary)}
+.study-slip mark {color:var(--accent-primary);background:none}
+.study-slip .slip-links {gap:3px 11px}
+.study-slip .slip-links button {column-gap:4px}
+.study-slip .slip-links small:empty {display:none}

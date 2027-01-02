@@ -8,11 +8,33 @@ import { facets, idioms } from '../src/grove/idioms.ts';
 import { leaves } from '../src/grove/leaves.ts';
 import { units } from '../src/grove/course.ts';
 import { passages } from '../src/grove/passages.ts';
+import { essaysN2 } from '../src/grove/essaysN2.ts';
+import { essaysN1 } from '../src/grove/essaysN1.ts';
+import { pairsN2 } from '../src/grove/pairsN2.ts';
+import { pairsN1 } from '../src/grove/pairsN1.ts';
+import { studyN2 } from '../src/grove/studyN2.ts';
+import { studyN1 } from '../src/grove/studyN1.ts';
 
-const course = units.flatMap(unit => unit.points.flatMap(([id,,a,b,test]) => [
+const seminar = [...studyN2,...studyN1];
+const essays = [...essaysN2,...essaysN1];
+const pairs = [...pairsN2,...pairsN1];
+const original = units.filter(u=>!seminar.includes(u));
+const stories = passages.filter(p=>!essays.includes(p));
+const parallels = duets.filter(d=>!pairs.includes(d));
+
+const courses = group => group.flatMap(unit => unit.points.flatMap(([id,,a,b,test]) => [
   [id+'-left',a[2]],[id+'-right',b[2]],[id+'-test',test[0]],
 ]));
-const reading = passages.flatMap(p => p.lines.map(([line], i) => [p.id+'-'+i,line]));
+const reading = group => group.flatMap(p => p.lines.map(([line], i) => [p.id+'-'+i,line]));
+const comparisons = group => group.flatMap(e=>[
+  ...e.sides.flatMap((side,n)=>side.lines.map(([jp],i)=>[e.id+'-'+n+'-'+i,jp])),
+  ...e.options.map(([jp],i)=>[e.id+'-option-'+i,jp]),
+  [e.id+'-model',e.model[0]],
+]);
+const vocabulary = (group,texts) => [
+  ...group.flatMap(unit=>unit.points.flatMap(p=>p[4][4])), ...texts.flatMap(p=>p.vocab),
+];
+
 function primers(section) {
   const recorded = new Set();
   for (const file of ['speech',...readdirSync('src/data/extraSpeech').map(name=>'extraSpeech/'+name.slice(0,-5))]) {
@@ -20,9 +42,10 @@ function primers(section) {
     for (const kana of Object.keys(index)) recorded.add(kana);
   }
   const lessons = {
-    primer: [...units.flatMap(unit=>unit.points.flatMap(p=>p[4][4])), ...passages.flatMap(p=>p.vocab)],
+    primer: vocabulary(original,stories),
     briefing: Object.values(examLessons).flatMap(item=>item.words),
-    prelude: duets.flatMap(item=>item.words),
+    prelude: parallels.flatMap(item=>item.words),
+    advance: [...vocabulary(seminar,essays), ...pairs.flatMap(item=>item.words)],
   };
   for (const [name,rows] of Object.entries(lessons)) {
     if (name===section) break;
@@ -51,11 +74,9 @@ const sets = {
   idiom: [...entries(idioms),...facets.map(f=>[f.id+'-reply',f.turn[1]])],
   briefing: process.argv[2]==='briefing' ? primers('briefing') : [],
   prelude: process.argv[2]==='prelude' ? primers('prelude') : [],
-  duet: duets.flatMap(e=>[
-    ...e.sides.flatMap((side,n)=>side.lines.map(([jp],i)=>[e.id+'-'+n+'-'+i,jp])),
-    ...e.options.map(([jp],i)=>[e.id+'-option-'+i,jp]),
-    [e.id+'-model',e.model[0]],
-  ]),
+  duet: comparisons(parallels),
+  counterpoint: [...reading(essays),...comparisons(pairs)],
+  advance: process.argv[2]==='advance' ? primers('advance') : [],
   exam: Object.entries(examLessons).flatMap(([id,item])=>[
     [id+'-sample',item.sample],
     ...(item.solution ? [[id+'-answer',item.solution]] : []),
@@ -65,7 +86,8 @@ const sets = {
     [e.id+'-cue',e.cue[0]],
     ...e.replies.flatMap(([[you],[other]],i)=>[[e.id+'-'+i+'-you',you],[e.id+'-'+i+'-other',other]]),
   ]),
-  path: [...course,...reading],
+  path: [...courses(original),...reading(stories)],
+  seminar: courses(seminar),
   sketch: sketches.flatMap(s=>s.lines.map(([id,,example])=>[s.id+'-'+id,example])),
   leaves: entries(leaves),
 };

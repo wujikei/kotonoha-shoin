@@ -1,3 +1,5 @@
+import { pairsN2 } from './pairsN2.ts';
+import { pairsN1 } from './pairsN1.ts';
 import type { Primer } from './course';
 
 type Annotated = [jp:string,zh:string,why:string];
@@ -193,6 +195,7 @@ export const duets:Duet[] = [
     pen:'再给摄影师补一句，明确不需要她重发照片。用「こちら」把原因说在前面。',
     model:['お写真[しゃしん]はこちらにございますので、再度[さいど]お送[おく]りいただく必要[ひつよう]はありません。','照片我们这里有，不需要您再发了。'],
   },
+  ...pairsN2,
   {
     id:'applause', level:'N1', after:'hall', title:'没有举起的手',
     lead:'旧剧场的存废听证会散场，一方写社论，一方校对会议记录。找出他们分别对什么有把握。文章里的数字只属于这一次虚构的会议。',
@@ -391,4 +394,5 @@ export const duets:Duet[] = [
     pen:'把镜头停在两只手上。写一句不出现「母」「悲しい」的结尾，用「かのように」或「ともなく」留一点余白。',
     model:['どちらからともなく手[て]を離[はな]すと、布[ぬの]の隅[すみ]にまた日[ひ]が差[さ]した。','也说不清是谁先松了手，阳光又照上那块布角。'],
   },
+  ...pairsN1,
 ];
