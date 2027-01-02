@@ -10,6 +10,7 @@ import { strands, bridges } from '../src/grove/ties.ts';
 import { units } from '../src/grove/course.ts';
 import { passages } from '../src/grove/passages.ts';
 import { JLPT_QUESTIONS as questions } from '../src/data/jlptData.ts';
+import { duets } from '../src/grove/duets.ts';
 import { examLessons } from '../src/grove/examLessons.ts';
 import { studyLinks } from '../src/grove/studyLinks.ts';
 import { sketches } from '../src/grove/sketches.ts';
@@ -113,10 +114,27 @@ for (const q of questions) {
 }
 console.log('OK',questions.length,'exam introductions, model answers and next steps');
 
+const advanced = units.filter(u=>u.level==='N2' || u.level==='N1');
+assert.deepEqual(duets.map(d=>[d.level,d.after]),advanced.map(u=>[
+  u.level,passages.find(p=>p.after===u.points.at(-1)[0]).id,
+]));
+unique([...steps,...passages.map(p=>p.id),...duets.map(d=>d.id)],'lesson route');
+for (const d of duets) {
+  checkPrimer(d.words,d.id);
+  assert(d.lead && d.title && d.sides.length===2 && d.ask && d.pen && d.model[1],d.id);
+  for (const s of d.sides) {
+    assert(s.by && s.prompt && s.lines[s.right] && s.lines.length<=10,d.id);
+  }
+  const clips = [...d.sides.flatMap(s=>s.lines),...d.options];
+  assert(d.options.length===3 && clips.every(([jp,zh,why])=>jp && zh && why),d.id);
+  unique(clips.map(([line])=>plain(line)),d.id);
+}
+console.log('OK',duets.length,'readings in parallel, evidence choices and writing prompts');
+
 const waves = data('sceneWaves');
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch','briefing','exam']) {
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet']) {
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
   const labels = new Set();
@@ -153,7 +171,7 @@ assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()
 console.log('OK',lex.size,'words,',steps.size,'comparisons,',passages.length,'readings,',episodes.length,'scenes');
 console.log('OK',new Set(tracks.values()).size,'distinct FLACs,',Math.round(framesTotal/24000),'seconds');
 
-const audioWords = {...data('speech'), ...data('primerSpeech'), ...data('briefingSpeech')};
+const audioWords = {...data('speech'), ...data('primerSpeech'), ...data('briefingSpeech'), ...data('preludeSpeech')};
 for (const file of readdirSync('src/data/extraSpeech')) Object.assign(audioWords, data('extraSpeech/'+file.slice(0,-5)));
 for (const term of starters) assert(audioWords[term], term);
 console.log('OK',starters.size,'distinct introductory readings');

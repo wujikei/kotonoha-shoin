@@ -144,7 +144,7 @@ with sync_playwright() as pw:
     page.locator(".trail-lesson").wait_for()
     rail("N1")
     if all_lessons:
-        expect(page.locator(".trail-hero .primary-action")).to_have_attribute("href", "#jlpt/N1")
+        expect(page.locator(".trail-hero .primary-action")).to_have_attribute("href", "#path/N1/applause")
     assert page.evaluate("Object.keys(JSON.parse(localStorage.kotonoha_atelier_profile_v1).traces).length") == pairs + passages
     assert not errors, errors[:4]
     print("OK", pairs, "pairs", passages, "passages, replay, retry, guidance and progress")

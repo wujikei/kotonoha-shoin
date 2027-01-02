@@ -8,6 +8,7 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
 import { units, type Point } from './course';
 import { passages, type Passage } from './passages';
+import { duets } from './duets';
 import { studyLinks } from './studyLinks';
 import { Annotation, Preview } from './Primers';
 import { GroveNav, Listen, Ruby } from './common';
@@ -15,6 +16,7 @@ import { plain } from './text';
 import Crossing from './Crossing';
 import './path.css';
 
+const Comparison=lazy(()=>import('./Comparison'));
 const Words=lazy(()=>import('./Words'));
 
 const themes:Record<JLPTLevel,[string,string,number]> = {
@@ -26,7 +28,8 @@ const themes:Record<JLPTLevel,[string,string,number]> = {
 };
 const routeOf=(level:JLPTLevel,id='')=>'#path/'+level+(id?'/'+id:'');
 const sequence=units.flatMap(u=>[...u.points.map(p=>({level:u.level,id:p[0],name:p[1],key:'path-'+p[0]})),
-  ...passages.filter(p=>p.after===u.points.at(-1)![0]).map(p=>({level:u.level,id:p.id,name:p.title,key:'read-'+p.id}))]);
+  ...passages.filter(p=>p.after===u.points.at(-1)![0]).flatMap(p=>[p,...duets.filter(d=>d.after===p.id)])
+    .map(p=>({level:u.level,id:p.id,name:p.title,key:'read-'+p.id}))]);
 const found=(logs:StudyProfile['traces'])=>sequence.filter(s=>logs[s.key]).sort((a,b)=>logs[b.key].at-logs[a.key].at)[0];
 
 function Road({level}:{level:JLPTLevel}){
@@ -41,6 +44,7 @@ function Road({level}:{level:JLPTLevel}){
   const [review,filter]=useState(false);
   const resume=rail.find(s=>traces[s.key] && !traces[s.key].answer)??rail.find(s=>!traces[s.key])??wrong[0];
   const chapters=list.flatMap(u=>u.points).length;
+  const comparisons=duets.filter(d=>rail.some(r=>r.id===d.id)).length;
   const home=routeOf(level);
   return <div className="trail-rail">
     <nav className="trail-levels" aria-label="研习级别">{levels.map(label=>{
@@ -51,7 +55,7 @@ function Road({level}:{level:JLPTLevel}){
     })}</nav>
     <header className="trail-hero">
       <div>
-        <span className="trail-meta">{level}　{chapters} 组辨析 · {rail.length-chapters} 篇听读</span>
+        <span className="trail-meta">{level}　{chapters} 组辨析 · {list.length} 篇听读{comparisons>0&&' · '+comparisons+' 组双文对读'}</span>
         <h1>{heading}</h1>
         <p>{aim}</p>
         <div>
@@ -75,7 +79,8 @@ function Road({level}:{level:JLPTLevel}){
         const reading=passages.find(p=>p.after===unit.points.at(-1)![0])!;
         const rows=unit.points.filter(([id])=>!review || traces['path-'+id]?.answer===-1);
         const showReading=!review || traces['read-'+reading.id]?.answer===-1;
-        if(!showReading && !rows.length)return null;
+        const pair=duets.find(d=>d.after===reading.id && (!review || traces['read-'+d.id]?.answer===-1));
+        if(!showReading && !rows.length && !pair)return null;
         return <section key={unit.title}>
           <div><h2>{unit.title}</h2><p>{unit.aim}</p></div>
           <div>
@@ -85,6 +90,10 @@ function Road({level}:{level:JLPTLevel}){
             </a>)}
             {showReading && <a className="trail-step trail-read" href={home+'/'+reading.id}>
               <span><Headphones/>{reading.title}</span><small>{reading.genre} · 两道题</small><Status id={'read-'+reading.id}/>
+            </a>}
+            {pair && <a className="trail-step trail-read" href={home+'/'+pair.id}>
+              <span><BookOpen/>{pair.title}</span><small>双文对读 · {traces['read-'+pair.id]?.draft?.trim()?'回看手记':'举证与写作'}</small>
+              <Status id={'read-'+pair.id}/>
             </a>}
           </div>
         </section>;
@@ -274,6 +283,8 @@ export default function Path({route}:{route:string[]}){
   const point=unit?.points.find(p=>p[0]===route[1]);
   const page=passages.find(p=>p.id===route[1] && sequence.some(s=>s.level===level && s.id===p.id));
   const index=sequence.findIndex(s=>s.id===route[1] && s.level===level);
+  const pair=index<0?undefined:duets.find(d=>d.id===route[1]);
+  const [version,retry]=useState(0);
   const back=sequence[index-1];
   return <div className="grove trail">
     <GroveNav active="path">
@@ -281,13 +292,20 @@ export default function Path({route}:{route:string[]}){
     </GroveNav>
     {route[1]==='words'?<Suspense fallback={<div className="trail-lesson" role="status">正在取词…</div>}>
       <Words level={level} slug={route[2]} selected={route[3]}/>
-    </Suspense>:point || page?<div className="trail-lesson">
+    </Suspense>:point || page || pair?<div className="trail-lesson">
       <nav className="trail-chapter">
         <a href={routeOf(level)}><ArrowLeft size={16}/>{level} 目录</a>
-        <span>{unit?.title??'综合听读'}</span>
+        <span>{unit?.title??(pair?'进阶写作':'综合听读')}</span>
         {back && <a href={routeOf(back.level,back.id)}>上一节</a>}
       </nav>
-      {point?<Pair point={point}/>:page && <Reading page={page}/>}
+      {point?<Pair point={point}/>:page?<Reading page={page}/>:pair&&
+        <Suspense fallback={<p role="status">正在取两篇原文…</p>}>
+          <Comparison key={pair.id+version} page={pair}
+            following={<Next id={pair.id} again={()=>{
+              stopJapaneseSpeech();retry(version+1);
+              requestAnimationFrame(()=>document.querySelector('.duet-toolbar')?.scrollIntoView({block:'start'}));
+            }}/>}/>
+        </Suspense>}
     </div>:<Road level={level}/>}
   </div>;
 }

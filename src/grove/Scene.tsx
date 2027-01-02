@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, BookMarked, Check, ChevronRight, Play } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+import { duets } from './duets';
 import { GroveNav } from './common';
 import { episodes } from './theatre/episodes';
 import { acts } from './theatre/stage';
@@ -78,15 +79,17 @@ function Directory({chapter}:{chapter?:number}){
 
 function Notes(){
   const {profile:{traces}}=useStudy();
-  const note=(id:string)=>traces['scene-'+id];
-  const list=episodes.filter(e=>note(e.id)?.draft?.trim()).sort((a,b)=>note(b.id).at-note(a.id).at);
+  const list=[
+    ...episodes.map(e=>({title:e.title,to:'#scene/'+e.id+'/note',note:traces['scene-'+e.id],action:'回到这场对话'})),
+    ...duets.map(d=>({title:d.title,to:'#path/'+d.level+'/'+d.id,note:traces['read-'+d.id],action:'回到双文对读'})),
+  ].filter(row=>row.note?.draft?.trim()).sort((a,b)=>b.note.at-a.note.at);
   return <section className="playbook-notes">
     <h1>我的手记</h1>
-    {!list.length && <p>在一场对话后写下你的回应、短诗或随笔，会收在这里。<a className="grove-link" href="#scene/umbrella">从借一把伞开始<ArrowRight/></a></p>}
-    {list.map(e=><a className="playbook-note" key={e.id} href={'#scene/'+e.id+'/note'}>
-      <small>{e.title}　·　{new Date(note(e.id).at).toLocaleDateString('zh-CN')}</small>
-      <p>{note(e.id).draft}</p>
-      <span className="grove-link">回到这场对话<ArrowRight/></span>
+    {!list.length && <p>对话和双文对读里的回应、短诗或随笔，会收在这里。<a className="grove-link" href="#scene/umbrella">从借一把伞开始<ArrowRight/></a></p>}
+    {list.map(({title,to,note,action})=><a className="playbook-note" key={to} href={to}>
+      <small>{title}　·　{new Date(note.at).toLocaleDateString('zh-CN')}</small>
+      <p>{note.draft}</p>
+      <span className="grove-link">{action}<ArrowRight/></span>
     </a>)}
   </section>;
 }

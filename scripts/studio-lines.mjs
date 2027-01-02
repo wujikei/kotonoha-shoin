@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { episodes } from '../src/grove/theatre/episodes.ts';
+import { duets } from '../src/grove/duets.ts';
 import { examLessons } from '../src/grove/examLessons.ts';
 import { sketches } from '../src/grove/sketches.ts';
 import { leaves } from '../src/grove/leaves.ts';
@@ -10,20 +11,22 @@ const course = units.flatMap(unit => unit.points.flatMap(([id,,a,b,test]) => [
   [id+'-left',a[2]],[id+'-right',b[2]],[id+'-test',test[0]],
 ]));
 const reading = passages.flatMap(p => p.lines.map(([line], i) => [p.id+'-'+i,line]));
-function primers(exam=false) {
+function primers(section) {
   const recorded = new Set();
   for (const file of ['speech',...readdirSync('src/data/extraSpeech').map(name=>'extraSpeech/'+name.slice(0,-5))]) {
     const index = JSON.parse(readFileSync('src/data/'+file+'.json'));
     for (const kana of Object.keys(index)) recorded.add(kana);
   }
-  if (exam) {
-    const index = JSON.parse(readFileSync('src/data/primerSpeech.json'));
-    for (const kana of Object.keys(index)) recorded.add(kana);
+  const lessons = {
+    primer: [...units.flatMap(unit=>unit.points.flatMap(p=>p[4][4])), ...passages.flatMap(p=>p.vocab)],
+    briefing: Object.values(examLessons).flatMap(item=>item.words),
+    prelude: duets.flatMap(item=>item.words),
+  };
+  for (const [name,rows] of Object.entries(lessons)) {
+    if (name===section) break;
+    for (const [,kana] of rows) recorded.add(kana);
   }
-  const words = exam ? Object.values(examLessons).flatMap(item=>item.words) : [
-    ...units.flatMap(unit=>unit.points.flatMap(p=>p[4][4])),
-    ...passages.flatMap(p=>p.vocab),
-  ];
+  const words = lessons[section];
   const clips = [];
   for (const [word,label] of words) {
     if (recorded.has(label)) continue;
@@ -34,12 +37,18 @@ function primers(exam=false) {
   return clips;
 }
 const sets = {
-  briefing: process.argv[2]==='briefing' ? primers(true) : [],
+  briefing: process.argv[2]==='briefing' ? primers('briefing') : [],
+  prelude: process.argv[2]==='prelude' ? primers('prelude') : [],
+  duet: duets.flatMap(e=>[
+    ...e.sides.flatMap((side,n)=>side.lines.map(([jp],i)=>[e.id+'-'+n+'-'+i,jp])),
+    ...e.options.map(([jp],i)=>[e.id+'-option-'+i,jp]),
+    [e.id+'-model',e.model[0]],
+  ]),
   exam: Object.entries(examLessons).flatMap(([id,item])=>[
     [id+'-sample',item.sample],
     ...(item.solution ? [[id+'-answer',item.solution]] : []),
   ]),
-  primer: process.argv[2]==='primer' ? primers() : [],
+  primer: process.argv[2]==='primer' ? primers('primer') : [],
   scene: episodes.flatMap(e=>[
     [e.id+'-cue',e.cue[0]],
     ...e.replies.flatMap(([[you],[other]],i)=>[[e.id+'-'+i+'-you',you],[e.id+'-'+i+'-other',other]]),
