@@ -1,3 +1,4 @@
+import { textIndex } from './textIndex';
 import revisions from '../data/wordAudio.json';
 import { hosted } from './online';
 import { installed, pocket } from './pocket';
@@ -20,11 +21,7 @@ async function find(key:string) {
   for (const c of key) bucket = (bucket * 31 + c.codePointAt(0)!) & 255;
   let table = indices.get(bucket);
   if (!table) {
-    const file = '/word-audio/' + bucket + '.json?v=' + revisions[bucket];
-    const load = fetch(file).then(r => {
-      if (!r.ok) throw Error('Dictionary index ' + r.status);
-      return r.json() as Promise<Table>;
-    });
+    const load = textIndex<Table>('/word-audio/'+bucket,revisions[bucket]);
     table = load.catch(error => {
       if (indices.get(bucket) === table) indices.delete(bucket);
       throw error;

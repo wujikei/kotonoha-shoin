@@ -9,6 +9,7 @@
     "verify:media": "node scripts/media.mjs verify",
     "start": "node scripts/launch-atelier.mjs",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/bind-indexes.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

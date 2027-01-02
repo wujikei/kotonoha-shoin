@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react';
+import { textIndex } from './textIndex';
 import type { Book } from '../data/library';
 
 type Span = number | [width:number, base:string];
@@ -14,8 +15,8 @@ export function useBoundaries(book:Book,page:number) {
   useEffect(()=>{
     if (book.local || !book.meta.chars) return;
     const abort = new AbortController();
-    fetch('/books/boundaries/'+book.id+'-'+chunk+'.json?v='+book.meta.revision,{signal:abort.signal})
-      .then(r=>r.json()).then((pages:Page[])=>{
+    textIndex<Page[]>('/books/boundaries/'+book.id+'-'+chunk,book.meta.revision,abort.signal)
+      .then(pages=>{
         if (!abort.signal.aborted) load({index:chunk,pages});
       }).catch(()=>{ /* Browser segmentation is available when no local map is installed. */ });
     return ()=>abort.abort();

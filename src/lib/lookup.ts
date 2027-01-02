@@ -1,3 +1,4 @@
+import { textIndex } from './textIndex';
 import metadata from '../data/lexicon.json';
 import type { JLPTLevel } from '../types';
 
@@ -5,9 +6,7 @@ export type Definition = [id: string, head: string, kana: string, gloss: string,
 export type Character = [on: string[], kun: string[], gloss: string, strokes: number, level: string, related: Definition[]];
 
 export async function loadIndex<T>(name: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/lexicon/' + name + '.json?v=' + metadata.revision, { signal });
-  if (!response.ok) throw Error('词典未能载入');
-  return response.json();
+  return textIndex<T>('/lexicon/'+name,metadata.revision,signal);
 }
 
 export function normalize(input: string) {
