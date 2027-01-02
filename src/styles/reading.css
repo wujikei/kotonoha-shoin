@@ -204,6 +204,7 @@ body:has(.quiet) {padding-bottom:0}
 .leaf-top>span {font:600 23px/1.56 var(--font-display);color:var(--accent-primary);letter-spacing:.06em}
 .leaf-top button[data-active=true] {color:var(--accent-primary)}
 .original-lines {font-family:"Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",BookMincho0,BookMincho1,BookMincho2,BookMincho3,BookMincho4,"Noto Serif SC",serif;line-height:2.16;line-break:strict;overflow-wrap:anywhere;letter-spacing:.047em;animation:arrive .3s var(--ease-atelier)}
+.original-lines.recital-page {white-space:break-spaces}
 .original-lines p {margin-block:0 .52em;cursor:text;scroll-margin-block:100px;padding:1px 0}
 .original-lines.tategaki-book {height:clamp(270px,100dvh - var(--bar) - 270px,810px);max-width:100%;width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:8px}
 .original-lines.tategaki-book p {margin-inline:0}

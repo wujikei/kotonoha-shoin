@@ -445,7 +445,7 @@ function OpenBook({ book, edition, targetPage, fromTree, fromAlong, origin, back
         </Suspense>}
         {match && <button className="text-link" onClick={() => highlight('')}>清除「{match}」的高亮 ×</button>}
         {pending && status}
-        {(!scan || ocr) && <div className={'original-lines' + (vertical ? ' tategaki-book' : '')+(book.genre==='诗歌'?' verse-leaf':'')} lang="ja" ref={textRef}
+        {(!scan || ocr) && <div className={'original-lines' + (track ? ' recital-page' : '') + (vertical ? ' tategaki-book' : '')+(book.genre==='诗歌'?' verse-leaf':'')} lang="ja" ref={textRef}
           style={{ fontSize:readerSize }} key={page + '-' + vertical}>
           {current.lines.map((s,i) => book.id==='hosomichi' && ['素龍清書本の図','行程図'].includes(s) ?
             <a className="woodcut-figure" key={i} href={'/books/fig61619_0'+(s==='行程図'?2:1)+'.png'} target="_blank" rel="noreferrer">
