@@ -113,6 +113,10 @@ python recital.py --root ../.. --volume first --takes fox-takes gon
 
 制版前会核对台本。按全书页序写入原声，整页编码后解码逐样本比对，不改日文、原注或分段。发音表用毫秒记时间、UTF-16 偏移记正文，保留段首和句内两个尺度。换底本或换录音要重做时间表。回到仓库根目录，用 `node scripts/verify-data.cjs` 检查原文指纹、页数、段序与声道时钟；启动站点后运行 `python scripts/verify-recitals.py` 检查暂停、变速、重听、段落和翻页。先 `node scripts/media.mjs pack tales-first`，核对并发布成品，再发引用它的页面。手机基础版收录 first 卷，其他卷按需下载。
 
+`folk` 卷是 `suzume hanasaki kachi rousoku agni hananoki lamp`。录制时用 `python narrate.py folk suzume hanasaki kachi rousoku agni hananoki lamp --polish` 追加两次疑难句试读。可用 `edges.py folk --story` 筛出带有孤立边音的候选；对 quietfolk 用 `listen.py --dictionary scripts/folk.json --batch 12 --cpu quietfolk` 重新听写，再用 `edges.py folk --story --apply`。只用通过复核的短片替换原选段。人工选段优先。制版选择 `--volume folk --takes folk-takes` 并附同一组书号。
+
+可在站点上逐页检查：`python scripts/verify-recital-pages.py hanasaki hananoki agni`。用 `KOTO_URL` 指定含录音的站点，`--vertical` 改用竖排，`--limit 2` 每本检查两页。逐句跳至真实音频时钟，核对撇开注音的原字、可视区域、页码对应的唯一进度条与连续翻页。末句后至少有 330 毫秒静音，播放器依此避开浏览器在 FLAC 末帧的定位错误。
+
 ## 入门词表的音拍
 
 完成课程录音后，执行 `python wordbeats.py --root ../.. --cpu` 生成前十五课词表的 `wordCues.json` 和拼排练习的 `orderCues.json`。它对齐的是最终交付给读者的整词或整句 WAV。第 11 课的「は・ば・ぱ」直接按顺序播放三个独立的清晰单音，不拿例句的时间轴来代替。相邻元音、鼻音和长音的人工边界按录音文件 ID 保存，换录音后须重新复听。单拍词不切分。

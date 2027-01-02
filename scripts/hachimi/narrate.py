@@ -15,7 +15,7 @@ def run(*args):
     subprocess.run([sys.executable, "-u", *map(str, args)], check=True)
 
 
-def narrate(name, books):
+def narrate(name, books, polish=False):
     if not all(re.fullmatch(r"[a-z0-9-]+", s) for s in (name, *books)):
         raise ValueError("Expected recording and book identifiers")
     if not books or len(set(books)) != len(books):
@@ -39,6 +39,9 @@ def narrate(name, books):
 
     listen(record(first, "speak", "20", .76), record(second, "kana", "19", .73))
     listen(record(last, "kana", "20", .74, large=True))
+    if polish:
+        listen(record(name + "-evening", "speak", "night", .71),
+               record(name + "-village", "kana", "village", .78, large=True))
     run("storyproof.py", name, *books, "--takes", *takes, "--threshold", .48)
     if len(read(f"scripts/{name}-takes")) < len(read(f"scripts/{name}")):
         print("Review missing or unreadable takes before publishing.")
@@ -48,5 +51,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("name")
     parser.add_argument("books", nargs="+")
+    parser.add_argument("--polish", action="store_true", help="Two more readings of unresolved cues")
     args = parser.parse_args()
-    narrate(args.name, args.books)
+    narrate(args.name, args.books, args.polish)

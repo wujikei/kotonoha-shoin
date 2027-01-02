@@ -100,6 +100,11 @@ with sync_playwright() as pw:
     second, fish = cut("ねったいぎょ")
     assert page.evaluate("clips") == [clip, clip, fish], page.evaluate("clips")
     assert page.evaluate("reads.slice(-2)") == [cut("ねごと")[0], second]
+    word("秋空").click()
+    page.wait_for_function("clips.length>=4")
+    packet, sky = cut("あきぞら")
+    assert page.evaluate("reads.at(-1)") == packet
+    assert page.evaluate("clips.at(-1)") == sky, page.evaluate("clips")
     assert page.evaluate("!loadedModel && failed.length===1")
     assert finder.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
     assert not errors, errors

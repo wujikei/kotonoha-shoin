@@ -49,20 +49,20 @@ def trim(spans):
         return max(0, spans[first][0] - 140) if first else 0, spans[last][1] + 145 if last < len(spans) - 1 else None
 
 
-def prepare(group, scanned):
-    current = read("reference/best-" + group)
+def prepare(group, scanned, choices, source):
+    current = read(choices)
     folder = Path("quiet" + group)
     folder.mkdir(exist_ok=True)
     if scanned:
         rows = read("reference/isolated-" + group)
     else:
-        bank = read("reference/items")
+        bank = read(source)
         rows = []
         for key, take in current.items():
             word = bank[key]
             spans = segments(Path(take[1], key + ".wav"))
             if spans:
-                rows.append([key, word["target"], word["head"], take[2], take[1], spans])
+                rows.append([key, word["target"], (word["head"] if "head" in word else word["speak"]), take[2], take[1], spans])
         store(root, "isolated-" + group, rows)
     cuts = {}
     for key, _, _, _, name, spans in rows:
@@ -88,8 +88,8 @@ def prepare(group, scanned):
     print(group, "isolated", len(rows), "candidates", len(cuts), flush=True)
 
 
-def compare(group, apply):
-    current = read("reference/best-" + group)
+def compare(group, apply, choices):
+    current = read(choices)
     cuts = read("reference/cuts-" + group)
     folder = "quiet" + group
     names = {name for name, *_ in cuts.values()}
@@ -131,7 +131,7 @@ def compare(group, apply):
     store(root, "edge-pass-" + group, passed)
     store(root, "edge-review-" + group, review)
     if apply:
-        store(root, "best-" + group, current)
+        store(Path(choices).parent, Path(choices).name, current)
     print(group, "checked", len(checked), "passed", len(passed), "review", len(review), flush=True)
 
 
@@ -141,9 +141,11 @@ if __name__ == "__main__":
     parser.add_argument("--scanned", action="store_true")
     parser.add_argument("--compare", action="store_true")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--story", action="store_true", help="Check a complete book or dialogue recording set")
     args = parser.parse_args()
-    for group in args.groups:
+    for group in [args.groups] if args.story else args.groups:
+        choices = f"scripts/{group}-takes" if args.story else "reference/best-" + group
         if args.compare or args.apply:
-            compare(group, args.apply)
+            compare(group, args.apply, choices)
         else:
-            prepare(group, args.scanned)
+            prepare(group, args.scanned, choices, "scripts/" + group if args.story else "reference/items")

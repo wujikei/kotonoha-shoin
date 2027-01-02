@@ -28,7 +28,8 @@ const readingRates = [0.7,0.85,1,1.2];
 function renderLine(line: string, mode: string, known: Set<string>, match: string, readNote?:ReadNote,
   spoken?:[number,number?]):ReactNode {
   if (spoken) {
-    const [from, to=line.length] = spoken;
+    const [from, end=line.length] = spoken;
+    const to=from+line.slice(from,end).trimEnd().length;
     return <>{renderLine(line.slice(0,from),mode,known,match,readNote)}
       <span className="reading-phrase">{renderLine(line.slice(from,to),mode,known,match,readNote)}</span>
       {renderLine(line.slice(to),mode,known,match,readNote)}</>;
@@ -372,7 +373,8 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
   }
   const cue = track && playing!==null ? track.lines.indexOf(playing) : -1;
   function jump(ms:number) {
-    if (player.current) player.current.currentTime=ms/1000;
+    // Chromium can lose the last FLAC frame's timestamp on seek. Each page ends in 330 ms of silence.
+    if (player.current && track) player.current.currentTime=Math.min(ms,track.length-330)/1000;
   }
   function moveCue(delta:number) {
     if (track) jump(track.starts[cue+delta]);
@@ -465,7 +467,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
       </div>}
       <article className="leaf">
         {recital && track && !quiet && (playing!==null && ready
-          ? <PagePosition key={page} player={player} length={track.length} jump={jump}/>
+          ? <PagePosition key={'position:'+page} player={player} length={track.length} jump={jump}/>
           : <div className="return-place recital-start">
             <button className="text-link" onClick={()=>readPage(page,true)} disabled={pending||playing!==null}><Headphones/>从本页连听</button>
             <span>哈基米朗读 · 全书 {duration(recital)}</span>
@@ -520,7 +522,7 @@ function OpenBook({ book, edition, targetPage, fromAlong, origin, back }: Reader
           }}>{renderLine(s,furiganaMode,knownBases,match,['hosomichi','ugetsu'].includes(book.id)?readNote:undefined,playing===i?spoken:undefined)}</p>)}
           {scan && !current.lines[0] && <p>本幅没有识别文字。</p>}
         </div>}
-        {current.notes && <details key={page} className="editorial-notes">
+        {current.notes && <details key={'notes:'+page} className="editorial-notes">
           <summary>底本与录入注记 · {current.notes.length}</summary>
           {current.notes.map(note=><p lang="ja" key={note}>{note}</p>)}
         </details>}
