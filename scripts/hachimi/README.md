@@ -79,6 +79,16 @@ python edges.py n --apply
 
 `--compare` 对照前后两路假名识别及目标对齐，`--apply` 只写入通过的候选。复听 `reference/edge-review-n.json` 和 `reference/isolated-n.json` 中明显断开的录音，尤其注意词尾轻读、促音、拟声词。若中间停顿破坏韵律，换用整词补录，不把中间两段拼起来。补录最终选择须和 `reference/best-n.json` 同步。
 
+以あ行为例，可以再跑一轮整词补读。原来的多轮录音都保留；比较时排除空白、明显断音和退步的候选。人工复听后，把少数需要改选的「词条 ID → 已复核的录音目录名」写入本机的 `reference/approved-a.json`，再执行最后一行。不要用下一轮自动选择覆盖手工结果。
+
+```sh
+python whole.py a
+python speak.py reference/whole-a.json itoa --ref opener/20 --speaker HachiMic/presets/基米-miao --size 0.6B --offline --batch 23 --decode 4 --temp 0.70 --seed 47 --capacity 325
+python listen.py --dictionary reference/items.json --speaker --batch 17 itoa
+python whole.py a --apply
+python whole.py a --approve reference/approved-a
+```
+
 复听、补录后 `python bindery.py --root ../.. --bind n`。封卷按实际音频长度划分，不切开一个词，每个音频片段从完整 FLAC 文件头开始。封装后解码回 24 kHz、16 位单声道 PCM，对比所有采样值。制作其余各卷时分别用 a、k、s、t、h、m、r、x 代替 n；x 是例句。全部到齐后运行 `python bindery.py --root ../.. --index a k s t n h m r x`，逐条检查是否能落到一条已有录音。回到仓库根目录运行 `node scripts/media.mjs pack dict-a dict-k dict-s dict-t dict-n dict-h dict-m dict-r dict-x`，上传清单对应的新卷到 [media-v1](https://github.com/wujikei/kotonoha-shoin/releases/tag/media-v1)，并单独核对服务器上的大小和 SHA-256。媒体与清单应先于依赖它们的网页发布。
 
 原卷已经上线时，可在 `--bind n` 后加 `--retakes reference/diff-n.json`（补录 ID 的 JSON 数组）。此时仅追加替换片段，旧版页面仍能按旧地址播放；必须保留原版 `reference/index-n.json` 和已发布的数据块。按上面的 `--index` 重建所有已完成卷的索引。
