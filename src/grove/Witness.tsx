@@ -1,4 +1,5 @@
-import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { bookById, bookURL } from '../data/library';
 import { alongURL, isNarrated } from '../data/lantern';
 import { pageRecording, recitalFor } from '../data/recitals';
@@ -28,7 +29,26 @@ function locate(book:string,page:number,i:number) {
   };
 }
 
-export default function Witness({quote}:{quote:Citation}){
+export default function Witness({quotes,index,pick,children}:{
+  quotes:Citation[];index:number;pick:(i:number)=>void;children:ReactNode;
+}){
+  return <>
+    <header>书中同句
+      {quotes.length>3 && <label className="quote-shelf">选书<ChevronDown size={13}/>
+        <select aria-label="选择原文出处" value={index} onChange={e=>pick(Number(e.target.value))}>
+          {quotes.map(([,id,page],i)=>{
+            const book=bookById(id)!;
+            return <option key={id} value={i}>{page<0?'精读 · ':''}{book.title}　{book.author}</option>;
+          })}
+        </select>
+      </label>}
+      {children}
+    </header>
+    <Excerpt key={index} quote={quotes[index]}/>
+  </>;
+}
+
+function Excerpt({quote}:{quote:Citation}){
   const {profile,knownBases}=useStudy();
   const [,id,page,i,text,form]=quote;
   const line=plain(text);

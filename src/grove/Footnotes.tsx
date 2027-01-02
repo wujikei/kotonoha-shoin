@@ -58,9 +58,10 @@ function Contents({items,word,connect}:{items:Evidence;word:Seed;connect:Link}){
   const [b,turnTerm]=useState(0);
   return <>
     {quotes.length>0 && <div className="tree-source">
-      <header>书中同句{turn(a,quotes.length,turnPage)}</header>
       <Suspense fallback={<p>正在翻书…</p>}>
-        <Witness key={a} quote={quotes[a]}/>
+        <Witness quotes={quotes} index={a} pick={turnPage}>
+          {turn(a,quotes.length,turnPage)}
+        </Witness>
       </Suspense>
       <Neighbors words={quotes[a][6].map(glossary)} connect={connect} via="书中同句"/>
     </div>}

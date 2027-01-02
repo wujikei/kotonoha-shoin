@@ -132,8 +132,9 @@ def concordance(index, lookup):
                 options[book] = score, hit
 
     for (head, _), options in lines.items():
-        best = sorted(options.values(), key=lambda it: -it[0])
-        index[head]["b"].extend(item for _, item in best[:3])
+        # A longer anthology should never displace its guided, line-by-line readings.
+        best = sorted(options.values(), key=lambda it: (it[1][2] >= 0, -it[0]))
+        index[head]["b"].extend(item for _, item in best)
 
 
 def build():

@@ -63,8 +63,15 @@ def excerpt(word, reading, book):
     page.locator(".tree-slip summary").click()
     w = page.locator(".witness")
     w.wait_for()
-    for _ in range(i):
+    if len(choices)>3:
+        picker = page.get_by_role("combobox", name="选择原文出处")
+        expect(picker.locator("option")).to_have_count(len(choices))
+        picker.select_option(str((i-1) % len(choices)))
         page.locator(".tree-source").first.locator(".next-example").click()
+        expect(picker).to_have_value(str(i))
+    else:
+        for _ in range(i):
+            page.locator(".tree-source").first.locator(".next-example").click()
     expect(w.locator("mark").first).to_contain_text(target[0])
     clean = w.locator(".grove-line").evaluate("""e=>{
         const t=e.cloneNode(true); t.querySelectorAll('rt').forEach(x=>x.remove()); return t.textContent;
