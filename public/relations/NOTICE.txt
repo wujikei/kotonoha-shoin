@@ -1,0 +1,192 @@
+言の葉 · 书院 / 词树 · 义项与参照
+
+以下声明只适用于本目录的数据，不是书院程序或原创课程的许可。
+本站按词形与读音对照不同来源，另以两词典英文释义与词集的交集筛选日文义项，选取有日文释义的词集、代表词及部分关系，省略无法唯一对应的链接，重新排序和分片。
+义项顺序为本站索引顺序，不是使用频率。词集近义不保证逐句互换；中文为整个词条的查阅提示，不是日文义项的译文。
+No endorsement by the original authors or institutions is implied. Errors in the alignment are ours.
+
+Japanese WordNet 2.1, Cygnet distribution
+https://bond-lab.github.io/wnja/ · https://github.com/bond-lab/wnja/releases/tag/v2.1
+Hitoshi Isahara, Francis Bond, Kiyotaka Uchimoto, Masao Utiyama and Kyoko Kanzaki.
+Development of Japanese WordNet. In LREC-2008, Marrakech.
+Princeton WordNet 3.0 https://wordnet.princeton.edu/
+Christiane Fellbaum (Ed.) 1998. WordNet: An Electronic Lexical Database. MIT Press.
+Open English WordNet 2025+ https://github.com/globalwordnet/english-wordnet
+The Global WordNet Association, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+CILI 1.0 https://github.com/globalwordnet/cili · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Francis Bond, Piek Vossen, John McCrae and Christiane Fellbaum. 2016.
+CILI: the Collaborative Interlingual Index. DOI: 10.18653/v1/2016.gwc-1.9
+
+JMdict © Electronic Dictionary Research and Development Group https://www.edrdg.org/edrdg/licence.html
+Cross-references and antonyms via https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2+20261228215504
+Derived lexical data shared under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+中文释义、词形、分级见下方 Tomoshi 声明。保留各来源原有的权利和条件。
+
+Copyright: 2021-2026 Francis Bond, Takayuki Kuribayashi
+Copyright: 2018-2020 Francis Bond
+Copyright: 2016-2017 Francis Bond, Takayuki Kuribayashi
+Copyright: 2012-2015 Francis Bond
+Copyright: 2009-2011 NICT
+
+
+
+Japanese WordNet
+
+This software and database is being provided to you, the LICENSEE, by
+the National Institute of Information and Communications Technology
+under the following license.  By obtaining, using and/or copying this
+software and database, you agree that you have read, understood, and
+will comply with these terms and conditions:
+
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND NICT MAKES NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.  BY WAY OF EXAMPLE,
+BUT NOT LIMITATION, NICT MAKES NO REPRESENTATIONS OR WARRANTIES OF
+MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE
+ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+The name of the National Institute of Information and Communications
+Technology may not be used in advertising or publicity pertaining to
+distribution of the software and/or database.  Title to copyright in
+this software, database and any associated documentation shall at all
+times remain with National Institute of Information and Communications
+Technology and LICENSEE agrees to preserve same.
+
+WordNet Release 3.0
+
+This software and database is being provided to you, the LICENSEE, by
+Princeton University under the following license.  By obtaining, using
+and/or copying this software and database, you agree that you have
+read, understood, and will comply with these terms and conditions.:
+
+Permission to use, copy, modify and distribute this software and
+database and its documentation for any purpose and without fee or
+royalty is hereby granted, provided that you agree to comply with
+the following copyright notice and statements, including the disclaimer,
+and that the same appear on ALL copies of the software, database and
+documentation, including modifications that you make for internal
+use or for distribution.
+
+WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in
+advertising or publicity pertaining to distribution of the software
+and/or database.  Title to copyright in this software, database and
+any associated documentation shall at all times remain with
+Princeton University and LICENSEE agrees to preserve same.
+
+言の葉 · 书院 / 日中词典与笔顺数据
+开放数据来源 https://github.com/tomoshi-app/tomoshi-dict-data/releases/tag/v2026-11-16
+本站对词头及其异表记、读音、前四条不重复中文义项、汉字信息、分级、用法辨析、搭配和笔顺进行提取、规整与分片，不含第三方例句。
+词典衍生数据 CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+KanjiVG 笔顺（含 src/data/kanaData.ts 的假名路径） CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+分级为社区估计。中文释义含机器辅助翻译，作为阅读参考。无合作或背书关系。
+
+cn_contrast: JMdict-derived zh/ja contrast notes © Y1Z (CC-BY-SA-4.0)
+entries: JMdict, Electronic Dictionary Research and Development Group — https://www.edrdg.org/; examples stripped, see meta (CC-BY-SA-4.0)
+forms: JMdict, Electronic Dictionary Research and Development Group — https://www.edrdg.org/ (CC-BY-SA-4.0)
+freq_rank: Derived from JMdict priority markers, Electronic Dictionary Research and Development Group — https://www.edrdg.org/ (CC-BY-SA-4.0)
+kanji: KANJIDIC2, Electronic Dictionary Research and Development Group — https://www.edrdg.org/ (CC-BY-SA-4.0)
+kanji_gloss: KANJIDIC2-derived Chinese kanji glosses © Y1Z (CC-BY-SA-4.0)
+kanji_strokes: KanjiVG © Ulrich Apel — https://kanjivg.tagaini.net/ (CC-BY-SA-3.0)
+verb_pairs_note: JMdict-derived transitivity pair cards © Y1Z (CC-BY-SA-4.0)
+vocab_jlpt: yomitan-jlpt-vocab (Jonathan Waller / tanos.co.uk lineage) — https://github.com/stephenmk/yomitan-jlpt-vocab (CC-BY-SA-4.0)
+word_relations_analysis: JMdict-derived synonym/register analysis © Y1Z (CC-BY-SA-4.0)
+zh_defs: JMdict-derived Chinese gloss translations © Y1Z (CC-BY-SA-4.0)
+zh_variant_note: JMdict-derived kanji-variant usage notes © Y1Z (CC-BY-SA-4.0)
+
+# Notices and Attribution
+
+## JMdict / KANJIDIC2 (EDRDG)
+
+This data package uses the JMdict and KANJIDIC2 dictionary files. These files
+are the property of the **Electronic Dictionary Research and Development
+Group** (EDRDG), and are used in conformance with the Group's licence
+(CC BY-SA 4.0). See https://www.edrdg.org/edrdg/licence.html
+
+The JMdict/KANJIDIC2-derived content in this package has been modified: the
+XML sources are restructured into SQLite, example sentences are removed, and
+derived layers (Japanese definitions, Chinese gloss translations, Chinese
+translations of JMdict sense notes, kanji
+variant/contrast/synonym/transitivity notes in Chinese and English,
+English→Japanese word-choice cards, frequency rankings, Chinese kanji glosses)
+have been added by Y1Z with LLM assistance, using the upstream gloss text as
+input. These derived layers are © Y1Z and are licensed under the same
+CC BY-SA 4.0 terms.
+
+## Japanese Wiktionary
+
+Part of the Japanese definitions (`jpn_defs`, `source = "wiktionary"`) come
+from the **Japanese-language Wiktionary** (CC BY-SA), extracted via the
+Wiktextract project at kaikki.org. © Wiktionary contributors.
+
+## KanjiVG
+
+Stroke-order data (`kanji_strokes`) comes from **KanjiVG**, © Ulrich Apel,
+licensed under CC BY-SA 3.0. https://kanjivg.tagaini.net/
+The SVG sources have been converted to a stroke-path table.
+
+## JLPT level estimates
+
+`vocab_jlpt` derives from Jonathan Waller's JLPT Resources (CC BY,
+tanos.co.uk), as curated by the stephenmk/yomitan-jlpt-vocab project
+(CC BY-SA 4.0). The JLPT has published no official vocabulary lists since
+2010 — **all N1–N5 labels are community estimates, not official data.**
+
+## Trademark
+
+"Tomoshi" and the Tomoshi logo are brand identifiers of the Tomoshi project
+(Y1Z) and are not covered by any of the licenses above.
+
+# Licensing
+
+This repository distributes a database whose tables carry **different
+licenses**. The authoritative per-table record is the `table_licenses` table
+inside `tomoshi-dict-open.db`; this file summarizes it.
+
+## CC BY-SA 4.0
+
+All tables except `kanji_strokes` are licensed under the
+**Creative Commons Attribution-ShareAlike 4.0 International** license:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+| Tables | Upstream / rights holders |
+|---|---|
+| `entries`, `forms`, `freq_rank`, `kanji_words`, `verb_pairs` | JMdict © Electronic Dictionary Research and Development Group (EDRDG); derivations © Y1Z |
+| `jpn_defs` | Japanese Wiktionary contributors (CC BY-SA, via kaikki.org Wiktextract) + JMdict-derived LLM definitions © Y1Z |
+| `zh_defs`, `zh_variant_note`, `cn_contrast`, `word_relations_analysis`, `verb_pairs_note` (and `_zhtw` / `_en` variants) | JMdict-derived content © Y1Z |
+| `kanji` | KANJIDIC2 © EDRDG |
+| `kanji_gloss` (and `_zhtw`) | KANJIDIC2-derived content © Y1Z |
+| `vocab_jlpt` | Jonathan Waller's JLPT Resources (CC BY), via stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0) |
+
+## CC BY-SA 3.0
+
+| Tables | Upstream / rights holders |
+|---|---|
+| `kanji_strokes` | KanjiVG © Ulrich Apel — https://kanjivg.tagaini.net/ |
+
+License text: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+## Not licensed by this repository
+
+The name **"Tomoshi"**, its logo and other brand identifiers. The Tomoshi
+application itself and its proprietary data layers are distributed separately
+under their own terms (see https://tomoshi.app/terms/).

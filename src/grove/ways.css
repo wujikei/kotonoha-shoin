@@ -1,0 +1,86 @@
+.tree-ways {
+  margin-block:18px 14px;
+  border-block:var(--line);
+}
+.tree-ways+.tree-slip {border-top:0;margin-top:-14px}
+.tree-ways summary {
+  display:flex;
+  align-items:center;
+  min-height:49px;
+  gap:9px;
+  list-style:none;
+  cursor:pointer;
+  color:var(--accent-cool);
+}
+.tree-ways summary::-webkit-details-marker {display:none}
+.tree-ways summary span {margin-left:auto;color:var(--ink-muted);font-size:12px}
+.tree-ways[open] summary svg:last-child {transform:rotate(180deg)}
+.ways-heading,.ways-more,.ways-heading label {display:flex;align-items:center}
+.ways-heading,.ways-more {
+  color:var(--ink-muted);
+  font:500 12px var(--font-body);
+  font-variant-numeric:tabular-nums;
+}
+.ways-heading label {
+  justify-content:center;
+  min-width:46px;
+  min-height:34px;
+  padding-inline:4px;
+  position:relative;
+  color:var(--accent-primary);
+}
+.ways-heading label:focus-within {outline:1px solid currentColor}
+.ways-heading label select {position:absolute;inset:0;cursor:pointer;width:100%;opacity:0}
+.ways-heading button,.ways-more button {width:36px;min-height:36px}
+.ways-heading>span {
+  margin-right:auto;
+  letter-spacing:.06em;
+  font-size:14px;
+  color:var(--ink-secondary);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.ways-more {justify-content:center;gap:12px}
+.ways-gloss {
+  margin:2px 0 12px;
+  padding:0 0 0 12px;
+  border-left:2px solid var(--accent-primary);
+  color:var(--ink-primary);
+  font:500 16px/1.68 var(--font-display);
+  overflow-wrap:anywhere;
+}
+.ways-groups {display:flex;flex-wrap:wrap;gap:0 14px}
+.ways-groups button {
+  min-height:36px;
+  border-bottom:1px solid transparent;
+  color:var(--ink-secondary);
+  font-size:13px;
+}
+.ways-groups button span {font:11px var(--font-body);margin-left:1px}
+.ways-groups button[aria-pressed=true] {border-color:currentColor;color:var(--accent-primary)}
+.ways-results {border-bottom:var(--line);margin-block:5px}
+.ways-results button {
+  width:100%;
+  padding-block:8px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:1px 10px;
+  justify-content:flex-start;
+  align-items:baseline;
+  text-align:left;
+  min-height:40px;
+  color:var(--ink-primary);
+  overflow-wrap:anywhere;
+}
+.ways-results button+button {border-top:1px dotted var(--border-hairline)}
+.ways-results button span {font:500 17px/1.5 var(--font-display)}
+.ways-results button small {color:var(--ink-secondary);font-size:12px}
+.ways-results button svg {color:var(--accent-cool);margin-left:auto;align-self:center}
+.ways-results button:hover,.ways-groups button:hover {color:var(--accent-primary)}
+.ways-source {color:var(--ink-muted);font-size:12px;margin:9px 0 14px;line-height:1.65}
+.ways-source a {display:inline-block;margin-left:4px;text-decoration:underline;text-underline-offset:3px}
+.ways-other,.ways-state {min-height:38px;color:var(--accent-cool);font-size:13px}
+@media (pointer:coarse) {
+  .ways-results button,.ways-groups button,.ways-heading button,.ways-more button {min-height:44px}
+}

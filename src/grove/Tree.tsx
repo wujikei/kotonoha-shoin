@@ -9,6 +9,7 @@ import type { Branch, Grove, Seed } from '../types';
 import Canvas from './Canvas';
 import Crossing from './Crossing';
 import Footnotes from './Footnotes';
+import Ways from './Ways';
 import { facetByWord } from './idioms';
 import { sketchIndex } from './sketches';
 import { coreMatches, draw, freeSeed, grammar, leafByWord, localShoots, matchesSeed, possible, related, search, syllables } from './garden';
@@ -122,7 +123,7 @@ function FindBranch({nodes,jump}:{nodes:Branch[];jump:(i:number)=>void}){
 
 function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
   nodes:Branch[];focus:number;close:()=>void;grow:(via?:string)=>void;change:(i:number)=>void;
-  again:()=>void;fold?:()=>void;connect:(seed:Seed,via:string)=>void;busy:boolean;
+  again:()=>void;fold?:()=>void;connect:(seed:Seed,via:string,origin?:string)=>void;busy:boolean;
 }){
   const {profile,enqueueCardToFSRS}=useStudy();
   const n=nodes[focus];
@@ -170,7 +171,10 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
         </a>}
         {facet && <a className="grove-link" href={'#scene/facets/'+facet.id}>一字多面 · {facet.title}<ArrowRight/></a>}
         <Crossing word={n.word} point={concept?.point[0]}/>
-        {!isSound && !concept && !custom && <Footnotes word={n} connect={connect}/>}
+        {!isSound && !concept && !custom && <>
+          <Ways word={n} connect={connect}/>
+          <Footnotes word={n} connect={connect}/>
+        </>}
         {dictionary && <WordNotes id={n.key.slice(2)}/>}
         {paths.length>0 && !n.closed && <div className="choose-shoot">
           <h3>顺着线索长一枝</h3>
@@ -298,12 +302,22 @@ export default function Tree({route}:{route:string[]}){
     if(reveal.size)edit({focus:i,nodes:nodes.map((n,k)=>reveal.has(k)?{...n,closed:false}:n)});
     else saveGrove(id,{nodes,focus:i});
   }
-  function connect(seed:Seed,via:string){
-    const sibling=nodes.findIndex(n=>n.parent===focus && n.word===seed.word && normalize(n.reading)===normalize(seed.reading));
-    if(sibling>=0){jump(sibling);return;}
+  function connect(seed:Seed,via:string,origin?:string){
+    const matches=(n:Branch)=>n.word===seed.word && normalize(n.reading)===normalize(seed.reading);
+    let found=nodes.findIndex(n=>n.parent===focus && matches(n));
+    for(let i=nodes[focus].parent;found<0 && i>=0;i=nodes[i].parent)if(matches(nodes[i]))found=i;
     cancel();
-    const updated=nodes.map((n,i)=>i===focus?{...n,closed:false}:n);
-    edit({focus:nodes.length,nodes:[...updated,{...seed,via,parent:focus}]});
+    const updated=nodes.slice();
+    const anchor=nodes[focus];
+    updated[focus]={...anchor,closed:false,sense:origin??anchor.sense};
+    if(found<0){
+      edit({focus:nodes.length,nodes:[...updated,{...seed,via,parent:focus}]});
+      return;
+    }
+    const target=nodes[found];
+    if(seed.sense)updated[found]={...target,sense:seed.sense,via:target.parent===focus?via:target.via};
+    if(anchor.closed || updated[focus].sense!==anchor.sense || updated[found].sense!==target.sense)edit({focus:found,nodes:updated});
+    else saveGrove(id,{focus:found,nodes});
   }
   function fresh(){
     enter('');
@@ -368,6 +382,7 @@ export default function Tree({route}:{route:string[]}){
         <p>词典里没有的日语短句，也能按原文种下。遇到「原文」标签，先试着从里面认字或认假名，这一项没有自动猜出的读音和释义。</p>
         <p>点一片叶，长出几种有来由的联系。再点它，会优先长出没见过的分枝。想细看一个方向，可在释义里选一条线索，或点「再长一枝」。可以随时收枝、撤回，或拿这片叶另种一棵。</p>
         <p>打开「在书中听」或「搭配辨析」，可以从读到的原句选一个词，亲手接到这片叶子上。</p>
+        <p>打开「按词义分枝」，用左右箭头换义项。比如从「月」的「月の光」点进「月光」，会直接落到对应的解释。再点回「月」会回到原枝。</p>
         <p>拖空白移动，拖节点挪枝，滚轮或双指缩放。键盘用方向键、＋、－和 0，Tab 到词后回车。展开时分枝的注记会说明连接方式；同音段不保证重音相同。</p>
         <p>每棵树保存在本机的学习记录里，可从<a className="grove-link" href="#vault/settings">记录与备份</a>导出。词典的中文释义含机器辅助译文。</p>
         <License/>

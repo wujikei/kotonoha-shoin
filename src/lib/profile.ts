@@ -83,6 +83,7 @@ export function readProfile(raw: string): StudyProfile {
       integer(tree.focus) && tree.focus < tree.nodes.length && tree.nodes.every((n,i) =>
         n && (i===0 ? n.parent===-1 : integer(n.parent) && n.parent<i) &&
         [n.key,n.word,n.reading,n.meaning,n.via].every(s=>typeof s==='string') && n.word && n.key &&
+        (n.sense===undefined || typeof n.sense==='string' && /^[a-f0-9]{12}:\d{6,9}:\d{1,2}$/.test(n.sense)) &&
         (!n.level || /^N[1-5]$/.test(n.level)) && (n.closed===undefined || typeof n.closed==='boolean') &&
         (n.offset===undefined || (Array.isArray(n.offset) && n.offset.length===2 &&
           n.offset.every(x=>Number.isFinite(x) && Math.abs(x)<1e7))))) ||

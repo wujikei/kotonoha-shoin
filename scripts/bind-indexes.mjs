@@ -7,7 +7,7 @@ if (process.env.GITHUB_REPOSITORY==='wujikei/wujikei.github.io' || process.env.K
   const html=readFileSync('dist/index.html','utf8');
   if (!/^[a-f0-9]{40}$/.test(revision) || !html.includes('<head>')) throw Error('Expected a built edition');
   let before=0, after=0, count=0;
-  for(const dir of ['lexicon','books/boundaries','word-audio']) {
+  for(const dir of ['lexicon','books/boundaries','word-audio','relations']) {
     const root='dist/'+dir+'/';
     const files=readdirSync(root).filter(name=>name.endsWith('.json'));
     if (!files.length) throw Error('Missing index: '+dir);

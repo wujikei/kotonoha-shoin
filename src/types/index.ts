@@ -273,6 +273,7 @@ export interface Seed {
   reading: string;
   meaning: string;
   level?: JLPTLevel;
+  sense?: string;
 }
 
 export interface Branch extends Seed {

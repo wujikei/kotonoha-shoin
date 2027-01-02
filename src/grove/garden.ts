@@ -6,6 +6,7 @@ import { units } from './course';
 import { sketchIndex } from './sketches';
 import { strands, bridges } from './ties';
 import { evidence } from './evidence';
+import { ideas, markSense, routes } from './relations';
 
 const leaves=[...originals,...idioms];
 export const leafByWord = new Map(leaves.map(row=>[row[0],row]));
@@ -202,6 +203,21 @@ export function localShoots(from:Seed) {
   return candidates;
 }
 
+async function exactTerms(word:string) {
+  const term=normalize(word);
+  if(!term)return [];
+  const data=await table<Record<string,Definition[]>>('words-'+wordBucket(term));
+  return Object.hasOwn(data,term)?data[term]:[];
+}
+
+export async function wayfinder(from:Seed){
+  if(from.key.startsWith('d:') && /^\d+$/.test(from.key.slice(2)))return routes(from.key.slice(2),from.sense);
+  if(from.key.startsWith('x:'))return;
+  const yomi=rootOf(from);
+  const matches=(await exactTerms(from.word)).filter(d=>normalize(d[2])===yomi);
+  if(matches.length===1)return routes(matches[0][0],from.sense);
+}
+
 export async function related(from:Seed,signal:AbortSignal) {
   const candidates = new Map<string,Shoot>();
   const add=(node:Seed,via:string,weight:number)=>{
@@ -218,7 +234,7 @@ export async function related(from:Seed,signal:AbortSignal) {
   const ids=Array.from(new Set(written.match(/\p{Script=Han}/gu)??[])).slice(0,4);
   if(!isGrammar){
     const dictionary=async()=>{
-      const rows=await lookUp(written,false,signal);
+      const rows=await exactTerms(written);
       for (const d of rows) {
         if (d[1]===written && normalize(d[2])!==yomi)add(glossary(d),'同形异读',7);
       }
@@ -227,6 +243,13 @@ export async function related(from:Seed,signal:AbortSignal) {
       const notes=(await table<Record<string,Notes>>('notes-'+Number(match[0])%256))[match[0]];
       if(!notes)return;
       for(const [w,r,n] of notes.related?.[1]??[])if(w!==written)add(chin([w,r,n,'','']),'近义辨析',12);
+    };
+    const neighbors=async()=>{
+      const group=await wayfinder(from);
+      if(!group || signal.aborted)return;
+      for(const {address,via,weight} of await ideas(group)){
+        if(!signal.aborted)add(markSense(glossary(address.word),address),via,weight);
+      }
     };
     const contexts=async()=>{
       if(from.key.startsWith('x:'))return;
@@ -243,7 +266,7 @@ export async function related(from:Seed,signal:AbortSignal) {
       const group=await table<Record<string,Character>>('chars-'+ch.codePointAt(0)!%128);
       for(const d of group[ch]?.[5]??[])add(glossary(d),'同字 · '+ch,d[4]?2.3:.9);
     });
-    const all=await Promise.allSettled([vocabulary(),...characters,...(isKana?[]:[dictionary(),contexts()])]);
+    const all=await Promise.allSettled([vocabulary(),...characters,...(isKana?[]:[dictionary(),contexts(),neighbors()])]);
     if(signal.aborted)return [];
     if(all[0].status==='fulfilled'){
       const matches:Record<string,Seed[]>={};

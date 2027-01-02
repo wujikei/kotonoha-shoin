@@ -1,0 +1,28 @@
+{
+  "revision": "ff0e09dd672d",
+  "shards": 127,
+  "block": 2048,
+  "heads": 64596,
+  "senses": 63841,
+  "links": 410736,
+  "targets": 61132,
+  "kinds": [
+    "synonym",
+    "hypernym",
+    "hyponym",
+    "antonym",
+    "similar",
+    "mero_part",
+    "holo_part",
+    "mero_member",
+    "holo_member",
+    "mero_substance",
+    "holo_substance",
+    "causes",
+    "is_caused_by",
+    "entails",
+    "is_entailed_by",
+    "instance_hypernym",
+    "instance_hyponym"
+  ]
+}
