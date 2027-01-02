@@ -87,7 +87,7 @@ export function readProfile(raw: string): StudyProfile {
         (n.offset===undefined || (Array.isArray(n.offset) && n.offset.length===2 &&
           n.offset.every(x=>Number.isFinite(x) && Math.abs(x)<1e7))))) ||
     !record(p.traces) || !Object.entries(p.traces).every(([id,v]) =>
-      /^(path|scene|read)-[a-z0-9-]+$/.test(id) && v && timestamp(v.at) && integer(v.seen) &&
+      /^(?:(?:path|scene|read)-[a-z0-9-]+|term-n[1-5]-\d+)$/.test(id) && v && timestamp(v.at) && integer(v.seen) &&
       (v.answer===undefined || v.answer===1 || v.answer===-1) && (v.draft===undefined || typeof v.draft==='string')) ||
     ![p.fsrsCards, p.mistakes, p.savedWords, p.lessonSteps, p.listeningBest, p.bookPages, p.bookmarks].every(record) ||
     !Object.entries(p.listeningBest).every(([k,n]) => modules[Number(k)-1] && integer(n) && n<=5) ||

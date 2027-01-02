@@ -1,0 +1,43 @@
+.prep-terms {margin:7px 0 4px}
+.prep-terms button {display:flex;text-align:start;padding:7px 1px;color:var(--ink-primary);min-height:39px}
+.prep-terms button span[lang],.prep-definition b,.prep-quote span {font-family:var(--font-serif-jp);line-height:1.5}
+.prep-terms button svg {flex-shrink:0;color:var(--ink-muted)}
+.prep-terms button[aria-pressed=true],.prep-terms button:hover,.prep-terms button[aria-pressed=true] svg {color:var(--accent-primary)}
+.prep-preview {min-width:0}
+.prep-preview .prep-terms button {width:100%;display:grid;grid-template-columns:16px max-content minmax(0,1fr);align-items:baseline;gap:0 9px;justify-content:start}
+.prep-preview .prep-terms button+button {border-top:1px solid var(--border-hairline)}
+.prep-preview button svg {align-self:center}
+.prep-preview .prep-terms span[lang] {font-size:18px;line-break:strict}
+.prep-preview .prep-terms small {font-size:13px;color:var(--ink-muted);align-self:center}
+.prep-preview .prep-terms span:last-child {font-size:14px;color:var(--ink-secondary);grid-column:2/-1;line-height:1.6}
+.trail-bench:not(:has(.trail-probe)) .prep-preview .prep-terms button {display:flex;flex-wrap:wrap;column-gap:10px}
+.trail-bench:not(:has(.trail-probe)) .prep-preview .prep-terms span:last-child {margin-left:auto}
+.prep-keep {display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.prep-keep .grove-link,.prep-keep .grove-sound {font-size:13px;min-height:38px;gap:5px;margin:0;padding:0;background:none;border:none}
+.prep-keep .grove-link svg,.prep-keep .grove-sound svg {width:15px;height:15px}
+.prep-note {margin-bottom:18px}
+.prep-note .prep-terms {display:flex;flex-wrap:wrap;gap:2px 16px}
+.prep-note .prep-terms button {gap:5px;font-size:16px}
+.prep-note .prep-terms button[aria-pressed=true] {box-shadow:0 1px var(--accent-primary)}
+.prep-margin {margin-top:14px;border-inline-start:2px solid var(--accent-primary);padding:14px 16px 9px 18px;background:color-mix(in srgb,var(--bg-subtle) 70%,transparent)}
+.prep-definition {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 11px}
+.prep-definition b {font-size:24px;font-weight:550}
+.prep-definition small {font-size:14px;color:var(--ink-muted)}
+.prep-definition span {font-size:15px}
+.prep-margin .prep-quote {display:flex;width:100%;gap:8px;text-align:left;justify-content:start;font-size:17px;color:var(--accent-primary);padding:10px 0}
+.prep-quote svg,.prep-quote small {flex-shrink:0}
+.prep-quote small {margin-left:auto;font-size:12px;opacity:.88}
+.prep-margin p {line-height:1.82;font-size:14px}
+.prep-loading {animation:prep-spin 1.35s linear infinite}
+@keyframes prep-spin {to {transform:rotate(1turn)}}
+@media (min-width:961px) and (min-height:770px){
+  .trail-paper .trail-lines {position:sticky;top:100px;align-self:start}
+}
+@media (max-width:600px){
+  .trail-bench .prep-preview .prep-terms button {display:flex;flex-wrap:wrap;column-gap:10px}
+  .prep-preview .prep-terms span:last-child {margin-left:auto}
+  .prep-note .prep-terms {gap:0 15px}
+  .prep-note .prep-terms button {min-height:42px}
+  .prep-margin {padding-inline:13px}
+  .prep-keep {gap:6px 15px}
+}

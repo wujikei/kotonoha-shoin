@@ -15,15 +15,20 @@ export function GroveNav({active,children}:{active:'tree'|'path'|'scene'; childr
   </div>;
 }
 
-export function Ruby({line}:{line:string}) {
+export function Ruby({line,highlight}:{line:string;highlight?:string}) {
   const {profile,knownBases}=useStudy();
   const parts=line.split(/([一-龯々]+\[[ぁ-ゖー]+])/);
   const mode=profile.furiganaMode;
+  const start=highlight?plain(line).indexOf(highlight):-1;
   return <span lang="ja" className="grove-line">{parts.map((s,i)=>{
-    if(!(i%2))return s;
-    const [base,reading]=s.slice(0,-1).split('[');
-    if(mode==='none'|| mode==='unknown' && knownBases.has(base))return base;
-    return <ruby key={i} className={mode==='hover'?'furigana-hover':''}>{base}<rt>{reading}</rt></ruby>;
+    const [base,reading]=i%2?s.slice(0,-1).split('['):[s];
+    const offset=start<0?0:plain(parts.slice(0,i).join('')).length;
+    const left=Math.max(0,start-offset);
+    const right=start+(highlight?.length??0)-offset;
+    const text=start>=0&&left<base.length&&right>left?
+      <span key={i}>{base.slice(0,left)}<mark>{base.slice(left,right)}</mark>{base.slice(right)}</span>:base;
+    if(!reading||mode==='none'||mode==='unknown'&&knownBases.has(base))return text;
+    return <ruby key={i} className={mode==='hover'?'furigana-hover':''}>{text}<rt>{reading}</rt></ruby>;
   })}</span>;
 }
 

@@ -28,7 +28,7 @@ def script(root, name):
             word, reading = line["word"], line["reading"]
             target = reading.replace("を", "お")
             stamp = hashlib.sha256((word + ":" + target).encode()).hexdigest()
-            rows["b"+stamp[:16]] = {"at": at, "speak": word + "。", "label": word,
+            rows["b"+stamp[:16]] = {"at": at, "speak": word + "。", "label": line.get("label", word),
                                     "kana": target + "。", "target": target}
             continue
         text = RUBY.sub(r"\1", line)

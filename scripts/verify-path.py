@@ -73,7 +73,11 @@ with sync_playwright() as pw:
             rail(level)
             page.locator(f'a.trail-step[href="{prefix}{item}"]').click()
             expect(page.locator(".trail-lesson h1")).to_have_text(title)
-            expect(page.locator(".trail-bench aside")).to_contain_text(probe[4])
+            preview = page.locator(".prep-preview .prep-terms button")
+            expect(preview).to_have_count(len(probe[4]))
+            for idx, (head, kana, gloss) in enumerate(probe[4]):
+                expect(preview.nth(idx)).to_contain_text(head)
+                expect(preview.nth(idx)).to_contain_text(gloss)
             expect(page.locator(".trail-choices")).to_have_count(0)
             fits()
             for j, example in enumerate([a, b]):
@@ -104,7 +108,11 @@ with sync_playwright() as pw:
         rail(level)
         page.locator(f'a.trail-step[href="{prefix}{reading["id"]}"]').click()
         expect(page.locator(".trail-lesson h1")).to_have_text(reading["title"])
-        expect(page.locator(".trail-paper")).to_contain_text(reading["vocab"])
+        terms = page.locator(".prep-note .prep-terms button")
+        expect(terms).to_have_count(len(reading["vocab"]))
+        for idx, (head, kana, gloss, quote, note) in enumerate(reading["vocab"]):
+            expect(terms.nth(idx)).to_have_text(head)
+        expect(page.locator(".prep-quote")).to_contain_text(reading["vocab"][0][3])
         expect(page.locator(".trail-choices")).to_have_count(0)
         button("只听").click()
         expect(page.locator(".trail-row .grove-line")).to_have_count(0)

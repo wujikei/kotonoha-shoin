@@ -393,6 +393,7 @@ function WordBrowser({ items, shelf, start }: { items: Item[]; shelf: boolean; s
         {shelf && <><option value="due">待复习</option><option value="saved">摘录的词</option></>}
         <option value="vocab">词汇精讲</option><option value="grammar">语法精讲</option>
       </select>}
+      {!shelf && level!=='featured' && <a href={'#path/'+level+'/words'} className="text-link">按小组学 {level} 词课<ArrowRight size={15}/></a>}
       <SearchField query={query} change={s => { search(s); setPage(1); }} placeholder="词、读音或释义" />
     </div>
     <p className="text-caption">{status || (results.length + ' 条' + (shelf ? ' · 按复习时间排列' : level === 'featured' ? ' · 例句中的词可以点读' : ' · 参考分级，非官方考纲'))}</p>

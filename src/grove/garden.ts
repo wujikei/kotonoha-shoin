@@ -2,6 +2,7 @@ import { levels, type Branch, type Seed, type JLPTLevel } from '../types';
 import { loadIndex, lookUp, normalize, wordBucket, type Character, type Definition } from '../lib/lookup';
 import { leaves } from './leaves';
 import { units } from './course';
+import { sketchIndex } from './sketches';
 import { strands, bridges } from './ties';
 import { evidence } from './evidence';
 
@@ -254,6 +255,13 @@ export async function related(from:Seed,signal:AbortSignal) {
           if(i<group.length)group[i]=glossary(d);
         }
       };
+      const entry=from.key.startsWith('d:')?from.key.slice(2):
+        from.key.startsWith('w:')?all[0].value.find(d=>d[1]===written&&normalize(d[2])===yomi)?.[0]:undefined;
+      const sketch=entry?sketchIndex.get(entry)?.sketch:undefined;
+      if(sketch){
+        const peers=new Set(sketch.lines.map(line=>line[0]));
+        for(const d of all[0].value)if(peers.has(d[0]))add(glossary(d),'同一小景',6);
+      }
       for(const d of all[0].value){
         const [,w,r]=d,reading=normalize(r);
         if(w===written && reading===yomi)continue;

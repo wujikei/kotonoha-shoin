@@ -61,9 +61,8 @@
 .trail-model>div>a svg {width:16px}
 .trail-bench {display:flex;align-items:start;padding:28px clamp(20px,3.5vw,50px);background:color-mix(in srgb,var(--bg-subtle) 68%,transparent);gap:6%;border-radius:var(--radius-card)}
 .trail-bench aside {flex:1}
-.trail-bench h3,.trail-reading>h3 {font-size:17px;font-weight:580}
-.trail-bench aside h3,.trail-reading>h3 {font-size:14px;color:var(--accent-secondary);letter-spacing:.14em}
-.trail-bench aside p,.trail-reading>p {font-size:15px;margin:7px 0;line-height:2.1}
+.trail-bench h3,.prep-note h3 {font-size:17px;font-weight:580}
+.trail-bench aside h3,.prep-note h3 {font-size:14px;color:var(--accent-secondary);letter-spacing:.14em}
 .trail-bench:has(.trail-probe) aside {flex:0 0 26%}
 .trail-bench>.primary-action {align-self:center}
 .trail-probe,.trail-answer{scroll-margin-block:calc(var(--header-height,80px) + 20px) calc(var(--foot) + 28px)}

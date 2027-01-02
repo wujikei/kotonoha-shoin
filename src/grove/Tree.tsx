@@ -9,6 +9,7 @@ import type { Branch, Grove, Seed } from '../types';
 import Canvas from './Canvas';
 import Crossing from './Crossing';
 import Footnotes from './Footnotes';
+import { sketchIndex } from './sketches';
 import { coreMatches, draw, freeSeed, grammar, leafByWord, localShoots, matchesSeed, possible, related, search, syllables } from './garden';
 import { plain } from './text';
 import { GroveNav, Listen, Ruby } from './common';
@@ -131,9 +132,11 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
   const dictionary=n.key.startsWith('d:')&&/^\d+$/.test(n.key.slice(2));
   const custom=n.key.startsWith('x:');
   const paths=[...new Set(possible(localShoots(n),nodes,focus).map(p=>p.via))];
-  const line=leaf?.[4]??concept?.example[2];
-  const zh=leaf?.[5]??concept?.example[3];
-  const card='tree:'+n.key+':'+n.reading;
+  const context=dictionary?sketchIndex.get(n.key.slice(2)):undefined;
+  const line=leaf?.[4]??concept?.example[2]??context?.line[2];
+  const zh=leaf?.[5]??concept?.example[3]??context?.line[3];
+  const oldCard='tree:'+n.key+':'+n.reading;
+  const card=dictionary&&!profile.savedWords[oldCard]?'dict-'+n.key.slice(2):oldCard;
   const saved=Object.hasOwn(profile.savedWords,card);
   const route:number[]=[];
   for(let i=focus;i>=0;i=nodes[i].parent)route.unshift(i);
@@ -160,6 +163,9 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
         {concept && <a className="grove-link" href={'#path/'+concept.unit.level+'/'+concept.point[0]}>
           对照「{concept.point[n.key.endsWith(':0')?3:2][0]}」<ArrowRight/></a>}
         {isSound && <a className="grove-link" href="#kana">五十音图与笔顺<ArrowRight/></a>}
+        {dictionary&&n.level&&<a className="grove-link" href={'#path/'+n.level+'/words/entry/'+n.key.slice(2)}>
+          {context?'六词小景 · '+context.sketch.title:'回到 '+n.level+' 词课'}<ArrowRight/>
+        </a>}
         <Crossing word={n.word} point={concept?.point[0]}/>
         {!isSound && !concept && !custom && <Footnotes word={n} connect={connect}/>}
         {dictionary && <WordNotes id={n.key.slice(2)}/>}

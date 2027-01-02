@@ -34,7 +34,17 @@ const points = units.flatMap(u=>u.points);
 const steps = unique(points.map(r=>r[0]), 'lesson');
 assert.deepEqual(new Set(Object.keys(bridges)), steps);
 assert.deepEqual([...new Set(units.map(u=>u.level))],['N5','N4','N3','N2','N1']);
+const starters = new Set();
+function checkPrimer(words, id) {
+  assert(words.length > 0, id);
+  unique(words.map(row=>row[0]), id);
+  for (const [word,reading,meaning] of words) {
+    assert(word && /^[ぁ-ゖー]+$/.test(reading) && meaning, id+': '+word);
+    starters.add(reading);
+  }
+}
 for (const [id,goal,a,b,probe] of points) {
+  checkPrimer(probe[4],id);
   assert(goal && a[0]!==b[0] && a[2]!==b[2] && probe[1]!==probe[2] && probe[3] && probe[4], id);
   for (const word of bridges[id].split(' ')) assert(lex.has(word),id+': '+word);
 }
@@ -42,6 +52,10 @@ unique(passages.map(p=>p.id),'reading');
 assert.deepEqual(passages.map(p=>p.after),units.map(u=>u.points.at(-1)[0]));
 for (const story of passages) {
   assert(story.vocab && story.lines.length && story.questions.length>=2, story.id);
+  checkPrimer(story.vocab,story.id);
+  for (const [word,,,quote,note] of story.vocab) {
+    assert(note && quote && story.lines.some(([line])=>plain(line).includes(quote)), story.id+': '+word);
+  }
   for (const [q,a,b,clue,why] of story.questions) {
     assert(q && a!==b && why && story.lines[clue]?.[1], story.id);
   }
@@ -69,12 +83,12 @@ assert.deepEqual(episodes.find(e=>e.id==='moon').cue[0],episodes.find(e=>e.id===
 const waves = data('sceneWaves');
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene']) {
+for (const name of ['leaves','path','scene','primer','sketch']) {
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
   const labels = new Set();
   for (const [at,line] of Object.entries(script)) {
-    const label = typeof line==='string' ? plain(line) : line.word;
+    const label = typeof line==='string' ? plain(line) : line.label ?? line.word;
     const kana = typeof line==='string' ? line.replace(/[一-龯々]+\[([ぁ-ゖー]+)]/g,'$1') : line.reading;
     assert(kana && !/[[\]一-龯々]/.test(kana), at+': '+kana);
     const id = spoken[label];
@@ -105,6 +119,11 @@ for (const name of ['leaves','path','scene']) {
 assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()].map(id=>id+'.flac')));
 console.log('OK',lex.size,'words,',steps.size,'comparisons,',passages.length,'readings,',episodes.length,'scenes');
 console.log('OK',new Set(tracks.values()).size,'distinct FLACs,',Math.round(framesTotal/24000),'seconds');
+
+const audioWords = {...data('speech'), ...data('primerSpeech')};
+for (const file of readdirSync('src/data/extraSpeech')) Object.assign(audioWords, data('extraSpeech/'+file.slice(0,-5)));
+for (const term of starters) assert(audioWords[term], term);
+console.log('OK',starters.size,'distinct introductory readings');
 
 const readings = data('recitals');
 const inPrint = {};

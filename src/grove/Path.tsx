@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import dictionary from '../data/lexicon.json';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, Eye, EyeOff, Headphones, RotateCcw, Sprout, Square, Volume2 } from 'lucide-react';
 import { levels, type JLPTLevel, type StudyProfile } from '../types';
 import { gallery, plateURL } from '../data/gallery';
@@ -7,10 +8,13 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
 import { units, type Point } from './course';
 import { passages, type Passage } from './passages';
+import { Annotation, Preview } from './Primers';
 import { GroveNav, Listen, Ruby } from './common';
 import { plain } from './text';
 import Crossing from './Crossing';
 import './path.css';
+
+const Words=lazy(()=>import('./Words'));
 
 const themes:Record<JLPTLevel,[string,string,number]> = {
   N5:['谁，在哪里','先听懂地点、时间和邀请。在车站与美术馆里，把听到的词连成行动。',154145],
@@ -30,6 +34,7 @@ function Road({level}:{level:JLPTLevel}){
   const picture=gallery.find(g=>g.id===art)!;
   const list=units.filter(u=>u.level===level);
   const rail=sequence.filter(row=>row.level===level);
+  const terms=Object.keys(traces).filter(k=>k.startsWith('term-'+level.toLowerCase()+'-'));
   const right=rail.filter(s=>traces[s.key]?.answer===1);
   const wrong=rail.filter(s=>traces[s.key]?.answer===-1);
   const [review,filter]=useState(false);
@@ -51,6 +56,9 @@ function Road({level}:{level:JLPTLevel}){
         <div>
           <a className="primary-action" href={resume?routeOf(level,resume.id):'#jlpt/'+level}>
             {resume ? right.length || wrong.length?'继续研习':'从第一组开始':'去做分级练习'}<ArrowRight/>
+          </a>
+          <a className="grove-link trail-word-course" href={routeOf(level,'words')}>
+            <BookOpen size={17}/>分级词课 · {terms.length?terms.filter(k=>traces[k].answer===1).length+'/':''}{dictionary.levels[level].toLocaleString('zh-CN')} 词
           </a>
           {wrong.length>0 && <button className="grove-link" aria-pressed={review} onClick={()=>filter(!review)}>
             <RotateCcw/>{review?'查看全部':'重看错题 · '+wrong.length}</button>}
@@ -158,7 +166,7 @@ function Pair({point:[id,name,a,b,test]}:{point:Point}){
       </div>
     </article>)}</div>
     <div className="trail-bench">
-      <aside><h3>先认词</h3><p>{preview}</p></aside>
+      <Preview words={preview}/>
       {!trial?<button className="primary-action" onClick={start}>
         <Headphones/>准备好了，听一句新的</button>:
         <section className="trail-probe" aria-label="换句试试">
@@ -228,8 +236,7 @@ function Reading({page}:{page:Passage}){
         </div>)}
       </article>
       <div className="trail-reading">
-        <h3>先认词</h3>
-        <p>{page.vocab}</p>
+        <Annotation page={page} rate={rate} playing={playing} queue={queue}/>
         {!trial?<button className="grove-link" onClick={()=>{begin(true);practice(key,{seen:128});revealNext('.trail-probe');}}>读过了，开始辨析<ArrowRight/></button>:
           <div className="trail-probe">{page.questions.slice(0,choices.length+1).map(([q,right,foil,c,why],i)=>
             <section key={i+'-'+attempt}>
@@ -268,7 +275,9 @@ export default function Path({route}:{route:string[]}){
     <GroveNav active="path">
       <a className="go-test" href={'#jlpt/'+level}>{level} 考级练习<ArrowRight size={15}/></a>
     </GroveNav>
-    {point || page?<div className="trail-lesson">
+    {route[1]==='words'?<Suspense fallback={<div className="trail-lesson" role="status">正在取词…</div>}>
+      <Words level={level} slug={route[2]} selected={route[3]}/>
+    </Suspense>:point || page?<div className="trail-lesson">
       <nav className="trail-chapter">
         <a href={routeOf(level)}><ArrowLeft size={16}/>{level} 目录</a>
         <span>{unit?.title??'综合听读'}</span>
