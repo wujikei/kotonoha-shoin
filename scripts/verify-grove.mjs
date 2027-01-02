@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { episodes } from '../src/grove/theatre/episodes.ts';
 import { acts } from '../src/grove/theatre/stage.ts';
 import { sources } from '../src/grove/theatre/sources.ts';
+import { facets, idioms, facetByWord } from '../src/grove/idioms.ts';
 import { leaves } from '../src/grove/leaves.ts';
 import { strands, bridges } from '../src/grove/ties.ts';
 import { units } from '../src/grove/course.ts';
@@ -27,7 +28,15 @@ function unique(values, label) {
   return set;
 }
 
-const lex = unique(leaves.map(r=>r[0]), 'headword');
+const lex = unique([...leaves,...idioms].map(r=>r[0]), 'headword');
+unique(facets.map(f=>f.id),'facet');
+for(const f of facets) {
+  assert.equal(f.lines.length,6);
+  assert(f.turn.every(Boolean));
+  assert.equal(unique(f.clues,f.id).size,f.lines.length);
+  assert.equal(facetByWord.get(f.root),f);
+  for (const row of f.lines) assert.equal(facetByWord.get(row[0]),f);
+}
 const connections = new Set();
 for (const [relation,group] of strands) {
   const terms = unique(group.split(' '), relation);
@@ -134,7 +143,7 @@ console.log('OK',duets.length,'readings in parallel, evidence choices and writin
 const waves = data('sceneWaves');
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet']) {
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam','prelude','duet','idiom']) {
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
   const labels = new Set();

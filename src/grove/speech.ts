@@ -4,8 +4,9 @@ import scene from '../data/sceneSpeech.json';
 import sketch from '../data/sketchSpeech.json';
 import exam from '../data/examSpeech.json';
 import duet from '../data/duetSpeech.json';
+import idiom from '../data/idiomSpeech.json';
 
-const clips:Record<string,string> = {...leaves,...path,...scene,...sketch,...exam,...duet};
+const clips:Record<string,string> = {...leaves,...path,...scene,...sketch,...exam,...duet,...idiom};
 
 export function groveRecording(text:string) {
   return Object.hasOwn(clips,text) ? '/oral/'+clips[text]+'.flac' : undefined;

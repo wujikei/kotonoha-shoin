@@ -3,6 +3,7 @@ import { episodes } from '../src/grove/theatre/episodes.ts';
 import { duets } from '../src/grove/duets.ts';
 import { examLessons } from '../src/grove/examLessons.ts';
 import { sketches } from '../src/grove/sketches.ts';
+import { facets, idioms } from '../src/grove/idioms.ts';
 import { leaves } from '../src/grove/leaves.ts';
 import { units } from '../src/grove/course.ts';
 import { passages } from '../src/grove/passages.ts';
@@ -36,7 +37,13 @@ function primers(section) {
   }
   return clips;
 }
+function entries(items) {
+  return items.flatMap(([word,reading,,,line],i)=>[
+    ['leaf-'+i,line],['sound-'+i, {word,reading}],
+  ]);
+}
 const sets = {
+  idiom: [...entries(idioms),...facets.map(f=>[f.id+'-reply',f.turn[1]])],
   briefing: process.argv[2]==='briefing' ? primers('briefing') : [],
   prelude: process.argv[2]==='prelude' ? primers('prelude') : [],
   duet: duets.flatMap(e=>[
@@ -55,9 +62,7 @@ const sets = {
   ]),
   path: [...course,...reading],
   sketch: sketches.flatMap(s=>s.lines.map(([id,,example])=>[s.id+'-'+id,example])),
-  leaves: leaves.flatMap(([word,reading,,,line],i)=>[
-    ['leaf-'+i,line],['sound-'+i, {word,reading}],
-  ]),
+  leaves: entries(leaves),
 };
 
 const id = process.argv[2];

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, BookMarked, Check, ChevronRight, Play } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+import Facets from './Facets';
+import { facets, facetKey } from './idioms';
 import { duets } from './duets';
 import { GroveNav } from './common';
 import { episodes } from './theatre/episodes';
@@ -38,6 +40,7 @@ function Directory({chapter}:{chapter?:number}){
     <div className="playbill">
       <header>
         <h2>情境听说</h2>
+        <a className="grove-link" href="#scene/facets">一字多面 · 惯用语听辨<ArrowRight/></a>
         {latest && <a className="grove-link" href={'#scene/'+latest.id}>
           接着上次 · {latest.title}<ArrowRight/>
         </a>}
@@ -81,11 +84,12 @@ function Notes(){
   const {profile:{traces}}=useStudy();
   const list=[
     ...episodes.map(e=>({title:e.title,to:'#scene/'+e.id+'/note',note:traces['scene-'+e.id],action:'回到这场对话'})),
+    ...facets.map(f=>({title:f.title,to:'#scene/facets/'+f.id+'/write',note:traces[facetKey(f)],action:'回到一字多面'})),
     ...duets.map(d=>({title:d.title,to:'#path/'+d.level+'/'+d.id,note:traces['read-'+d.id],action:'回到双文对读'})),
   ].filter(row=>row.note?.draft?.trim()).sort((a,b)=>b.note.at-a.note.at);
   return <section className="playbook-notes">
     <h1>我的手记</h1>
-    {!list.length && <p>对话和双文对读里的回应、短诗或随笔，会收在这里。<a className="grove-link" href="#scene/umbrella">从借一把伞开始<ArrowRight/></a></p>}
+    {!list.length && <p>对话、惯用语和双文对读里的回应、短诗或随笔，会收在这里。<a className="grove-link" href="#scene/umbrella">从借一把伞开始<ArrowRight/></a></p>}
     {list.map(({title,to,note,action})=><a className="playbook-note" key={to} href={to}>
       <small>{title}　·　{new Date(note.at).toLocaleDateString('zh-CN')}</small>
       <p>{note.draft}</p>
@@ -104,7 +108,7 @@ export default function Scene({route}:{route:string[]}) {
         {notes||episode?<><ArrowLeft/>全部场景</>:<><BookMarked/>我的手记</>}
       </a>
     </GroveNav>
-    {notes?<Notes/>:episode?<Playhouse key={route.join('/')} e={episode} journal={route[1]==='note'}/>:
+    {route[0]==='facets'?<Facets route={route}/>:notes?<Notes/>:episode?<Playhouse key={route.join('/')} e={episode} journal={route[1]==='note'}/>:
       <Directory key={chapter} chapter={chapter>=0?chapter:undefined}/>}
   </div>;
 }

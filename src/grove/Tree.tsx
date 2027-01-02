@@ -9,13 +9,14 @@ import type { Branch, Grove, Seed } from '../types';
 import Canvas from './Canvas';
 import Crossing from './Crossing';
 import Footnotes from './Footnotes';
+import { facetByWord } from './idioms';
 import { sketchIndex } from './sketches';
 import { coreMatches, draw, freeSeed, grammar, leafByWord, localShoots, matchesSeed, possible, related, search, syllables } from './garden';
 import { plain } from './text';
 import { GroveNav, Listen, Ruby } from './common';
 import './tree.css';
 
-const starts=['月','き','わけではない','雨','もののあはれ','ちょっと','お疲れさま','心','声','にほかならない','桜','間','察する','かねない','橋','選ぶ','木漏れ日','聴く','ともなく','大丈夫'];
+const starts=['月','き','わけではない','雨','もののあはれ','ちょっと','お疲れさま','心','声','にほかならない','桜','間','察する','かねない','橋','選ぶ','木漏れ日','聴く','ともなく','大丈夫','水','間を置く','口','手','気を配る','糸','足','目'];
 const starter=starts.map(k=>coreMatches(k)[0]);
 const kind=(n:Seed)=>n.key.startsWith('k:')?'音':n.key.startsWith('p:')?'句型':n.key.startsWith('x:')?'原文':'词';
 const seedId=()=>'g-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -128,6 +129,7 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
   const [tall,expand]=useState(false);
   const leaf=n.key.startsWith('w:')?leafByWord.get(n.word):undefined;
   const concept=grammar.get(n.key);
+  const facet=facetByWord.get(n.word);
   const isSound=syllables.some(s=>s.key===n.key);
   const dictionary=n.key.startsWith('d:')&&/^\d+$/.test(n.key.slice(2));
   const custom=n.key.startsWith('x:');
@@ -166,6 +168,7 @@ function Detail({nodes,focus,close,grow,change,again,fold,connect,busy}:{
         {dictionary&&n.level&&<a className="grove-link" href={'#path/'+n.level+'/words/entry/'+n.key.slice(2)}>
           {context?'六词小景 · '+context.sketch.title:'回到 '+n.level+' 词课'}<ArrowRight/>
         </a>}
+        {facet && <a className="grove-link" href={'#scene/facets/'+facet.id}>一字多面 · {facet.title}<ArrowRight/></a>}
         <Crossing word={n.word} point={concept?.point[0]}/>
         {!isSound && !concept && !custom && <Footnotes word={n} connect={connect}/>}
         {dictionary && <WordNotes id={n.key.slice(2)}/>}
@@ -311,6 +314,7 @@ export default function Tree({route}:{route:string[]}){
   return <div className={'grove tree '+(active?'grown':'unplanted')}>
     <GroveNav active="tree">
       <div className="tree-index">
+        {!active && <a href="#scene/facets">一字多面</a>}
         {active && <button aria-label="新种子" onClick={()=>panel('seeds')}><Sprout/><span>新种子</span></button>}
         {shelf.length>0 && <button onClick={()=>{request('');panel('trees');}} aria-label="我的词树"><FolderOpen/><span>我的词树</span></button>}
         <button onClick={()=>panel('help')} aria-label="词树怎么玩"><CircleHelp/></button>

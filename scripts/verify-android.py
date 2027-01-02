@@ -81,6 +81,57 @@ def listen_pair(selector):
     })()""".replace('SELECTOR', json.dumps(selector)))
 
 
+def grove_checks():
+    def trial(route, selector):
+        visit(route, f"!!document.querySelector({json.dumps(selector)})")
+        src = js("""(async()=>{
+            const play=HTMLMediaElement.prototype.play;
+            try {
+                return await new Promise(resolve=>{
+                    HTMLMediaElement.prototype.play=function(...args){
+                        this.addEventListener('playing',()=>resolve(this.currentSrc),{once:true});
+                        return play.apply(this,args);
+                    };
+                    document.querySelector(SELECTOR).click();
+                    setTimeout(()=>resolve(''),15000);
+                });
+            } finally { HTMLMediaElement.prototype.play=play; }
+        })()""".replace('SELECTOR',json.dumps(selector)))
+        assert src.startswith('https://appassets.androidplatform.net/') and src.endswith('.flac'), (route,src)
+        return src
+
+    visit('#tree/月', "document.querySelector('.seed-orb')?.innerText.includes('月')")
+    js("document.querySelector('.seed-orb').click()")
+    wait("document.querySelectorAll('.twig').length>=5 && document.querySelector('.twig-title h2')?.textContent==='月'")
+    if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
+    wait("!!document.querySelector('.twig-quote')")
+    check = [
+        ('#path/N1/words/parting','.word-sound button[aria-label="听例句"]'),
+        ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
+        ('#path/N1/futon','.duet-leaf .grove-sound'),
+        ('#scene/moon','.cue-player'),
+    ]
+    for route, selector in check:
+        assert '/oral/' in trial(route,selector)
+    wait("!!document.querySelector('.interpret')")
+    sample=trial('#scene/facets/mizu','.facet-term .grove-sound')
+    assert '/oral/' in sample
+    press('开始听辨')
+    assert '/oral/' in trial('#scene/facets/mizu','.facet-quiz .grove-sound')
+    wait("document.querySelectorAll('.facet-choices button').length===3")
+    press('抛出一句近况问候')
+    wait("!!document.querySelector('.facet-review')")
+    books = ['gon','momotaro']
+    if js("shoinEdition.packs.some(v=>v.key==='tales-first'&&v.ready)"):
+        books.extend(['urashima','issun','kintaro'])
+    if js("shoinEdition.packs.some(v=>v.key==='tales-train'&&v.ready)"):
+        books.extend(['gingatetsudou','matasaburo','budori'])
+    for book in books:
+        assert '/recitals/' in trial('#reading/book/'+book+'/1','.recital-start button')
+        wait("!!document.querySelector('.reading-phrase')")
+    print('Offline tree, sketch, exam, paired reading, theatre, idioms and books OK',flush=True)
+
+
 def cross_city():
     results = []
     for _ in range(2):
@@ -212,6 +263,7 @@ def checks():
         press(part)
     wait("!!document.querySelector('.voice-win')")
     assert js("JSON.parse(localStorage.kotonoha_atelier_profile_v1).atlasVoices.includes('01100:1')")
+    grove_checks()
     visit('#reading/listen', "document.querySelectorAll('.listening-shelf article').length===2")
     press('试听 · やまなし')
     wait("!!document.querySelector('.listening-caption [aria-pressed=true]')")
@@ -328,7 +380,7 @@ if not pid.isdigit():
     raise SystemExit('Open the debug build first.')
 port = adb('forward','tcp:0','localabstract:webview_devtools_remote_' + pid)
 try:
-    with urlopen('http://127.0.0.1:' + port + '/json/list', timeout=8) as data:
+    with urlopen('http://127.0.0.1:' + port + '/json/list', timeout=25) as data:
         info = next(p for p in json.load(data) if p['type']=='page')
     assert info['url'].startswith('https://appassets.androidplatform.net/')
     with connect(info['webSocketDebuggerUrl'], proxy=None) as page:

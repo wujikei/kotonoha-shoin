@@ -1,11 +1,13 @@
 import { levels, type Branch, type Seed, type JLPTLevel } from '../types';
 import { loadIndex, lookUp, normalize, wordBucket, type Character, type Definition } from '../lib/lookup';
-import { leaves } from './leaves';
+import { leaves as originals } from './leaves';
+import { idioms } from './idioms';
 import { units } from './course';
 import { sketchIndex } from './sketches';
 import { strands, bridges } from './ties';
 import { evidence } from './evidence';
 
+const leaves=[...originals,...idioms];
 export const leafByWord = new Map(leaves.map(row=>[row[0],row]));
 export const points = units.flatMap(u=>u.points.map(point=>({unit:u,point})));
 export const grammar = new Map(points.flatMap(({unit,point})=>[point[2],point[3]].map((example,i)=>
