@@ -1,5 +1,5 @@
 export type Volume = {
-  key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean; received?:number;
+  key:string; title:string; bytes:number; count:number; file:string; detail:string; ready:boolean; received?:number; scanStart?:number;
 };
 type Pocket = { packs:Volume[]; photos:string[]; field?:string[]; recitals?:string[] };
 type Speech = { id:number; start:()=>void; done:()=>void; error:()=>void };

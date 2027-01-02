@@ -182,8 +182,8 @@ function PocketLibrary() {
   const groups = [
     {title:'词典语音', packs:packs.filter(v=>v.key.startsWith('dict-'))},
     {title:'童话原声', packs:packs.filter(v=>v.key.startsWith('tales-'))},
-    {title:'书房', packs:packs.filter(v=>v.key==='bunsho')},
-    {title:'地图与图版', packs:packs.filter(v=>v.key!=='bunsho'&&!v.key.startsWith('dict-')&&!v.key.startsWith('tales-'))},
+    {title:'书房', packs:packs.filter(v=>v.key.startsWith('bunsho'))},
+    {title:'地图与图版', packs:packs.filter(v=>!v.key.startsWith('bunsho')&&!v.key.startsWith('dict-')&&!v.key.startsWith('tales-'))},
   ];
   return <section className="pocket-shelf">
     <h2>离线馆藏</h2>

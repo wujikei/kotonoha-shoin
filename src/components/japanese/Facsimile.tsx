@@ -1,6 +1,6 @@
 import { hosted, shelf } from '../../lib/online';
-import { installed } from '../../lib/pocket';
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { snapshot, subscribe } from '../../lib/pocket';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { ArrowRight, Check, ExternalLink, Minus, Plus, Volume2 } from 'lucide-react';
 import type { Book } from '../../data/library';
 import { pictureStories, type PictureStory } from '../../data/ehon';
@@ -73,10 +73,17 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
   const [failed, fail] = useState(false);
   const drag = useRef<{x:number;y:number;left:number;top:number} | null>(null);
   const anchor = useRef({ x:.5,y:.5 });
-  const supplement = hasOCR && !installed('bunsho');
+  const {packs}=useSyncExternalStore(subscribe,snapshot);
+  function supplement(number:number) {
+    if(!hasOCR)return;
+    const volume=packs.filter(v=>v.scanStart && v.scanStart<=number).at(-1);
+    if(volume && !volume.ready)return volume;
+  }
+  const missing=supplement(n);
+  const needed=missing??supplement(n+1);
   function original(number:number) {
     const remote = hosted ? (hasOCR && number > 1) || (book.id.startsWith('e-') && number > 2)
-      : supplement && number >= 67;
+      : !!supplement(number);
     return shelf('books',remote)+'/facsimile/'+book.id+'/'+String(number).padStart(3,'0')+'.jpg';
   }
   const src=original(n);
@@ -84,7 +91,7 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
     ready(n);
     fail(false);
     const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
-    if (!(hosted || supplement && n>=67) || n>=book.meta.pages || connection?.saveData) return;
+    if (!(hosted || supplement(n+1)) || n>=book.meta.pages || connection?.saveData) return;
     const next=new Image();
     next.fetchPriority='low';
     next.src=original(n+1);
@@ -145,14 +152,14 @@ export function Facsimile({ book, n, includeText, toggle, quiet }: { book:Book; 
       <img src={src} key={n} alt={'《'+book.title+'》'+edition+'，第 '+n+' 幅'} draggable={false}
         style={{width:width+'px'}} width={imageWidth} height={imageHeight} decoding="async"
         onLoad={pageReady} onError={()=>fail(true)}/>
-      {loaded!==n && <span role="status">{!failed ? '正在展开第 '+n+' 幅…' : supplement && n>=67
-        ? '联网或装入「文章読本 · 后卷影印」即可看原图。' : '影印图未能载入。'}</span>}
+      {loaded!==n && <span role="status">{!failed ? '正在展开第 '+n+' 幅…' : missing
+        ? '联网或装入「'+missing.title+'」即可看原图。' : '影印图未能载入。'}</span>}
     </div>
     <div className="scan-footer">
       <span>{numbers.length?'原书 '+numbers.join(' – ')+' 页　·　':''}{edition}</span>
       <a href={src} target="_blank" rel="noreferrer" className="text-link">看原图<ExternalLink/></a>
     </div>
-    {supplement && n>=66 && <p className="ocr-note">从第三章起在线取图。<a href="#vault/settings">装入后卷影印</a>后可离线阅读。</p>}
+    {needed && <p className="ocr-note">{missing?'此页':'下一页'}需联网取图。<a href="#vault/settings">装入「{needed.title}」</a>后可离线阅读。</p>}
     {includeText && <p className="ocr-note">以下为馆方 OCR 自动识别，可能有错字、漏字或栏序错误，查词前请以影印为准。</p>}
   </section>
     {story && <Caption key={n} story={story} n={n}/>}

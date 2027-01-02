@@ -10,10 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.work/android'
 OUTPUT = CACHE / 'volumes'
-BUNSHO_CHAPTER_THREE = 67
+BUNSHO_SECTIONS = {'bunsho-writing': 50, 'bunsho': 67}
 READINGS = json.loads((ROOT / 'src/data/recitals.json').read_bytes())
 BUNDLED_PAGES = {page['voice'] for book in ('gon', 'momotaro') for page in READINGS[book]['pages']}
 PACKS = {
+    'bunsho-writing': ('文章読本 · 写作篇影印', '谷崎润一郎，第二章「文章の上達法」的 17 幅原件'),
     'bunsho': ('文章読本 · 后卷影印', '谷崎润一郎，第三章至封底的 94 幅原件'),
     'field': ('风土选集', '补齐 365 篇特写的原片。已装六个地域卷可跳过'),
     'ground': ('近观山海', '精细地形、植被与夜光'),
@@ -79,6 +80,10 @@ def selections():
     return sorted(photo_partition() | covers), sorted(field)
 
 
+def scan_volume(n):
+    return next((key for key, start in reversed(BUNSHO_SECTIONS.items()) if n >= start), None)
+
+
 def partition(covers):
     parts = defaultdict(list)
     for section in ['terrain', 'lights', 'cover']:
@@ -95,8 +100,9 @@ def partition(covers):
         for item in json.loads(table.read_bytes()).values():
             parts[region].append(PUBLIC / 'atlas/album' / item['name'])
     for path in (PUBLIC / 'facsimile/bunsho').glob('*.jpg'):
-        if int(path.stem) >= BUNSHO_CHAPTER_THREE:
-            parts['bunsho'].append(path)
+        section = scan_volume(int(path.stem))
+        if section:
+            parts[section].append(path)
     for key in PACKS:
         if key.startswith('dict-'):
             parts[key].extend((PUBLIC / 'diction' / key[-1]).glob('*.dat'))
@@ -108,7 +114,7 @@ def partition(covers):
 
 def internal(name, covers):
     if name.startswith('facsimile/bunsho/') and name.endswith('.jpg'):
-        return int(Path(name).stem) < BUNSHO_CHAPTER_THREE
+        return scan_volume(int(Path(name).stem)) is None
     if name.startswith('recitals/'):
         return Path(name).stem in BUNDLED_PAGES
     if name.startswith(('diction/', 'atlas/album/', 'atlas/terrain/12/', 'atlas/lights/12/',
@@ -158,7 +164,10 @@ def prepare():
         count = len(files)
         size = target.stat().st_size
         print(name, count, size, digest[:12], flush=True)
-        packs.append(dict(key=key, title=title, detail=detail, count=count, bytes=size, sha256=digest, file=name))
+        pack = dict(key=key, title=title, detail=detail, count=count, bytes=size, sha256=digest, file=name)
+        if key in BUNSHO_SECTIONS:
+            pack['scanStart'] = BUNSHO_SECTIONS[key]
+        packs.append(pack)
     (CACHE / 'shelf.json').write_text(json.dumps(dict(packs=packs, photos=photos, field=field, recitals=sorted(BUNDLED_PAGES)), ensure_ascii=False), 'utf-8')
     cache.write_text(json.dumps(signatures), 'utf-8')
 
