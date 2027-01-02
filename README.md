@@ -80,8 +80,8 @@ npm start
 
 ## 许可
 
-© 2026–2027 wujikei。除另有标注外，本仓库中作者拥有权利的原创代码、文档与原创内容采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。
+© 2026–2027 wujikei。除另有标注外，本仓库中作者拥有权利的原创代码、文档与原创内容采用 [MIT + No Capture（MITNC-1.1）](LICENSE)，标识为 `LicenseRef-MITNC-1.1`。
 
-这里的 NC 是 **No Claude**，不是禁止商用。第 2 条明确排除 Anthropic 及条款界定的相关主体。再分发时须保留版权声明、许可声明及第 2 条。该协议属于源码可用许可，不是标准 MIT，也不是 OSI 认可的开源许可。[上游 1.0 原文](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)
+NC 指 **No Capture**，不是非商用。第 2 条按行为界定排除对象，不按公司名称列出名单。未被排除的使用者可依许可修改、分发和商用。复制或分发时须保留完整许可、版权声明、SPDX 标识和相关署名信息。此为源码可用许可，不是标准 MIT 或 OSI 认可的开源许可。[上游 1.1 协议](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 第三方依赖、词典和语料、书籍底本、地图数据、字体、图像、模型与音色等仍遵循各自的权利状态和许可。本许可不改变第三方条款，也不对公版原作附加限制。详见本页列出的来源与各资源旁的说明。
