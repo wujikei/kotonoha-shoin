@@ -1,5 +1,6 @@
 import { textIndex } from './textIndex';
 import revisions from '../data/wordAudio.json';
+import pronunciation from '../data/pronunciation.json';
 import { hosted } from './online';
 import { installed, pocket } from './pocket';
 import { rangeHeaders } from './range';
@@ -14,6 +15,13 @@ function reading(text:string) {
   return text.normalize('NFKC')
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96))
     .replace(/[・、〜～＝=。.\s-]/g, '');
+}
+
+const corrections: Record<string, string> = pronunciation;
+
+export function correctedPronunciation(text:string) {
+  const key = reading(text);
+  if (Object.hasOwn(corrections, key)) return '/pronunciation/' + corrections[key] + '.flac';
 }
 
 async function find(key:string) {
@@ -51,7 +59,7 @@ async function recording([block, start, length]:Cut, signal:AbortSignal) {
 
 export async function hasReading(text:string) {
   const key=reading(text);
-  return !!key && !!await find(key);
+  return !!key && (Object.hasOwn(corrections, key) || !!await find(key));
 }
 
 export async function dictionaryClip(text:string, signal:AbortSignal) {

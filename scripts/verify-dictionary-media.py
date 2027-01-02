@@ -45,7 +45,28 @@ def verify(complete, decode):
     if decode:
         sys.path.insert(0, str(ROOT / ".work/mobile/tools"))
         import soundfile as sf
+
+    def inspect(clip, key):
+        assert clip[:4] == b"fLaC" and clip[4] & 127 == 0, key
+        stream = int.from_bytes(clip[18:26], "big")
+        frames = stream & ((1 << 36) - 1)
+        assert (stream >> 44, (stream >> 41) & 7, (stream >> 36) & 31) == (24000, 0, 15), key
+        assert frames > 2000, key
+        if decode:
+            pcm, rate = sf.read(io.BytesIO(clip), dtype="int16")
+            assert len(pcm) == frames and rate == 24000 and pcm.ndim == 1, key
+            assert hashlib.md5(pcm.astype("<i2").tobytes()).digest() == clip[26:42], key
+        return frames
+
     speech, rows = index()
+    revised = read(DATA / "pronunciation.json")
+    assert {f.stem for f in (PUBLIC / "pronunciation").glob("*.flac")} == set(revised.values())
+    for key, stem in revised.items():
+        assert isinstance(rows.get(key), list) and normalized(key) == key, key
+        audio = (PUBLIC / "pronunciation" / (stem + ".flac")).read_bytes()
+        assert hashlib.sha256(audio).hexdigest()[:20] == stem, key
+        inspect(audio, key)
+    print(len(revised), "standalone corrections")
     counts, missing = Counter(), set()
     for kind, _, term in dictionary(ROOT):
         counts[kind] += 1
@@ -73,15 +94,7 @@ def verify(complete, decode):
             assert end <= offset and 42 < length <= len(raw) - offset, key
             end = offset + length
             clip = raw[offset:end]
-            assert clip[:4] == b"fLaC" and clip[4] & 127 == 0, key
-            stream = int.from_bytes(clip[18:26], "big")
-            frames = stream & ((1 << 36) - 1)
-            assert (stream >> 44, (stream >> 41) & 7, (stream >> 36) & 31) == (24000, 0, 15), key
-            assert frames > 2000, key
-            if decode:
-                pcm, rate = sf.read(io.BytesIO(clip), dtype="int16")
-                assert len(pcm) == frames and rate == 24000 and pcm.ndim == 1, key
-                assert hashlib.md5(pcm.astype("<i2").tobytes()).digest() == clip[26:42], key
+            frames = inspect(clip, key)
             totals[block[0]] += 1
             samples += frames
     print(f"{sum(totals.values())} independent FLAC clips, {samples / 24000:.1f} s, {len(blocks)} blocks", dict(totals))

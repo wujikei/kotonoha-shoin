@@ -120,7 +120,8 @@ def grove_checks():
     wait("document.querySelector('.ways-gloss')?.textContent==='月の光'")
     visit('#path/N1/unit/trace', "!!document.querySelector('.syllabus-compact select')")
     wait("!!document.querySelector('a[href=\"#path/N1/doorbell\"]')")
-    assert '/oral/' in trial('#path/N1/doorbell','button[aria-label="听读 間"]')
+    ma = json.loads((Path(__file__).resolve().parents[1] / 'src/data/speech.json').read_bytes())['ま']
+    assert trial('#path/N1/doorbell','button[aria-label="听读 間"]').endswith('/voices/'+ma+'.flac')
     wait("!!document.querySelector('a[aria-label=在词树里展开間]')")
     js("document.querySelector('a[aria-label=在词树里展开間]').click()")
     wait("!!document.querySelector('.seed-orb[aria-busy=false]')")
@@ -129,6 +130,17 @@ def grove_checks():
     if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
     wait("document.querySelectorAll('.study-slip ruby:has(mark) rt')[1]?.textContent==='ま'")
     assert '/oral/' in trial(None,'.study-slip .grove-sound')
+    js("document.querySelector('.ear-open').click()")
+    wait("!!document.querySelector('.branch-ear footer .grove-link')")
+    js("document.querySelector('.branch-ear footer .grove-link').click()")
+    wait("document.querySelectorAll('.branch-ear [aria-label=听过]').length>=2")
+    trial(None,'.branch-ear footer .primary-action')
+    wait("!!document.querySelector('.ear-options button:not(:disabled)')")
+    js("document.querySelector('.ear-options button:not(:disabled)').click()")
+    wait("!!document.querySelector('.branch-ear .ear-role')")
+    js("document.querySelector('.grove-dialog [aria-label=关闭]').click()")
+    wait("!document.querySelector('.branch-ear')")
+    print('Offline branch quiz OK', flush=True)
     check = [
         ('#path/N1/words/parting','.word-sound button[aria-label="听例句"]'),
         ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
@@ -155,6 +167,10 @@ def grove_checks():
     js("document.querySelector('.facet-choices button').click()")
     wait("!!document.querySelector('.facet-review')")
     installed = js("shoinEdition.packs.filter(v=>v.ready).map(v=>v.key)")
+    visit('#tree/景気変動', "document.querySelector('.seed-orb[aria-busy=false]')?.innerText.includes('景気変動')")
+    js("document.querySelector('.seed-orb').click()")
+    wait("document.querySelector('.twig-title h2')?.textContent==='景気変動'")
+    assert '/pronunciation/' in trial(None, '.twig-title .grove-sound')
     if 'dict-k' in installed:
         visit('#tree/紙袋', "document.querySelector('.seed-orb')?.innerText.includes('紙袋')")
         js("document.querySelector('.seed-orb').click()")

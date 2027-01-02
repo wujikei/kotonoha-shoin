@@ -1,5 +1,6 @@
 """Find word-initial ha/he mistaken for particles, and audition complete retakes."""
 import argparse
+import hashlib
 import re
 from pathlib import Path
 
@@ -107,17 +108,37 @@ def compare(tag, items):
     print(len(report), "readings checked;", sum(bool(r[6]) for r in report.values()), "recommended")
 
 
+def export(tag, items, root):
+    from bindery import flac
+
+    choices = read("reference/" + tag + "-edits")
+    folder = root / "public/pronunciation"
+    folder.mkdir(exist_ok=True, parents=True)
+    manifest = root / "src/data/pronunciation.json"
+    mapping = read(str(manifest.with_suffix(""))) if manifest.exists() else {}
+    for key, name in choices.items():
+        data = flac(Path(name, key + ".wav"))
+        stem = hashlib.sha256(data).hexdigest()[:20]
+        (folder / (stem + ".flac")).write_bytes(data)
+        mapping[items[key]["reading"]] = stem
+    store(manifest.parent, manifest.stem, dict(sorted(mapping.items())))
+    print(len(choices), "readings updated,", len(mapping), "corrections")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("tag")
     command = parser.add_mutually_exclusive_group(required=True)
     command.add_argument("--plan")
     command.add_argument("--compare", action="store_true")
+    command.add_argument("--export", type=Path, metavar="ROOT", help="Publish retakes without invalidating an installed dictionary")
     args = parser.parse_args()
     if not re.fullmatch("[a-z0-9]+", args.tag):
         raise ValueError(args.tag)
     source = read("reference/items")
-    if args.compare:
+    if args.export:
+        export(args.tag, source, args.export)
+    elif args.compare:
         compare(args.tag, source)
     else:
         if not set(args.plan) <= set(VOLUMES):

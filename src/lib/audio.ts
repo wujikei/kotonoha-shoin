@@ -5,7 +5,7 @@ import primers from '../data/primerSpeech.json';
 import examTerms from '../data/briefingSpeech.json';
 import duetTerms from '../data/preludeSpeech.json';
 import advancedTerms from '../data/advanceSpeech.json';
-import { dictionaryClip } from './wordAudio';
+import { correctedPronunciation, dictionaryClip } from './wordAudio';
 
 let audioCtx: AudioContext | null = null;
 
@@ -116,7 +116,7 @@ const starters: Record<string, string> = { ...primers, ...examTerms, ...duetTerm
 
 export function localSpeech(text: string) {
   if (Object.hasOwn(starters, text)) return '/oral/' + starters[text] + '.flac';
-  return trackURL(tracks, text);
+  return trackURL(tracks, text) ?? correctedPronunciation(text);
 }
 
 // Some embedded WebKit builds report FLAC support but never dispatch "playing".

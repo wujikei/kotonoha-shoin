@@ -57,7 +57,7 @@ def verify_volumes(apk, index):
             assert (name in mounted) != bundled
             if bundled:
                 assert digest(apk.read('assets/site/'+name)) == originals[name][1], name
-    for kind in ('oral', 'screens'):
+    for kind in ('oral', 'screens', 'pronunciation'):
         for path in (root/'public'/kind).iterdir():
             assert apk.read('assets/site/'+kind+'/'+path.name) == path.read_bytes()
     assert [p['scanStart'] for p in index['packs'] if 'scanStart' in p] == [11,20,50,67]
