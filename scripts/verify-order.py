@@ -92,6 +92,7 @@ with sync_playwright() as pw:
         for text in pieces[:-2]+pieces[-2:][::-1]:
             put(text)
         expect(hint).to_contain_text(hints[-2])
+        expect(stack).to_have_count(0)
         expect(advance).to_be_disabled()
         expect(tray.locator('[data-result=wrong]')).to_have_attribute('aria-label',pieces[-1])
         fits()

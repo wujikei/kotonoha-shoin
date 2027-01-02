@@ -283,13 +283,13 @@ function Assemble({ number, pass }: { number:number; pass:()=>void }) {
           }}>{tile(n)}</button>;
       })}
     </div>
-    {!correct && <div className="puzzle-pieces" lang="ja">
+    {!full && <div className="puzzle-pieces" lang="ja">
       {options.map(i=><button key={i} aria-label={pieces[i]} disabled={used.includes(i)} onClick={()=>select(i)}>{tile(i)}</button>)}
     </div>}
     <p role="status" className="lesson-tip">
       {correct && <><b>顺序正确。</b>{number===11 ? '清音、浊音、半浊音。' : meaning}<br/></>}
       {hint>=0 ? <><b>第 {hint+1} 块：</b>{guide[hint][1]}</> : correct ? '点上面的片段看用法，或跟着录音读一遍。' :
-        '点下方的片段排进横线。想取回时，再点上方的片段。'}
+        '点下方片段排入横线，点上方片段取回。'}
     </p>
     {full && !correct && <button className="text-link order-retry" onClick={()=>{
       setUsed(used.slice(0,error));
