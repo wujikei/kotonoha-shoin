@@ -1,5 +1,5 @@
 import type { JLPTLevel, JLPTQuestion } from '../types';
-import { tokens } from './lines';
+import { tokens } from './lines.ts';
 
 function choice(level: JLPTLevel, id: string, section: 'vocab'|'grammar', prompt: string, options: string[], correctIndex: number,
   explanationZh: string, distractorNotes: string): JLPTQuestion {

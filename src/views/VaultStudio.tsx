@@ -70,6 +70,7 @@ function Journal() {
     ['情境听说', traces.filter(k=>k.startsWith('scene-')).length+' 场','scene'],
     ['我的手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length+' 篇','scene/notes'],
     ['完成阅读',p.passagesRead.length + ' 篇','reading'],
+    ['考级练习',traces.filter(k=>k.startsWith('exam-')&&p.traces[k].answer===1).length+' 题答对','jlpt'],
     ['考级错题',pending + ' 题待订正','jlpt/mistakes'],
     ['阅读收藏',p.favorites.length + ' 项','reading/saved'],
     ['行旅听读',p.atlasLines.filter(id=>stations.has(id)).length+' 句读懂','atlas/trail'],

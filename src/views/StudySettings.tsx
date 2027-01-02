@@ -61,6 +61,7 @@ function counts(p: StudyProfile) {
     ['课外一句', p.echoes.length],
     ['词树', Object.keys(p.groves).length],
     ['进阶研习', Object.keys(p.traces).filter(k=>k.startsWith('path-')||k.startsWith('read-')).length],
+    ['考级练习', Object.keys(p.traces).filter(k=>k.startsWith('exam-')&&p.traces[k].answer).length],
     ['分级词课', Object.keys(p.traces).filter(k=>k.startsWith('term-')).length],
     ['情境听说', Object.keys(p.traces).filter(k=>k.startsWith('scene-')).length],
     ['手记', Object.values(p.traces).filter(t=>t.draft?.trim()).length],

@@ -210,7 +210,10 @@ export function StudyProvider({ children, vocabBaseMap }: { children: ReactNode;
         if (!correct) mistakes[id] = { questionId: id, wrongCount: (prev?.wrongCount ?? 0) + 1,
           rightStreak: 0, lastMissedAt: Date.now(), mastered: false };
         else if (prev) mistakes[id] = { ...prev, rightStreak: prev.rightStreak + 1, mastered: prev.rightStreak >= 1 };
-        return { ...attendance(p), mistakes, xp: p.xp + (correct ? 25 : 5) };
+        const traces:StudyProfile['traces'] = {
+          ...p.traces, ['exam-'+id]:{at:Date.now(),seen:1,answer:correct ? 1 : -1},
+        };
+        return { ...attendance(p), mistakes, traces, xp: p.xp + (correct ? 25 : 5) };
       });
     },
     setLesson: (lesson, step, studiedWords) => setProfile(p => {

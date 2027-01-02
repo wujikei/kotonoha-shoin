@@ -1,6 +1,6 @@
 import type { ConfusableGrammarGroup, JLPTQuestion } from '../types';
 
-import { exercises } from './exercises';
+import { exercises } from './exercises.ts';
 
 export const JLPT_QUESTIONS: JLPTQuestion[] = [
   ...exercises,

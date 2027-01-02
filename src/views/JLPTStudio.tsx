@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronRight, Plus, RotateCcw, Volume2 } from 'lucide-react';
 import { JLPT_QUESTIONS as questions, CONFUSABLE_GRAMMAR_MATRICES as groups } from '../data/jlptData';
 import { VOCAB_DECK } from '../data/vocabData';
@@ -9,6 +9,12 @@ import { InteractiveText } from '../components/japanese/InteractiveText';
 import { StudioHeading } from '../components/ui/StudyTools';
 import { playTactileSound, speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { levels, type JLPTLevel, type JLPTQuestion, type MorphemeToken } from '../types';
+import { exhibition, plateURL } from '../data/gallery';
+import { Still } from '../grove/theatre/Still';
+import { studyLinks } from '../grove/studyLinks';
+import { examLessons } from '../grove/examLessons';
+import { Preview } from '../grove/Primers';
+import { Listen, Ruby } from '../grove/common';
 import '../styles/exam.css';
 
 const StarOrder = lazy(()=>import('../components/japanese/StarOrder'));
@@ -80,10 +86,22 @@ function Notice({ data }: { data: NonNullable<JLPTQuestion['notice']> }) {
   </div>;
 }
 
-function Question({ item, finish, next, retry, review }: {
-  item: JLPTQuestion; finish: (ok:boolean)=>void; next:()=>void; retry:()=>void; review:boolean;
+function Question({ item, next, retry, review }: {
+  item: JLPTQuestion; next:()=>void; retry:()=>void; review:boolean;
 }) {
-  const { profile,recordQuestionResult,enqueueCardToFSRS,knownBases } = useStudy();
+  const { profile,practice,recordQuestionResult,enqueueCardToFSRS,knownBases } = useStudy();
+  const lesson=examLessons[item.id];
+  const trace='exam-'+item.id;
+  const familiar=!!profile.traces[trace]?.seen || review;
+  const [studying,study]=useState(!familiar);
+  const sheet=useRef<HTMLDivElement>(null);
+  function changePage(showLesson:boolean) {
+    stopJapaneseSpeech();
+    if(!showLesson&&!familiar)practice(trace,{seen:1});
+    study(showLesson);
+    sheet.current?.focus({preventScroll:true});
+    sheet.current?.scrollIntoView({block:'start'});
+  }
   const [outcome,mark] = useState<boolean>();
   const [picked,pick] = useState(-1);
   const [token,inspect] = useState<MorphemeToken>();
@@ -91,21 +109,42 @@ function Question({ item, finish, next, retry, review }: {
   const answered = outcome !== undefined;
   const card = VOCAB_DECK.find(v=>v.id===item.relatedVocabId);
   const text = item.prompt.includes('：「') ? item.prompt.split('：「').at(-1)!.replace(/」$/,'') : item.prompt;
-  const source = item.id.startsWith('q-lit-') ? item.id.slice(6) : '';
   function submit(ok: boolean) {
     if (answered) return;
     mark(ok);
     playTactileSound(ok?'correct':'soft-error',profile.soundEnabled);
     recordQuestionResult(item.id,ok);
-    finish(ok);
+    stopJapaneseSpeech();
     requestAnimationFrame(() => {
       const element=document.querySelector('.exam-result');
       if (element && element.getBoundingClientRect().bottom > innerHeight-84) element.scrollIntoView({block:'center'});
     });
   }
-  return <div className="study-sheet exam-question">
+  return <div className="study-sheet exam-question" ref={sheet} tabIndex={-1}>
+    {studying&&<div className="exam-lesson">
+      <div className="shot-label">
+        <span>{item.level}　{names[item.section]}</span>
+        <button className="text-link" onClick={()=>changePage(false)}>{answered?'回到解析':familiar?'回到题目':'直接作答'} <ArrowRight/></button>
+      </div>
+      <h2>{lesson.title}</h2>
+      <div className="exam-model">
+        <Ruby line={lesson.sample}/>
+        <p>{lesson.zh}</p>
+        <div>
+          <Listen line={lesson.sample} label="听例句"/>
+          <Listen line={lesson.sample} label="慢听例句" rate={.75}/>
+        </div>
+      </div>
+      <p className="exam-hint">{lesson.tip}</p>
+      <Preview words={lesson.words}/>
+      <button className="primary-action" onClick={()=>changePage(false)}>
+        {answered?'回到解析':familiar?'继续作答':'合上例句，开始作答'}<ArrowRight/>
+      </button>
+    </div>}
+    {familiar&&<div hidden={studying}>
     <div className="shot-label">
       <span>{item.level}　{names[item.section]}</span>
+      <button className="text-link" onClick={()=>changePage(true)}>回看例句和词语</button>
       <span>{item.section === 'vocab' ? text.includes('【')?'选择正确读音':'选择最合适的词' :
         item.section === 'grammar'?'选择填空项':item.section==='reading'?'阅读材料后作答':'排出完整的句子'}</span>
     </div>
@@ -132,61 +171,104 @@ function Question({ item, finish, next, retry, review }: {
       </>}
     {answered && <div role="status" className="exam-result explanation">
       <h3>{outcome ? '答对了' : item.section==='star-order'?'对照上面的正确语序':'答案是「'+item.options![item.correctIndex!]+'」'}</h3>
+      {lesson.solution&&<div className="exam-solution">
+        <Ruby line={lesson.solution}/>
+        <div>
+          <Listen line={lesson.solution} label="听完整句"/>
+          <Listen line={lesson.solution} label="慢听完整句" rate={.75}/>
+        </div>
+      </div>}
       <p>{item.explanationZh}</p>
       <p>{item.distractorNotes}</p>
       {card && <button className="text-link" onClick={()=>enqueueCardToFSRS(card.id)} disabled={!!profile.fsrsCards[card.id]}>
         {profile.fsrsCards[card.id]?<Check/>:<Plus/>}「{card.word}」{profile.fsrsCards[card.id]?'已加入复习':'加入复习'}
       </button>}
-      {source && <a href={'#reading/book/'+source} className="text-link">回原著阅读<ArrowRight/></a>}
+      {item.id.startsWith('q-lit-') && <a href={'#reading/book/'+item.id.slice(6)} className="text-link">回原著阅读<ArrowRight/></a>}
       <div className="button-row">
         <button className="text-link" onClick={retry}><RotateCcw/>再做一遍</button>
         <button className="primary-action" onClick={next}>{review?'回错题本':'下一题'}<ArrowRight/></button>
       </div>
     </div>}
+    </div>}
   </div>;
+}
+
+function Companion({item}:{item:JLPTQuestion}){
+  const {profile}=useStudy();
+  const [to,label,still]=studyLinks[item.id];
+  const art=exhibition(profile.theme)[levels.indexOf(item.level)];
+  const type=still?'情境听说':to.startsWith('reading/')?'回到书中':to.includes('/words/')?'六词小景':'进阶研习';
+  return <a href={'#'+to} className="exam-companion">
+    <span>{still?<Still name={still}/>:<img src={plateURL(art)} loading="lazy" alt=""/>}</span>
+    <small>{type}</small>
+    <b>{label}<ArrowRight size={17}/></b>
+  </a>;
+}
+
+function examples(level:Level,kind:Kind|'all') {
+  return questions.filter(q=>(level==='all'||q.level===level) && (kind==='all'||q.section===kind));
 }
 
 export function JLPTStudio() {
   const { profile } = useStudy();
-  const requested = getRoute().rest[0];
+  const [requested,scope,section] = getRoute().rest;
   const direct = questions.find(q=>q.id===requested);
-  const [tab,setTab] = useState<Tab>(requested==='mistakes'?'mistakes':'practice');
-  const [level,setLevel] = useState<Level>(direct?.level ?? levels.find(l=>l===requested) ?? 'N5');
-  const [kind,filter] = useState<Kind|'all'>('all');
-  const [index,select] = useState(direct ? questions.filter(q=>q.level===direct.level).indexOf(direct) : 0);
+  const [tab,setTab] = useState<Tab>(requested==='mistakes'||requested==='compare'?requested:'practice');
+  const [level,setLevel] = useState<Level>(direct&&scope==='all'?'all':direct?.level ?? levels.find(l=>l===requested) ?? 'N5');
+  const [kind,filter] = useState<Kind|'all'>(direct&&section===direct.section?section:'all');
+  const score=(q:JLPTQuestion)=>profile.traces['exam-'+q.id]?.answer;
+  function resume(items:JLPTQuestion[]) {
+    const next=items.find(q=>!score(q))??items.find(q=>score(q)===-1);
+    return next?items.indexOf(next):0;
+  }
+  const filtered = examples(level,kind);
+  const [index,select] = useState(()=>direct?filtered.indexOf(direct):resume(filtered));
   const [review,reviewItem] = useState<JLPTQuestion>();
-  const [history,update] = useState<Record<string,boolean>>({});
   const [attempt,restart] = useState(0);
-  const filtered = questions.filter(q=>(level==='all'||q.level===level) && (kind==='all'||q.section===kind));
   const active = review ?? filtered[index];
-  const right = filtered.filter(q=>history[q.id]).length;
-  const attempted = filtered.filter(q=>q.id in history).length;
+  const right = filtered.filter(q=>score(q)===1).length;
+  const attempted = filtered.filter(score).length;
+  function locationFor(item:JLPTQuestion,grade:Level=level,mode:Kind|'all'=kind) {
+    const suffix=grade==='all'||mode!=='all'?'/'+grade+'/'+mode:'';
+    history.replaceState(history.state,'','#jlpt/'+item.id+suffix);
+  }
+  function choose(grade:Level,mode:Kind|'all') {
+    const group=examples(grade,mode);
+    const i=resume(group);
+    stopJapaneseSpeech();
+    setLevel(grade);filter(mode);select(i);
+    locationFor(group[i],grade,mode);
+  }
+  function switchTab(t:Tab) {
+    stopJapaneseSpeech();setTab(t);reviewItem(undefined);
+    if(t==='practice')locationFor(filtered[index]);
+    else history.replaceState(history.state,'','#jlpt/'+t);
+  }
   function jump(i: number) {
     stopJapaneseSpeech();
+    if (!review)locationFor(filtered[i]);
     select(i); restart(attempt+1);
     document.querySelector('.exam-work')?.scrollIntoView({block:'start'});
   }
   return <>
-    <StudioHeading title="考级练习" ja="日本語能力試験" tabs={tabs} current={tab} choose={t=>{
-      stopJapaneseSpeech();setTab(t);reviewItem(undefined);
-    }}/>
+    <StudioHeading title="考级练习" ja="日本語能力試験" tabs={tabs} current={tab} choose={switchTab}/>
     <a className="text-link" href={'#path/'+(level==='all'?'':level)}>先学句型对照与整篇听读 <ArrowRight/></a>
     {tab === 'compare' ? <GrammarPairs/> : tab === 'mistakes' && !review ?
       <Mistakes start={id=>{reviewItem(questions.find(q=>q.id===id));window.scrollTo(0,0);}}/> : <>
         {!review ? <div className="study-filters">
           <div className="choices">{[...levels,'all' as const].map(l=>
-            <button key={l} aria-pressed={l===level} onClick={()=>{setLevel(l); select(0);stopJapaneseSpeech();}}>{l==='all'?'全级别':l}</button>)}
+            <button key={l} aria-pressed={l===level} onClick={()=>choose(l,kind)}>{l==='all'?'全级别':l}</button>)}
           </div>
-          <select aria-label="选择题型" value={kind} onChange={e=>{filter(e.target.value as typeof kind); select(0);stopJapaneseSpeech();}}>
+          <select aria-label="选择题型" value={kind} onChange={e=>choose(level,e.target.value as typeof kind)}>
             <option value="all">全部题型</option>
             {Object.entries(names).map(([key,name])=><option key={key} value={key}>{name}</option>)}
           </select>
           <span className="text-caption">{index+1} / {filtered.length}　·　模拟题</span>
-        </div> : <button className="text-link mb-5" onClick={()=>reviewItem(undefined)}>← 回错题本</button>}
+        </div> : <button className="text-link mb-5" onClick={()=>{stopJapaneseSpeech();reviewItem(undefined);}}>← 回错题本</button>}
         <div className="workbench exam-work">
           <Question key={active.id + ':' + attempt} item={active} review={!!review}
-            finish={ok=>update({...history,[active.id]:ok})} retry={()=>jump(index)}
-            next={()=>{ if (review) {reviewItem(undefined);window.scrollTo(0,0);} else jump((index+1)%filtered.length); }}/>
+            retry={()=>jump(index)}
+            next={()=>{ if (review) {stopJapaneseSpeech();reviewItem(undefined);window.scrollTo(0,0);} else jump((index+1)%filtered.length); }}/>
           <aside className="studio-aside">
             {review ? <>
               <h2>订正记录</h2><p>答错 {profile.mistakes[review.id]?.wrongCount ?? 0} 次　连续答对 {profile.mistakes[review.id]?.rightStreak ?? 0} 次</p>
@@ -195,11 +277,12 @@ export function JLPTStudio() {
               <h2>本组进度</h2>
               <p>已做 {attempted} / {filtered.length}　答对 {right}</p>
               <div className="question-map">{filtered.map((q,i)=><button aria-label={'第'+(i+1)+'题，'+names[q.section]+
-                (q.id in history?history[q.id]?'，正确':'，答错':'')} className={q.id in history?history[q.id]?'ok':'miss':''}
+                (score(q)?score(q)===1?'，正确':'，答错':'')} className={score(q)?score(q)===1?'ok':'miss':''}
                 aria-current={i===index?'step':undefined} key={q.id} onClick={()=>jump(i)}>{i+1}</button>)}</div>
-              <p className="text-caption">按本次练习最后一次作答统计。朱色标出错题，离开后仍可回错题本订正。</p>
-              <button className="text-link" onClick={()=>{setTab('mistakes');window.scrollTo(0,0);}}>查看错题本<ArrowRight/></button>
+              <p className="text-caption">保留每题最近的作答。下次进入本组，从未做过的题继续。</p>
+              <button className="text-link" onClick={()=>{switchTab('mistakes');window.scrollTo(0,0);}}>查看错题本<ArrowRight/></button>
             </>}
+            <Companion item={active}/>
           </aside>
         </div>
       </>}

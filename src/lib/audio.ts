@@ -2,6 +2,7 @@ import { hosted, shelf } from './online';
 import { pocket, say, stopNarration } from './pocket';
 import tracks from '../data/speech.json';
 import primers from '../data/primerSpeech.json';
+import examTerms from '../data/briefingSpeech.json';
 import { dictionaryClip } from './wordAudio';
 
 let audioCtx: AudioContext | null = null;
@@ -109,8 +110,10 @@ export function getJapaneseVoices(): SpeechSynthesisVoice[] {
   return voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
 }
 
+const starters: Record<string, string> = { ...primers, ...examTerms };
+
 export function localSpeech(text: string) {
-  if (Object.hasOwn(primers, text)) return '/oral/' + primers[text as keyof typeof primers] + '.flac';
+  if (Object.hasOwn(starters, text)) return '/oral/' + starters[text] + '.flac';
   return trackURL(tracks, text);
 }
 

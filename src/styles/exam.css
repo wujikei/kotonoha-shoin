@@ -83,3 +83,52 @@
   .star-pieces {gap:8px;margin:17px 0}
 }
 @media(max-width:370px){.exam-options {grid-template-columns:100%}}
+
+.exam-question {scroll-margin-top:94px}
+.exam-question:focus {outline:none}
+.exam-question .shot-label .text-link {min-height:38px;font-size:14px;color:var(--accent-primary);margin-block:-8px}
+.exam-lesson h2 {margin:22px 0 19px;font:600 clamp(24px,2vw,32px)/1.45 var(--font-display);text-wrap:balance}
+.exam-model {border-left:2px solid var(--accent-primary);padding:2px 0 0 clamp(16px,2.2vw,32px)}
+.exam-model .grove-line {font-size:clamp(21px,1.82vw,29px)}
+.exam-model p {margin:5px 0 2px;color:var(--ink-secondary);line-height:1.75}
+.exam-model>div,.exam-solution>div {display:flex;gap:5px;flex-wrap:wrap;margin-left:-9px}
+.exam-question .grove-sound,.exam-question .grove-link {gap:6px;min-height:39px}
+.exam-hint {font-size:16px;line-height:1.9;margin:21px 0 25px;text-wrap:pretty}
+.exam-lesson .prep-preview {margin:0 0 26px;border-block:1px solid var(--border-hairline);padding-block:19px 10px}
+.exam-lesson .prep-preview h3 {color:var(--accent-secondary);font-size:14px;letter-spacing:.08em}
+.exam-lesson .prep-terms {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.exam-lesson .prep-terms button {padding-block:11px;grid-template-columns:16px auto minmax(0,1fr);row-gap:3px}
+.exam-lesson .prep-terms button:nth-child(2) {border-top:none}
+.exam-lesson .prep-terms button[aria-pressed=true] span:last-child {color:inherit}
+.exam-solution {font-size:clamp(18px,1.6vw,23px);margin:0 0 12px}
+@media(max-width:650px),(min-width:901px) and (max-width:1030px) {
+  .exam-lesson .prep-terms {display:block}
+  .exam-lesson .prep-terms button {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 0}
+  .exam-lesson .prep-terms button:nth-child(2) {border-top:1px solid var(--border-hairline)}
+  .exam-lesson .prep-terms span:last-child {margin-left:auto}
+}
+@media(max-width:520px){
+  .exam-lesson h2 {margin-block:16px}
+  .exam-hint {font-size:15px;line-height:1.8;margin-block:14px 19px}
+  .exam-model p {font-size:14px}
+  .exam-lesson .prep-preview {padding-top:13px}
+  .exam-lesson .primary-action {width:100%}
+  .exam-question .shot-label {row-gap:7px}
+}
+
+.studio-aside .exam-companion {display:block;margin-top:28px;color:var(--ink-primary)}
+.exam-companion>span {display:block;aspect-ratio:1.78;overflow:hidden;background:var(--bg-subtle)}
+.exam-companion img {width:100%;height:100%;object-fit:cover;transition:transform 1s var(--ease-atelier)}
+.exam-companion small {display:block;color:var(--ink-secondary);margin:14px 0 6px;letter-spacing:.12em}
+.exam-companion b {font:600 18px/1.6 var(--font-display)}
+.exam-companion svg {display:inline;margin-left:8px;vertical-align:middle}
+.exam-companion:hover b {color:var(--accent-primary)}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) {
+  .exam-companion:hover img {transform:scale(1.045)}
+}
+@media(max-width:900px) {
+  .studio-aside .exam-companion {display:grid;grid-template-columns:min(130px,35%) 1fr;column-gap:18px;border-top:1px solid var(--border-hairline);padding-top:20px;margin-top:12px}
+  .exam-companion>span {grid-row:1/3;align-self:center;aspect-ratio:1.35}
+  .exam-companion small {align-self:end;margin:0}
+  .exam-companion b {font-size:16px}
+}

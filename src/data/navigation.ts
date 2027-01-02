@@ -6,7 +6,7 @@ export const studios = [
   { id: 'shadowing', title: '听力跟读', ja: '会話', text: '逐句听对话，录音对照', print: 154138 },
   { id: 'morphology', title: '语法与变形', ja: '活用', text: '拆开句子，练习动词变化', print: 154142 },
   { id: 'kanji', title: '汉字研习', ja: '漢字', text: '看字形，区分音读和训读', print: 154180 },
-  { id: 'jlpt', title: '考级练习', ja: '試験', text: '分级答题，回看错题', print: 154129 },
+  { id: 'jlpt', title: '考级练习', ja: '試験', text: '从例句学考点，回看错题', print: 154129 },
 ] as const;
 
 const choices = [...studios, { id:'reading', title:'分级短文', ja:'読み物', text:'读一篇日常小故事', print:152477 }] as const;

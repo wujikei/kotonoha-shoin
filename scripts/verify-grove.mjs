@@ -9,6 +9,10 @@ import { leaves } from '../src/grove/leaves.ts';
 import { strands, bridges } from '../src/grove/ties.ts';
 import { units } from '../src/grove/course.ts';
 import { passages } from '../src/grove/passages.ts';
+import { JLPT_QUESTIONS as questions } from '../src/data/jlptData.ts';
+import { examLessons } from '../src/grove/examLessons.ts';
+import { studyLinks } from '../src/grove/studyLinks.ts';
+import { sketches } from '../src/grove/sketches.ts';
 import { plain } from '../src/grove/text.ts';
 
 const data = name => JSON.parse(readFileSync('src/data/'+name+'.json'));
@@ -80,10 +84,39 @@ for (const e of episodes) {
 }
 assert.deepEqual(episodes.find(e=>e.id==='moon').cue[0],episodes.find(e=>e.id==='scope').cue[0]);
 
+const questionIds = unique(questions.map(q=>q.id),'exam');
+assert.deepEqual(new Set(Object.keys(examLessons)),questionIds);
+assert.deepEqual(new Set(Object.keys(studyLinks)),questionIds);
+const onward = new Map(episodes.map(e=>['scene/'+e.id,e.image]));
+for (const u of units) {
+  const stem = 'path/'+u.level+'/';
+  for (const [id] of u.points) onward.set(stem+id);
+  onward.set(stem+passages.find(p=>p.after===u.points.at(-1)[0]).id);
+}
+for (const s of sketches) onward.set('path/'+s.level+'/words/'+s.id);
+onward.set('reading/along/tebukuro');
+for (const q of questions) {
+  const introduction = examLessons[q.id];
+  const [route,label,image] = studyLinks[q.id];
+  assert(label && onward.has(route) && onward.get(route)===image,q.id+': '+route);
+  assert(introduction.sample && introduction.tip && introduction.title && introduction.zh,q.id);
+  checkPrimer(introduction.words,q.id);
+  if (q.passage || q.id==='q-zgen-yakuwarigo') {
+    assert(!introduction.solution,q.id);
+    continue;
+  }
+  const stem = q.prompt.includes('：「') ? q.prompt.split('：「').at(-1).replace(/」$/,'') : q.prompt;
+  const answer = q.starBefore
+    ? q.starBefore+q.starCorrectOrder.map(id=>q.starFragments.find(w=>w.id===id).text).join('')+q.starAfter
+    : stem.replace(/[【】]/g,'').replace(/（　）/,q.options[q.correctIndex]);
+  assert.equal(plain(introduction.solution),answer,q.id);
+}
+console.log('OK',questions.length,'exam introductions, model answers and next steps');
+
 const waves = data('sceneWaves');
 const tracks = new Map();
 let framesTotal = 0;
-for (const name of ['leaves','path','scene','primer','sketch']) {
+for (const name of ['leaves','path','scene','primer','sketch','briefing','exam']) {
   const script = JSON.parse(execFileSync(process.execPath,['scripts/studio-lines.mjs',name]));
   const spoken = data(name+'Speech');
   const labels = new Set();
@@ -120,7 +153,7 @@ assert.deepEqual(new Set(readdirSync('public/oral')),new Set([...tracks.values()
 console.log('OK',lex.size,'words,',steps.size,'comparisons,',passages.length,'readings,',episodes.length,'scenes');
 console.log('OK',new Set(tracks.values()).size,'distinct FLACs,',Math.round(framesTotal/24000),'seconds');
 
-const audioWords = {...data('speech'), ...data('primerSpeech')};
+const audioWords = {...data('speech'), ...data('primerSpeech'), ...data('briefingSpeech')};
 for (const file of readdirSync('src/data/extraSpeech')) Object.assign(audioWords, data('extraSpeech/'+file.slice(0,-5)));
 for (const term of starters) assert(audioWords[term], term);
 console.log('OK',starters.size,'distinct introductory readings');

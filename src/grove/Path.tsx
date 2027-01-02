@@ -8,6 +8,7 @@ import { speakJapanese, stopJapaneseSpeech } from '../lib/audio';
 import { useStudy } from '../context/StudyContext';
 import { units, type Point } from './course';
 import { passages, type Passage } from './passages';
+import { studyLinks } from './studyLinks';
 import { Annotation, Preview } from './Primers';
 import { GroveNav, Listen, Ruby } from './common';
 import { plain } from './text';
@@ -120,9 +121,12 @@ function Choice({good,other,onSelect,choice}:{good:string;other:string;onSelect:
 }
 
 function Next({id,again}:{id:string;again:()=>void}){
-  const item=sequence[sequence.findIndex(s=>s.id===id)+1];
+  const at=sequence.findIndex(s=>s.id===id);
+  const item=sequence[at+1];
+  const practice=Object.keys(studyLinks).find(k=>studyLinks[k][0]==='path/'+sequence[at].level+'/'+id);
   return <div className="trail-next">
     <button className="grove-link" onClick={again}><RotateCcw/>再试一次</button>
+    {practice&&<a className="grove-link" href={'#jlpt/'+practice}>换一道考题试试<ArrowRight/></a>}
     <a className="primary-action" href={item?routeOf(item.level,item.id):'#jlpt/N1'}>{item?item.level+' · '+item.name:'完成研习，去做综合练习'}<ArrowRight/></a>
   </div>;
 }
