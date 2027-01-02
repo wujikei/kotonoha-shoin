@@ -174,6 +174,7 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
   const controller=new AbortController();
   const indexFile=hosted?'pages':'index';
   const workers=new Map<boolean,Worker>();
+  const indexed=new Set<boolean>();
   let directory:AtlasIndex|undefined;
   const renderer=gl&&makeRenderer(gl,theme);
   const cache=new Map<string,Tile>();
@@ -197,21 +198,23 @@ export function streets(gl:WebGL2RenderingContext|null,ctx:CanvasRenderingContex
 
   // Building triangulation should not queue behind the road layers we cross while zooming.
   function requestTiles(){
-    if(!directory)return;
-    const missing=[...need.values()].filter(a=>!cache.has(a.key)||cache.get(a.key)?.door);
+    // The arrival file has its own tile coordinates. Don't make the first roofs wait for the national directory.
+    const missing=directory?[...need.values()].filter(a=>!cache.has(a.key)||cache.get(a.key)?.door):[];
     for(const buildings of [true,false]){
       const tiles=missing.filter(a=>(a.tier===3)===buildings);
       let worker=workers.get(buildings);
-      const initial=!worker;
+      const door=buildings&&hosted&&window.atlasDoor?.path!==opening ? arrival('door') : undefined;
+      if(!directory&&!door)continue;
       if(!worker){
-        if(!tiles.length)continue;
+        if(!tiles.length&&!door)continue;
         worker=new StreetWorker();
         worker.onerror=fail;
         worker.onmessage=receive;
         workers.set(buildings,worker);
       }
-      const door=buildings&&hosted&&window.atlasDoor?.path!==opening ? arrival('door') : undefined;
-      const first=buildings&&(initial||door)?arrival('street'):undefined;
+      const initial=!!directory&&!indexed.has(buildings);
+      if(initial)indexed.add(buildings);
+      const first=buildings&&directory&&(initial||door)?arrival('street'):undefined;
       if(door) opening=door.path;
       const ports=[first,door].flatMap(item=>item?[item.port]:[]);
       worker.postMessage({gpu:!!gl,tiles,index:initial?directory:undefined,first,door},ports);

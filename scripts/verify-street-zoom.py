@@ -3,12 +3,19 @@ import os
 from playwright.sync_api import sync_playwright, expect
 
 url = os.getenv('KOTO_URL', 'http://127.0.0.1:4173/')
+hold_index = os.getenv('KOTO_STALL_ATLAS') == '1'
 probe = """
-window.streets = { requested: null, close: null, drawn: null };
+window.streets = { requested: null, close: null, drawn: null, complete: false };
 const Base = Worker;
 window.Worker = class extends Base {
+  constructor(...args) {
+    super(...args);
+    this.addEventListener('message', ({data}) => {
+      if (data?.key?.startsWith?.('3/') && data.data?.mesh?.length && !data.door) streets.complete = true;
+    });
+  }
   postMessage(message, options) {
-    if (message.tiles?.some(t => t.tier === 3)) streets.requested ??= performance.now();
+    if (message.door || message.tiles?.some(t => t.tier === 3)) streets.requested ??= performance.now();
     super.postMessage(message, options);
   }
 };
@@ -36,6 +43,9 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=p.chromium.executable_path, args=['--enable-unsafe-swiftshader'])
     for width, place in [(390, '13104'), (1300, '26100')]:
         page = browser.new_page(viewport={'width': width, 'height': 844}, has_touch=width < 500)
+        held = []
+        if hold_index:
+            page.route('**/atlas/streets/pages.json', lambda route: held.append(route))
         page.add_init_script(script=probe)
         page.set_default_timeout(45000)
         issues = []
@@ -51,6 +61,12 @@ with sync_playwright() as p:
         page.wait_for_function('streets.drawn !== null')
         timing = page.evaluate('streets')
         assert timing['requested'] is not None and timing['requested'] < timing['close'], timing
+        if hold_index:
+            assert held and not timing['complete'], timing
+            for route in held:
+                route.continue_()
+            page.wait_for_function('streets.complete')
+            print(place, 'city opens before directory, full blocks received after release')
         assert not issues, issues
         print(place, 'requested %d ms early; first roof %d ms after threshold' %
               (timing['close']-timing['requested'], timing['drawn']-timing['close']))
