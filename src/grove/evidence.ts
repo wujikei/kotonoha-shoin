@@ -1,4 +1,5 @@
 import hashes from '../data/weave.json';
+import { textIndex } from '../lib/textIndex';
 import { normalize, type Definition } from '../lib/lookup';
 import type { Seed } from '../types';
 
@@ -11,10 +12,7 @@ async function entries(word:string) {
   const id=word.codePointAt(0)!%hashes.length;
   const cached=shards.get(id);
   if(cached)return cached;
-  const data=fetch('/weave/'+id+'.json?v='+hashes[id]).then(r=>{
-    if(!r.ok)throw Error('词树索引 '+r.status);
-    return r.json() as Promise<Record<string,Entry>>;
-  });
+  const data=textIndex<Record<string,Entry>>('/weave/'+id,hashes[id]);
   shards.set(id,data);
   try{return await data;}
   catch(error){shards.delete(id);throw error;}

@@ -1,15 +1,17 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { atlasTables } from '../src/lib/atlasTables.ts';
 
 if (process.env.GITHUB_REPOSITORY==='wujikei/wujikei.github.io' || process.env.KOTO_PAGES==='1') {
   const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   const html=readFileSync('dist/index.html','utf8');
   if (!/^[a-f0-9]{40}$/.test(revision) || !html.includes('<head>')) throw Error('Expected a built edition');
   let before=0, after=0, count=0;
-  for(const dir of ['lexicon','books/boundaries','word-audio','relations']) {
+  const tables=['lexicon','books/boundaries','word-audio','relations','weave',...atlasTables.map(key=>'atlas/'+key)];
+  for(const dir of tables) {
     const root='dist/'+dir+'/';
-    const files=readdirSync(root).filter(name=>name.endsWith('.json'));
+    const files=readdirSync(root,{recursive:true}).filter(name=>name.endsWith('.json'));
     if (!files.length) throw Error('Missing index: '+dir);
     for(const name of files) {
       const file=root+name;
