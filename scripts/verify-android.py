@@ -105,6 +105,15 @@ def grove_checks():
     wait("document.querySelectorAll('.twig').length>=5 && document.querySelector('.twig-title h2')?.textContent==='月'")
     if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
     wait("!!document.querySelector('.twig-quote')")
+    wait("!!document.querySelector('.tree-ways summary')")
+    js("document.querySelector('.tree-ways summary').click()")
+    wait("document.querySelector('.ways-gloss')?.textContent==='地球の天然衛星'")
+    js("document.querySelector('[aria-label=下一义项]').click()")
+    wait("!!document.querySelector('[aria-label^=\"连接「月光」\"]')")
+    js("document.querySelector('[aria-label^=\"连接「月光」\"]').click()")
+    wait("document.querySelector('.twig-title h2')?.textContent==='月光'")
+    if js("document.querySelector('.handle-note').offsetWidth>0"): press('例句与释义')
+    wait("document.querySelector('.ways-gloss')?.textContent==='月の光'")
     check = [
         ('#path/N1/words/parting','.word-sound button[aria-label="听例句"]'),
         ('#jlpt/practice-cold','.exam-lesson .grove-sound'),
@@ -358,7 +367,7 @@ def checks():
         assert js("document.querySelector('.town-body>.field-photo img').currentSrc.endsWith('/album/12224556.jpg')")
     else:
         wait("document.querySelector('.town-body>.field-photo .missing-plate')?.innerText.includes('风土选集')")
-    for n, key in [(49,None),(50,'bunsho-writing'),(66,'bunsho-writing'),(67,'bunsho')]:
+    for n, key in [(19,None),(20,'bunsho-style'),(49,'bunsho-style'),(50,'bunsho-writing'),(66,'bunsho-writing'),(67,'bunsho')]:
         local = not key or js(f"shoinEdition.packs.some(v=>v.key==='{key}'&&v.ready)")
         visit(f'#reading/book/bunsho/{n}', f"document.querySelector('.scan-stage img')?.src.endsWith('/facsimile/bunsho/{n:03}.jpg')")
         if local:

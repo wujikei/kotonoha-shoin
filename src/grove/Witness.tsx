@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { bookById, bookURL } from '../data/library';
 import { alongURL, isNarrated } from '../data/lantern';
@@ -54,6 +54,14 @@ function Excerpt({quote}:{quote:Citation}){
   const line=plain(text);
   const {recording,start,end,href,at}=locate(id,page,i);
   const book=bookById(id)!;
+  useEffect(()=>{
+    const network=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    if(network?.saveData)return;
+    void Promise.allSettled([
+      import('../views/ReadingSalon'),
+      page<0 ? import('../views/Lantern') : import('../views/BookReader'),
+    ]);
+  },[page]);
   return <div className="witness">
     <a href={href} className="excerpt-source">{book.author}《{book.title}》<span>{at} <ArrowRight size={14}/></span></a>
     <span className="grove-line" lang="ja">{renderLine(text,profile.furiganaMode,knownBases,form)}</span>

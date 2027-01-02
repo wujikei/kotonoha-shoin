@@ -10,10 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'public'
 CACHE = ROOT / '.work/android'
 OUTPUT = CACHE / 'volumes'
-BUNSHO_SECTIONS = {'bunsho-writing': 50, 'bunsho': 67}
+BUNSHO_SECTIONS = {'bunsho-style': 20, 'bunsho-writing': 50, 'bunsho': 67}
 READINGS = json.loads((ROOT / 'src/data/recitals.json').read_bytes())
 BUNDLED_PAGES = {page['voice'] for book in ('gon', 'momotaro') for page in READINGS[book]['pages']}
 PACKS = {
+    'bunsho-style': ('文章読本 · 文体篇影印', '谷崎润一郎，现代文与古典文、西方文章与日本文章的 30 幅原件'),
     'bunsho-writing': ('文章読本 · 写作篇影印', '谷崎润一郎，第二章「文章の上達法」的 17 幅原件'),
     'bunsho': ('文章読本 · 后卷影印', '谷崎润一郎，第三章至封底的 94 幅原件'),
     'field': ('风土选集', '补齐 365 篇特写的原片。已装六个地域卷可跳过'),
