@@ -50,11 +50,21 @@ def album(destination, book, pages, script, winners, approved):
         for ln, part, key, rest in sorted(rows):
             if key not in winners and key not in approved:
                 raise KeyError((book, n, ln, key))
-            folder = approved[key] if key in approved else winners[key][1]
-            path = Path(folder, key + ".wav")
+            take = approved[key] if key in approved else winners[key][1]
+            # A printed line can end mid-word. Slice one mastered take without adding a breath.
+            span = take if isinstance(take, dict) else {}
+            path = Path(span["file"]) if span else Path(take, key + ".wav")
             clip, _ = prepare_clip(path)
             if len(clip) % MS:
                 raise ValueError(path)
+            if span:
+                duration = len(clip) // MS
+                start, end = span.get("start", 0), span.get("end", duration)
+                if not 0 <= start < end <= duration:
+                    raise ValueError((path, start, end, duration))
+                clip = clip[start * MS:end * MS]
+                if end < duration:
+                    rest = 0
             if part == 0:
                 if lines and ln > lines[-1] + 1:
                     clips.append(np.zeros(600 * MS, dtype="float32"))
